@@ -27,6 +27,8 @@ Rows with a `comparisonIssue` remain available as measured values and are exclud
 
 The archived Neo Metal single-queue `compute.light` cases at depths 2, 4, 8, 16, 32 and 64 need recapture. These cases have no readback check, and the archived executor writes to the same untracked destination across in-flight dispatches. The recapture should use matched per-slot buffers, FIFO retirement, and validation of each slot's output.
 
+Archived Vulkan `render.postfx` rows with concurrent submissions on one queue need recapture. Synchronization validation found shared-attachment write-after-write hazards at 1× and 4× MSAA despite matching output CRCs. A fresh paired baseline is needed for comparisons using the corrected attachment dependencies.
+
 ## Deploy the site
 
 Bump the version query on changed CSS and JavaScript URLs before deploying UI changes. This lets browsers pick up the new files on the custom domain. From this repository's `gpu-dashboard` branch, run:
