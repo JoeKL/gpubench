@@ -25,7 +25,7 @@ The comparison table selects the newest run with a recorded, clean suite revisio
 
 Rows with a `comparisonIssue` remain available as measured values and are excluded from Metal ratios. The archived Neo Metal single-queue triangle cases at depths 8 and 32 need recapture with matching attachment ordering and a verified image. The archive has no image check for those cases, and the published equivalent Metal workload reuses an untracked attachment across in-flight submissions.
 
-The archived Neo Metal single-queue `compute.light` case at depth 4 also needs recapture. Its output was unchecked, and the published equivalent workload shares an untracked destination across in-flight dispatches. The recapture should use matched per-slot buffers, FIFO retirement, and validation of the measured output.
+The archived Neo Metal single-queue `compute.light` cases at depths 2, 4, 8, 16, 32 and 64 need recapture. These cases have no readback check, and the archived executor writes to the same untracked destination across in-flight dispatches. The recapture should use matched per-slot buffers, FIFO retirement, and validation of each slot's output.
 
 ## Deploy the site
 
