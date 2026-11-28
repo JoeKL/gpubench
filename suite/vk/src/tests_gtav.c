@@ -466,6 +466,28 @@ make_mrt4_depth_pipe(struct gb_vk *vk, VkPipelineLayout layout, bool depth_write
    return pipe;
 }
 
+static void
+gbuf_check(struct gb_vk *vk, const struct gb_img *target, uint32_t seed, struct gb_check *check)
+{
+   const size_t count = (size_t)target->w * target->h;
+   const size_t bytes = count * sizeof(uint32_t);
+   uint32_t *pixels = malloc(2 * bytes);
+   if (!pixels)
+      return;
+   uint32_t *reference = pixels + count;
+   /* R32_SFLOAT MRT 3 in compress_mrt4.frag uses an exact binary gradient. */
+   for (uint32_t x = 0; x < target->w; x++) {
+      float value = 0.25f + ((x / 16 + 4 * seed) % 64) * (1.0f / 128.0f);
+      memcpy(&reference[x], &value, sizeof(value));
+   }
+   for (uint32_t y = 1; y < target->h; y++)
+      memcpy(reference + (size_t)y * target->w, reference, target->w * sizeof(uint32_t));
+
+   gb_img_readback(vk, target, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, pixels, sizeof(uint32_t));
+   gb_check_words(check, pixels, reference, gb_crc32(reference, bytes), count);
+   free(pixels);
+}
+
 int
 gb_run_render_gbuf_pre_gfx(const struct gb_opts *o)
 {
@@ -512,9 +534,12 @@ gb_run_render_gbuf_pre_gfx(const struct gb_opts *o)
    struct gb_img rt[4], depth_img;
    const VkFormat rt_fmts[4] = {VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_R8G8B8A8_UNORM,
                                 VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_R32_SFLOAT};
-   for (int i = 0; i < 4; i++)
-      gb_img_create(&vk, w, h, rt_fmts[i],
-                    VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &rt[i]);
+   for (int i = 0; i < 4; i++) {
+      VkImageUsageFlags usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+      if (i == 3)
+         usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+      gb_img_create(&vk, w, h, rt_fmts[i], usage, &rt[i]);
+   }
    gb_img_create_ex(&vk, w, h, VK_FORMAT_D32_SFLOAT, VK_SAMPLE_COUNT_1_BIT,
                     VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, VK_IMAGE_ASPECT_DEPTH_BIT, &depth_img);
    VkCommandBuffer init_cb = gb_oneshot_begin(&vk);
@@ -719,7 +744,8 @@ gb_run_render_gbuf_pre_gfx(const struct gb_opts *o)
             VkSemaphoreWaitInfo wi = {
                .sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO,
                .semaphoreCount = 1, .pSemaphores = &tl, .pValues = &slot_val[s]};
-            vkWaitSemaphores(vk.dev, &wi, 10ull * 1000000000ull);
+            if (vkWaitSemaphores(vk.dev, &wi, 10ull * 1000000000ull) != VK_SUCCESS)
+               bad = true;
          }
          vkDestroyCommandPool(vk.dev, pools[s], NULL);
       }
@@ -728,8 +754,8 @@ gb_run_render_gbuf_pre_gfx(const struct gb_opts *o)
       struct gb_result res;
       gb_result_begin(&res, o, GB_MODE_QUEUE, depth, NULL);
       gb_result_run_info(&res, o->warmup_ms, o->runs, o->run_ms);
-      if (bad) {
-         gb_result_finish(&res, "fail", NULL, "GPU timeout");
+      if (bad || !pass.submits) {
+         gb_result_finish(&res, "fail", NULL, bad ? "GPU timeout" : "no completions");
       } else {
          gb_result_stream_metrics(&res, &pass, NULL);
          struct gb_samples us = {0}, per = {0};
@@ -740,7 +766,14 @@ gb_run_render_gbuf_pre_gfx(const struct gb_opts *o)
          gb_samples_free(&us);
          gb_samples_free(&per);
          gb_result_end_metrics(&res);
-         gb_result_finish(&res, "ok", "us_per_submit", NULL);
+         struct gb_check check = {0};
+         /* The last completed submission uses k - 1 and its last CB uses ncbs - 1. */
+         uint32_t seed = (uint32_t)((k + ncbs - 2) & 15u);
+         gbuf_check(&vk, &rt[3], seed, &check);
+         gb_result_check(&res, &check);
+         const char *failure = !check.done ? "readback allocation failed"
+                              : !check.valid ? "G-buffer readback mismatch" : NULL;
+         gb_result_finish(&res, failure ? "fail" : "ok", "us_per_submit", failure);
       }
       gb_pass_free(&pass);
    }
