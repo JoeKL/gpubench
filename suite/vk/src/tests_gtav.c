@@ -217,10 +217,24 @@ static const struct gb_stream_test t_storage_meta_discard = {
    .derive = meta_discard_derive,
 };
 
+static int
+run_gtav_stream_test(const struct gb_opts *o, const struct gb_stream_test *t)
+{
+   if (o->mode != GB_MODE_QUEUES)
+      return gb_run_stream_test(o, t);
+
+   const int *depths = o->ndepths ? o->depths : t->default_depths;
+   int ndepths = o->ndepths ? o->ndepths : t->ndefault;
+   for (int i = 0; i < ndepths; i++)
+      gb_result_simple(o, o->mode, depths[i], NULL, "skip",
+                       "mode=queues would share writable targets");
+   return 0;
+}
+
 int
 gb_run_render_storage_meta_discard(const struct gb_opts *o)
 {
-   return gb_run_stream_test(o, &t_storage_meta_discard);
+   return run_gtav_stream_test(o, &t_storage_meta_discard);
 }
 
 /* ==================== render.aliased_heap_pipeline ==================== */
@@ -392,7 +406,7 @@ static const struct gb_stream_test t_aliased_heap_pipeline = {
 int
 gb_run_render_aliased_heap_pipeline(const struct gb_opts *o)
 {
-   return gb_run_stream_test(o, &t_aliased_heap_pipeline);
+   return run_gtav_stream_test(o, &t_aliased_heap_pipeline);
 }
 
 /* ==================== render.gbuf_pre_gfx ==================== */
@@ -515,15 +529,16 @@ gb_run_render_gbuf_pre_gfx(const struct gb_opts *o)
       gb_result_simple(o, o->mode, 1, NULL, "fail", "cbs must be 2..16");
       return 0;
    }
+   const int def_depths[2] = {1, 2};
+   const int *depths = o->ndepths ? o->depths : def_depths;
+   int ndepths = o->ndepths ? o->ndepths : 2;
    if (o->mode != GB_MODE_QUEUE) {
-      gb_result_simple(o, o->mode, 1, NULL, "skip",
-                       "render.gbuf_pre_gfx supports mode=queue only");
+      for (int i = 0; i < ndepths; i++)
+         gb_result_simple(o, o->mode, depths[i], NULL, "skip",
+                          "render.gbuf_pre_gfx supports mode=queue only");
       return 0;
    }
    uint32_t ncbs = (uint32_t)cbs_l;
-   int def_depths[2] = {1, 2};
-   const int *depths = o->ndepths ? o->depths : def_depths;
-   int ndepths = o->ndepths ? o->ndepths : 2;
 
    struct gb_vk vk;
    if (gb_vk_create(&vk, o->device, 1) != 0) {
@@ -584,7 +599,11 @@ gb_run_render_gbuf_pre_gfx(const struct gb_opts *o)
    uint64_t R = (uint64_t)o->run_ms * 1000000ull;
    for (int di = 0; di < ndepths; di++) {
       int depth = depths[di];
-      if (depth < 1 || depth > 8) continue;
+      if (depth < 1 || depth > 8) {
+         gb_result_simple(o, o->mode, depth, NULL, "skip",
+                          "render.gbuf_pre_gfx supports depth 1..8");
+         continue;
+      }
       VkCommandPool pools[8];
       VkCommandBuffer cbs[8 * 16];
       VkSemaphore tl;
@@ -609,20 +628,16 @@ gb_run_render_gbuf_pre_gfx(const struct gb_opts *o)
       uint64_t t0 = gb_now_ns(), tm0 = t0 + W, t_end = tm0 + (uint64_t)o->runs * R;
       uint64_t slot_val[8] = {0}, slot_sub_ns[8] = {0};
       uint64_t k = 0;
-      bool bad = false;
       VkViewport vp = {0, 0, (float)w, (float)h, 0.0f, 1.0f};
       VkRect2D sc = {{0, 0}, {w, h}};
 
-      while (!bad) {
+      for (;;) {
          int s = (int)(k % (uint64_t)depth);
          if (slot_val[s] > 0) {
             VkSemaphoreWaitInfo wi = {
                .sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO,
                .semaphoreCount = 1, .pSemaphores = &tl, .pValues = &slot_val[s]};
-            if (vkWaitSemaphores(vk.dev, &wi, 10ull * 1000000000ull) != VK_SUCCESS) {
-               bad = true;
-               break;
-            }
+            GB_VK_CHECK(vkWaitSemaphores(vk.dev, &wi, 10ull * 1000000000ull));
             uint64_t done_ns = gb_now_ns();
             if (done_ns >= tm0 && done_ns < t_end) {
                int widx = (int)((done_ns - tm0) / R);
@@ -744,8 +759,8 @@ gb_run_render_gbuf_pre_gfx(const struct gb_opts *o)
             VkSemaphoreWaitInfo wi = {
                .sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO,
                .semaphoreCount = 1, .pSemaphores = &tl, .pValues = &slot_val[s]};
-            if (vkWaitSemaphores(vk.dev, &wi, 10ull * 1000000000ull) != VK_SUCCESS)
-               bad = true;
+            /* A failed wait is fatal: the pool may still have pending buffers. */
+            GB_VK_CHECK(vkWaitSemaphores(vk.dev, &wi, 10ull * 1000000000ull));
          }
          vkDestroyCommandPool(vk.dev, pools[s], NULL);
       }
@@ -754,8 +769,11 @@ gb_run_render_gbuf_pre_gfx(const struct gb_opts *o)
       struct gb_result res;
       gb_result_begin(&res, o, GB_MODE_QUEUE, depth, NULL);
       gb_result_run_info(&res, o->warmup_ms, o->runs, o->run_ms);
-      if (bad || !pass.submits) {
-         gb_result_finish(&res, "fail", NULL, bad ? "GPU timeout" : "no completions");
+      bool complete_windows = true;
+      for (int i = 0; i < pass.nwin; i++)
+         complete_windows &= pass.win_count[i] > 0;
+      if (!complete_windows) {
+         gb_result_finish(&res, "fail", NULL, "one or more measured windows had no completions");
       } else {
          gb_result_stream_metrics(&res, &pass, NULL);
          struct gb_samples us = {0}, per = {0};
