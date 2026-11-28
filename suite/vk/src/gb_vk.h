@@ -220,6 +220,7 @@ struct gb_stream_test {
    int default_depths[GB_MAX_DEPTHS];
    int ndefault;
    bool report_first; /* add first_us (cold first submission) to the first result */
+   bool single_queue; /* the state is shared and cannot be used by concurrent queues */
    void *(*setup)(struct gb_vk *vk, const struct gb_opts *o, char *err, size_t errlen);
    void (*teardown)(struct gb_vk *vk, void *state);
    gb_record_fn record;
