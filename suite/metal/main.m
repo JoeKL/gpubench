@@ -3953,7 +3953,8 @@ static const struct mtest t_render_postfx = {
 
 @interface GBPassChainState : NSObject
 @property(nonatomic) uint32_t kind, w, h, passes;
-@property(nonatomic, strong) id<MTLTexture> initTex;
+/* Not initTex: ARC treats an init-prefixed getter as init family and over-releases its result. */
+@property(nonatomic, strong) id<MTLTexture> seedTex;
 @property(nonatomic, strong) NSArray<id<MTLTexture>> *imgs;
 @property(nonatomic, strong) id<MTLSamplerState> nearSampler;
 @property(nonatomic, strong) id<MTLRenderPipelineState> pipe;
@@ -4012,7 +4013,7 @@ pass_chain_setup(const struct gb_opts *o, char *err, size_t n)
 
    GBPassChainState *st = [GBPassChainState new];
    st.kind = kind; st.w = w; st.h = h; st.passes = (uint32_t)passes;
-   st.initTex = tex_ex_opt(w, h, MTLPixelFormatRGBA16Float, 1, MTLStorageModePrivate,
+   st.seedTex = tex_ex_opt(w, h, MTLPixelFormatRGBA16Float, 1, MTLStorageModePrivate,
                            MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead, false);
    uint32_t nimgs = (kind == 2u) ? st.passes : 2u;
    NSMutableArray<id<MTLTexture>> *imgs = [NSMutableArray arrayWithCapacity:nimgs];
@@ -4025,7 +4026,7 @@ pass_chain_setup(const struct gb_opts *o, char *err, size_t n)
    id<MTLCommandQueue> q = new_queue(2);
    id<MTLCommandBuffer> cb = [q commandBuffer];
    MTLRenderPassDescriptor *crp = [MTLRenderPassDescriptor renderPassDescriptor];
-   crp.colorAttachments[0].texture = st.initTex;
+   crp.colorAttachments[0].texture = st.seedTex;
    crp.colorAttachments[0].loadAction = MTLLoadActionClear;
    crp.colorAttachments[0].storeAction = MTLStoreActionStore;
    crp.colorAttachments[0].clearColor = MTLClearColorMake(0.0, 0.0, 0.0, 1.0);
@@ -4075,7 +4076,7 @@ pass_chain_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
    bool oq = (st.kind == 3u);
    for (uint32_t pass = 0; pass < st.passes; pass++) {
       id<MTLTexture> dst = indep ? st.imgs[pass] : st.imgs[pass & 1u];
-      id<MTLTexture> src = (indep || pass == 0u) ? st.initTex : st.imgs[(pass - 1u) & 1u];
+      id<MTLTexture> src = (indep || pass == 0u) ? st.seedTex : st.imgs[(pass - 1u) & 1u];
       MTLRenderPassDescriptor *rp = [MTLRenderPassDescriptor renderPassDescriptor];
       rp.colorAttachments[0].texture = dst;
       rp.colorAttachments[0].loadAction = MTLLoadActionDontCare;
