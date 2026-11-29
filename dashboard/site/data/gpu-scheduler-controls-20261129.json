@@ -53,7 +53,105 @@
             11521
           ]
         }
-      }
+      },
+      "replays": [
+        {
+          "date": "2026-11-30",
+          "scores": {
+            "glmark2": {
+              "stock_scores": [
+                7538,
+                7392
+              ],
+              "uclamp_scores": [
+                9223,
+                9047
+              ],
+              "performance_cluster_scores": [
+                9177,
+                9097
+              ]
+            },
+            "vkmark": {
+              "stock_scores": [
+                9508,
+                9582
+              ],
+              "uclamp_scores": [
+                11597,
+                11584
+              ],
+              "performance_cluster_scores": [
+                11545,
+                11524
+              ]
+            }
+          },
+          "cpu_ticks": {
+            "sample_interval_seconds": 0.2,
+            "fields": [
+              "efficiency",
+              "performance",
+              "cross_cluster"
+            ],
+            "method": "Sum user+system tick differences on consecutive samples of the same task. Attribute to a cluster when both last-CPU samples agree. Keep migrations between endpoint clusters separate. Tick deltas omit intervals without consecutive samples.",
+            "stock": {
+              "glmark2": {
+                "main": [
+                  [
+                    143,
+                    5,
+                    98
+                  ],
+                  [
+                    115,
+                    29,
+                    99
+                  ]
+                ],
+                "workers": [
+                  [
+                    289,
+                    0,
+                    0
+                  ],
+                  [
+                    294,
+                    0,
+                    0
+                  ]
+                ]
+              },
+              "vkmark": {
+                "main": [
+                  [
+                    0,
+                    257,
+                    0
+                  ],
+                  [
+                    0,
+                    261,
+                    0
+                  ]
+                ],
+                "workers": [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0
+                  ]
+                ]
+              }
+            }
+          }
+        }
+      ]
     },
     {
       "device": "j616s",
