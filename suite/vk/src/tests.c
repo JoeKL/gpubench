@@ -1410,7 +1410,7 @@ print_stats(struct gb_vk *vk, const char *name, VkPipeline pipe)
       (PFN_vkGetPipelineExecutablePropertiesKHR)vkGetDeviceProcAddr(vk->dev, "vkGetPipelineExecutablePropertiesKHR");
    PFN_vkGetPipelineExecutableStatisticsKHR gs =
       (PFN_vkGetPipelineExecutableStatisticsKHR)vkGetDeviceProcAddr(vk->dev, "vkGetPipelineExecutableStatisticsKHR");
-   if (!gp || !gs) {
+   if (!vk->exec_props_enabled || !gp || !gs) {
       printf("{\"pipeline\":\"%s\",\"error\":\"no pipeline executable properties\"}\n", name);
       return;
    }

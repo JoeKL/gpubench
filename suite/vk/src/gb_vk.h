@@ -61,6 +61,7 @@ struct gb_vk {
    uint32_t mem_host; /* HOST_VISIBLE | HOST_COHERENT, device-local when available */
    uint32_t mem_dev;  /* DEVICE_LOCAL */
    VkCommandPool oneshot_pool;
+   bool exec_props_enabled;
    /* Optional Vulkan 1.2/1.3/1.4 features queried and enabled when present. */
    bool has_local_read;
    bool has_draw_indirect_count;

@@ -167,6 +167,9 @@ gb_vk_create(struct gb_vk *vk, int device_index, int nqueues)
       .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_BUFFER_FEATURES_EXT,
    };
 #endif
+   VkPhysicalDevicePipelineExecutablePropertiesFeaturesKHR pef = {
+      .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_EXECUTABLE_PROPERTIES_FEATURES_KHR,
+   };
    VkPhysicalDeviceFeatures2 f2 = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &f11};
    void **ftail = &f13.pNext;
    if (ext_local_read) {
@@ -181,6 +184,8 @@ gb_vk_create(struct gb_vk *vk, int device_index, int nqueues)
 #else
    (void)ext_desc_buf;
 #endif
+   if (gb_vk_want_pipeline_stats && ext_pipe_stats)
+      *ftail = &pef;
 
    vkGetPhysicalDeviceFeatures2(vk->pdev, &f2);
    if (!f12.timelineSemaphore || !f12.hostQueryReset || !f13.synchronization2 || !f13.dynamicRendering)
@@ -226,10 +231,6 @@ gb_vk_create(struct gb_vk *vk, int device_index, int nqueues)
       .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_LOCAL_READ_FEATURES_KHR,
       .dynamicRenderingLocalRead = VK_TRUE,
    };
-   VkPhysicalDevicePipelineExecutablePropertiesFeaturesKHR pef = {
-      .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_EXECUTABLE_PROPERTIES_FEATURES_KHR,
-      .pipelineExecutableInfo = VK_TRUE,
-   };
 #ifdef VK_EXT_descriptor_buffer
    VkPhysicalDeviceDescriptorBufferFeaturesEXT edb = {
       .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_BUFFER_FEATURES_EXT,
@@ -246,7 +247,8 @@ gb_vk_create(struct gb_vk *vk, int device_index, int nqueues)
    const char *exts[8];
    uint32_t enabled_exts = 0;
    void **tail = &e13.pNext;
-   if (gb_vk_want_pipeline_stats && ext_pipe_stats) {
+   vk->exec_props_enabled = pef.pipelineExecutableInfo;
+   if (vk->exec_props_enabled) {
       *tail = &pef;
       tail = &pef.pNext;
       exts[enabled_exts++] = VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME;
@@ -715,7 +717,7 @@ gb_compute_pipe(struct gb_vk *vk, const uint32_t *code, size_t bytes, int nbuf, 
    VkShaderModule m = gb_shader(vk, code, bytes);
    VkComputePipelineCreateInfo ci = {
       .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
-      .flags = VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR,
+      .flags = vk->exec_props_enabled ? VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR : 0,
       .stage = {
          .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
          .stage = VK_SHADER_STAGE_COMPUTE_BIT,
@@ -816,7 +818,7 @@ graphics_pipe(struct gb_vk *vk, const uint32_t *vs, size_t vs_bytes, const uint3
    VkGraphicsPipelineCreateInfo ci = {
       .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
       .pNext = &ri,
-      .flags = VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR,
+      .flags = vk->exec_props_enabled ? VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR : 0,
       .stageCount = 2,
       .pStages = st,
       .pVertexInputState = &vi,
