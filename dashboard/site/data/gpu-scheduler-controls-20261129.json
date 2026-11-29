@@ -114,6 +114,45 @@
           ]
         }
       }
+    },
+    {
+      "device": "k114s",
+      "date": "2026-11-30",
+      "kernel": "7.3.0-k114sstack8",
+      "mesa": "d4ad4a4dce",
+      "gl_backend": "native Mesa OpenGL ES over GBM",
+      "uclamp_min": 844,
+      "glmark2_package": "2023.01^20250221gitcebbb63-3.fc44",
+      "scores": {
+        "glmark2": {
+          "stock_scores": [
+            11977,
+            12039
+          ],
+          "uclamp_scores": [
+            12041,
+            11974
+          ],
+          "performance_cluster_scores": [
+            11974,
+            12061
+          ]
+        },
+        "vkmark": {
+          "stock_scores": [
+            8946,
+            8938
+          ],
+          "uclamp_scores": [
+            8707,
+            8699
+          ],
+          "performance_cluster_scores": [
+            8694,
+            8691
+          ]
+        }
+      }
     }
   ]
 }
