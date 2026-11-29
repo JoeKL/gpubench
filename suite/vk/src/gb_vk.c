@@ -1319,7 +1319,7 @@ gb_run_stream_test(const struct gb_opts *o, const struct gb_stream_test *t)
    }
 
    int need = 1;
-   if (o->mode == GB_MODE_QUEUES)
+   if (o->mode == GB_MODE_QUEUES && !t->single_queue)
       for (int i = 0; i < nd; i++)
          need = depths[i] > need ? depths[i] : need;
    int have = gb_vk_probe_queue_count(o->device);
@@ -1351,6 +1351,10 @@ gb_run_stream_test(const struct gb_opts *o, const struct gb_stream_test *t)
             gb_stream_run(&s, true, gb_now_ns(), timed_warm(o), o->timed_runs, R, &ti);
          gb_stream_finish(&s);
       } else {
+         if (n > 1 && t->single_queue) {
+            gb_result_simple(o, o->mode, n, NULL, "skip", "workload uses shared single-queue resources");
+            continue;
+         }
          if (n > vk.nqueues) {
             char why[96];
             snprintf(why, sizeof(why), "device has %d queue(s)", (int)vk.family_queue_count);

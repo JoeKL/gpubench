@@ -64,6 +64,10 @@ Submissions are independent: no barriers or semaphores between them (Vulkan),
 and every resource is created with untracked hazard tracking (Metal), so
 neither driver adds dependencies the other does not.
 
+Vulkan `render.postfx` shares its render targets across submissions. It orders
+attachment writes before reusing those targets on the same queue. It skips
+`mode=queues` with more than one queue.
+
 Each submission is recorded fresh on both sides (Vulkan: reset the slot's
 command pool, record, submit; Metal: new command buffer with unretained
 references, encode, commit), because Metal has no reusable command buffers.
