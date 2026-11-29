@@ -113,16 +113,17 @@ def test_suite_runner_preserves_executor_failures(tmp_path):
     assert not list(out.glob(".executor.*"))
 
 
-@pytest.mark.parametrize("runner, api", [("run-linux.sh", "vk"), ("run-macos.sh", "mtl")])
+@pytest.mark.parametrize("runner, api", [("run-linux.sh", "vk"), ("run-linux.sh", "gl"), ("run-macos.sh", "mtl")])
 def test_record_runner_executes_and_records_literal_plans(tmp_path, runner, api):
     plan = tmp_path / "plan[1].txt"
     plan.write_text("first suite literal\n")
     (tmp_path / "plan1.txt").write_text("second suite wildcard\n")
     extra = tmp_path / "extra.txt"
     extra.write_text("third suite extra\n")
+    name_key = "renderer" if api == "gl" else "device_name"  # gpubench-gl --info has no device_name
     stubs = {
         f"gpubench-{api}": (
-            "if [ \"$1\" = --info ]; then printf '{\"device_name\":\"test\"}\\n'; "
+            f"if [ \"$1\" = --info ]; then printf '{{\"{name_key}\":\"test\"}}\\n'; "
             "else printf '{\"test\":\"%s\",\"status\":\"ok\"}\\n' \"$2\"; fi"
         ),
         "sw_vers": "printf 'test\\n'",
@@ -140,6 +141,7 @@ def test_record_runner_executes_and_records_literal_plans(tmp_path, runner, api)
         [
             "bash", str(TOOLS / runner), "--plans", f"{plan}\n{extra}",
             "--out-root", str(record_root), "--bin", str(tmp_path),
+            *(["--api", api] if api == "gl" else []),
         ],
         cwd=tmp_path,
         env=env,
@@ -152,5 +154,40 @@ def test_record_runner_executes_and_records_literal_plans(tmp_path, runner, api)
     meta_path, = record_root.rglob("meta.json")
     meta = json.loads(meta_path.read_text())
     assert meta["runner"]["plans"] == f"{plan} {extra}"
+    assert meta["gpu"]["name"] == "test"
     results = [json.loads(line) for line in meta_path.with_name("results.jsonl").read_text().splitlines()]
     assert [result["test"] for result in results] == ["literal", "extra"]
+
+
+def test_linux_runner_rejects_an_unknown_api(tmp_path):
+    record_root = tmp_path / "records"
+    result = subprocess.run(
+        ["bash", str(TOOLS / "run-linux.sh"), "--api", "mtl", "--out-root", str(record_root)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+
+    assert result.returncode == 2
+    assert "--api must be vk or gl" in result.stderr
+    assert not record_root.exists()
+
+
+def test_suite_runner_maps_a_lane_named_after_the_api_to_its_executor(tmp_path):
+    plan = tmp_path / "plan.txt"
+    plan.write_text("gl-draws gl render.draws --depths 1\n")
+    executor = tmp_path / "gpubench-gl"
+    executor.touch(mode=0o755)
+
+    result = subprocess.run(
+        [
+            "bash", str(TOOLS / "run-suite.sh"), "--api", "gl", "--bin", str(tmp_path),
+            "--out", str(tmp_path / "records"), "--plans", str(plan), "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=10,
+    )
+
+    assert result.stdout.strip() == f"{executor} --test render.draws --depths 1"

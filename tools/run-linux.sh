@@ -2,8 +2,11 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # run-linux.sh: run the plan on this Linux machine and write one record.
 #
-#   run-linux.sh [--device NAME] [--chunks a,b] [--tests t1,t2] [--out-root DIR]
-#                [--bin DIR] [--lock FILE] [--note TEXT] [--plans "P1 P2"]
+#   run-linux.sh [--device NAME] [--api vk|gl] [--chunks a,b] [--tests t1,t2]
+#                [--out-root DIR] [--bin DIR] [--lock FILE] [--note TEXT] [--plans "P1 P2"]
+#
+# --api picks the executor, gpubench-vk (default) or gpubench-gl. For gl, set
+# MESA_LOADER_DRIVER_OVERRIDE to pick the Mesa GL driver; it is kept in the record.
 #
 # --lock wraps every chunk in `flock FILE` (for example /var/tmp/gpu.lock), so
 # the lock is held for one chunk at a time. After every chunk the GPU kernel
@@ -14,10 +17,11 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
 . "$HERE/lib-meta.sh"
 DEVICE=$(uname -n 2>/dev/null || echo linux); CHUNKS=""; TESTS=""; OUTROOT="$ROOT/records"
-BIN="$ROOT/build/bin"; LOCK=""; NOTE=""; PLANS_ARG=""; PLANS_SET=0
+API=vk; BIN="$ROOT/build/bin"; LOCK=""; NOTE=""; PLANS_ARG=""; PLANS_SET=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --device) DEVICE=$2; shift 2;;
+    --api) API=$2; shift 2;;
     --chunks) CHUNKS=$2; shift 2;;
     --tests) TESTS=$2; shift 2;;
     --out-root) OUTROOT=$2; shift 2;;
@@ -29,7 +33,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 # --plans picks the plan files (relative paths are taken from the repository root);
-# the default is the standard plan plus the RT plan.
+# the default is the standard plan plus the RT plan, or the two GL plans for --api gl.
 if [ "$PLANS_SET" = 1 ]; then
   PLANS=""
   set -f
@@ -40,12 +44,15 @@ if [ "$PLANS_SET" = 1 ]; then
   done
   set +f
   [ -n "$PLANS" ] || { echo "run-linux.sh: --plans requires at least one plan" >&2; exit 2; }
+elif [ "$API" = gl ]; then
+  PLANS="$ROOT/suite/plan-gl-90pct.txt $ROOT/suite/plan-gl-90pct-w2.txt"
 else
   PLANS="$ROOT/suite/plan.txt"; [ -f "$ROOT/rt/plan.txt" ] && PLANS="$PLANS $ROOT/rt/plan.txt"
 fi
-EXE="$BIN/gpubench-vk"
+case "$API" in vk|gl) ;; *) echo "run-linux.sh: --api must be vk or gl" >&2; exit 2;; esac
+EXE="$BIN/gpubench-$API"
 [ -x "$EXE" ] || { echo "no $EXE (build first)" >&2; exit 2; }
-INFO=$("$EXE" --info 2>/dev/null) || { echo "gpubench-vk --info failed" >&2; exit 3; }
+INFO=$("$EXE" --info 2>/dev/null) || { echo "gpubench-$API --info failed" >&2; exit 3; }
 KREL=$(uname -r)
 MESA=$(printf '%s' "$INFO" | grep -o 'git-[0-9a-f]*' | head -1 | cut -c5-11)
 [ -n "$MESA" ] || MESA=$(printf '%s' "$INFO" | grep -o 'Mesa [0-9][^ ,)"]*' | head -1 | cut -d' ' -f2)
@@ -128,9 +135,9 @@ for c in $SEL; do
   OK_PREV=$OK
   echo "$(date +%T) chunk $c"
   if [ -n "$LOCK" ]; then
-    flock "$LOCK" "$HERE/run-suite.sh" --api vk --bin "$BIN" --out "$REC" --chunks "$c" ${TESTS:+--tests "$TESTS"} --plans "$PLANS"
+    flock "$LOCK" "$HERE/run-suite.sh" --api "$API" --bin "$BIN" --out "$REC" --chunks "$c" ${TESTS:+--tests "$TESTS"} --plans "$PLANS"
   else
-    "$HERE/run-suite.sh" --api vk --bin "$BIN" --out "$REC" --chunks "$c" ${TESTS:+--tests "$TESTS"} --plans "$PLANS"
+    "$HERE/run-suite.sh" --api "$API" --bin "$BIN" --out "$REC" --chunks "$c" ${TESTS:+--tests "$TESTS"} --plans "$PLANS"
   fi
   bad=$(gpu_log)
   desk=$(desktop_alive)
@@ -144,6 +151,7 @@ STATE_AFTER=$(state_json)
 FW=$(journalctl -k -b --no-pager -q 2>/dev/null | grep -iE '(aurora|asahi).*(firmware|fw).*version|firmware version' | tail -1 | sed 's/.*\(irmware\|fw\)[^0-9]*//I' | cut -c1-40)
 OSV=$(. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-linux}")
 GPU_NAME=$(printf '%s' "$INFO" | sed -n 's/.*"device_name":"\([^"]*\)".*/\1/p')
+[ -n "$GPU_NAME" ] || GPU_NAME=$(printf '%s' "$INFO" | sed -n 's/.*"renderer":"\([^"]*\)".*/\1/p') # gpubench-gl
 SUITE_SHA=$(cat "$BIN/SUITE_SHA" 2>/dev/null || git -C "$ROOT" describe --always --dirty=+dirty --abbrev=7 2>/dev/null || echo unknown)
 HEALTH=$(jobj gpu_log_lines "$(jstr "$(gpu_log)")" gpu_other_lines "$(jstr "$(gpu_notes)")" desktop_alive "$(desktop_alive)" stopped "$(jstr_or_null "$STOPPED")")
 jobj schema '"gpubench-record/1"' device "$(jstr "$DEVICE")" os '"linux"' os_version "$(jstr "$OSV")" \
