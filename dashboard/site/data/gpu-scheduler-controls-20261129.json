@@ -1,0 +1,119 @@
+{
+  "schema": "gpubench/gpu-scheduler-controls/1",
+  "date": "2026-11-29",
+  "classification": "process-local diagnostic comparisons on saved boots",
+  "resolution": "1920x1080",
+  "scene_duration_seconds": 3,
+  "scenes": {
+    "glmark2": [
+      "build (VBO)",
+      "texture (nearest)",
+      "jellyfish"
+    ],
+    "vkmark": [
+      "vertex",
+      "texture",
+      "cube"
+    ]
+  },
+  "mode": "offscreen",
+  "devices": [
+    {
+      "device": "j700",
+      "kernel": "7.3.0-aurora-edge (933f8226)",
+      "mesa": "d4ad4a4dce",
+      "gl_backend": "Zink over Borealis",
+      "uclamp_min": 625,
+      "scores": {
+        "glmark2": {
+          "stock_scores": [
+            7474,
+            7352
+          ],
+          "uclamp_scores": [
+            9261,
+            8999
+          ],
+          "performance_cluster_scores": [
+            9101,
+            9076
+          ]
+        },
+        "vkmark": {
+          "stock_scores": [
+            9579,
+            9559
+          ],
+          "uclamp_scores": [
+            11599,
+            11544
+          ],
+          "performance_cluster_scores": [
+            11546,
+            11521
+          ]
+        }
+      }
+    },
+    {
+      "device": "j616s",
+      "kernel": "7.3.0-aurora-edge (933f8226)",
+      "mesa": "d4ad4a4dce",
+      "gl_backend": "system GBM OpenGL",
+      "uclamp_min": 596,
+      "scores": {
+        "glmark2": {
+          "stock_scores": [
+            18228,
+            18163
+          ],
+          "uclamp_scores": [
+            18198,
+            18138
+          ],
+          "performance_cluster_scores": [
+            18238,
+            18124
+          ]
+        }
+      }
+    },
+    {
+      "device": "j473",
+      "kernel": "7.3.0-aurora-m2combo30 (18058ea2)",
+      "mesa": "d4ad4a4dce",
+      "gl_backend": "native Mesa OpenGL",
+      "uclamp_min": 689,
+      "scores": {
+        "glmark2": {
+          "stock_scores": [
+            3220,
+            3260
+          ],
+          "uclamp_scores": [
+            3058,
+            3037
+          ],
+          "performance_cluster_scores": [
+            3153,
+            3183
+          ]
+        },
+        "vkmark": {
+          "stock_scores": [
+            3664,
+            3568
+          ],
+          "uclamp_scores": [
+            3455,
+            3463
+          ],
+          "performance_cluster_scores": [
+            3495,
+            3529
+          ]
+        }
+      }
+    }
+  ]
+}
