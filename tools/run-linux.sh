@@ -2,11 +2,13 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # run-linux.sh: run the plan on this Linux machine and write one record.
 #
-#   run-linux.sh [--device NAME] [--api vk|gl] [--chunks a,b] [--tests t1,t2]
+#   run-linux.sh [--device NAME] [--api vk|gl|d3d11|d3d12] [--chunks a,b] [--tests t1,t2]
 #                [--out-root DIR] [--bin DIR] [--lock FILE] [--note TEXT] [--plans "P1 P2"]
 #
-# --api picks the executor, gpubench-vk (default) or gpubench-gl. For gl, set
-# MESA_LOADER_DRIVER_OVERRIDE to pick the Mesa GL driver; it is kept in the record.
+# --api picks the executor: gpubench-vk (default), gpubench-gl, gpubench-d3d11 or
+# gpubench-d3d12. For gl, set MESA_LOADER_DRIVER_OVERRIDE to pick the Mesa GL
+# driver; it is kept in the record. For d3d11 and d3d12, put the DXVK or
+# vkd3d-proton libraries on LD_LIBRARY_PATH.
 #
 # --lock wraps every chunk in `flock FILE` (for example /var/tmp/gpu.lock), so
 # the lock is held for one chunk at a time. After every chunk the GPU kernel
@@ -33,7 +35,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 # --plans picks the plan files (relative paths are taken from the repository root);
-# the default is the standard plan plus the RT plan, or the two GL plans for --api gl.
+# the default is the standard plan plus the RT plan, or the plans of the --api.
 if [ "$PLANS_SET" = 1 ]; then
   PLANS=""
   set -f
@@ -46,16 +48,24 @@ if [ "$PLANS_SET" = 1 ]; then
   [ -n "$PLANS" ] || { echo "run-linux.sh: --plans requires at least one plan" >&2; exit 2; }
 elif [ "$API" = gl ]; then
   PLANS="$ROOT/suite/plan-gl-90pct.txt $ROOT/suite/plan-gl-90pct-w2.txt"
+elif [ "$API" = d3d11 ]; then
+  PLANS="$ROOT/suite/plan-d3d.txt"
+elif [ "$API" = d3d12 ]; then
+  PLANS="$ROOT/suite/plan-d3d.txt $ROOT/suite/plan-d3d12.txt"
 else
   PLANS="$ROOT/suite/plan.txt"; [ -f "$ROOT/rt/plan.txt" ] && PLANS="$PLANS $ROOT/rt/plan.txt"
 fi
-case "$API" in vk|gl) ;; *) echo "run-linux.sh: --api must be vk or gl" >&2; exit 2;; esac
+case "$API" in vk|gl|d3d11|d3d12) ;; *) echo "run-linux.sh: --api must be vk, gl, d3d11 or d3d12" >&2; exit 2;; esac
 EXE="$BIN/gpubench-$API"
 [ -x "$EXE" ] || { echo "no $EXE (build first)" >&2; exit 2; }
 INFO=$("$EXE" --info 2>/dev/null) || { echo "gpubench-$API --info failed" >&2; exit 3; }
 KREL=$(uname -r)
 MESA=$(printf '%s' "$INFO" | grep -o 'git-[0-9a-f]*' | head -1 | cut -c5-11)
 [ -n "$MESA" ] || MESA=$(printf '%s' "$INFO" | grep -o 'Mesa [0-9][^ ,)"]*' | head -1 | cut -d' ' -f2)
+# D3D runs on the Vulkan driver; only gpubench-vk reports its device and Mesa version.
+VK_INFO=""
+case "$API" in d3d*) VK_INFO=$("$BIN/gpubench-vk" --info 2>/dev/null)
+  [ -n "$MESA" ] || MESA=$(printf '%s' "$VK_INFO" | grep -o 'git-[0-9a-f]*' | head -1 | cut -c5-11);; esac
 DATE=$(date -u +%Y%m%d)
 REC=$(pick_record_dir "$OUTROOT/$DEVICE/linux/$DATE-$KREL-${MESA:-unknown}")
 mkdir -p "$REC"
@@ -150,8 +160,8 @@ done
 STATE_AFTER=$(state_json)
 FW=$(journalctl -k -b --no-pager -q 2>/dev/null | grep -iE '(aurora|asahi).*(firmware|fw).*version|firmware version' | tail -1 | sed 's/.*\(irmware\|fw\)[^0-9]*//I' | cut -c1-40)
 OSV=$(. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-linux}")
-GPU_NAME=$(printf '%s' "$INFO" | sed -n 's/.*"device_name":"\([^"]*\)".*/\1/p')
-[ -n "$GPU_NAME" ] || GPU_NAME=$(printf '%s' "$INFO" | sed -n 's/.*"renderer":"\([^"]*\)".*/\1/p') # gpubench-gl
+GPU_NAME=$(printf '%s' "${VK_INFO:-$INFO}" | sed -n 's/.*"device_name":"\([^"]*\)".*/\1/p')
+[ -n "$GPU_NAME" ] || GPU_NAME=$(printf '%s' "$INFO" | sed -n 's/.*"\(renderer\|adapter\)":"\([^"]*\)".*/\2/p') # gl, or d3d without gpubench-vk
 SUITE_SHA=$(cat "$BIN/SUITE_SHA" 2>/dev/null || git -C "$ROOT" describe --always --dirty=+dirty --abbrev=7 2>/dev/null || echo unknown)
 HEALTH=$(jobj gpu_log_lines "$(jstr "$(gpu_log)")" gpu_other_lines "$(jstr "$(gpu_notes)")" desktop_alive "$(desktop_alive)" stopped "$(jstr_or_null "$STOPPED")")
 jobj schema '"gpubench-record/1"' device "$(jstr "$DEVICE")" os '"linux"' os_version "$(jstr "$OSV")" \
