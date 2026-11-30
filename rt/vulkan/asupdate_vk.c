@@ -9,9 +9,8 @@
  *   batch=1         every update in one vkCmdBuildAccelerationStructuresKHR call; batch=0: one each.
  * Per frame: copy the frame's pose (A on even frames, B on odd) into the live vertex buffer, update
  * every BLAS, rebuild the TLAS. The timed pass stamps the update call(s) and the TLAS build.
- * After the run one command buffer updates every BLAS to pose A, then to pose B, rebuilds the TLAS
- * and traces the check rays (shaders/trav.comp). Hit distances must match the analytic surfaces of
- * pose B, and the guard after every update scratch region must be untouched. */
+ * Check the last submitted pose and the next two transitions by tracing the current TLAS and
+ * reading the scratch guards after each. */
 #include "../common/asupdate.h"
 #include "../common/result.h"
 #include "../common/util.h"
@@ -44,7 +43,7 @@ typedef struct asu {
    VkAccelerationStructureGeometryKHR tgeom;
    VkAccelerationStructureBuildRangeInfoKHR trange;
    VkQueryPool qp;
-   int ts_ok;
+   uint64_t ts_mask;
    double ts_ns;
    rt_vec upd_us, tlas_us, gpu_us;
    VkDeviceSize as_bytes, upd_scr_bytes, build_scr_bytes, layout_bytes;
@@ -120,11 +119,15 @@ static void record_frame(asu *m, VkCommandBuffer cb, int pose, uint32_t q0, int 
    VkBufferCopy cp = {0, 0, (VkDeviceSize)m->g.nverts * 12};
    vkCmdCopyBuffer(cb, m->pose[pose].buf, m->live.buf, 1, &cp);
    vk_barrier(cb, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, ST_AS, VK_ACCESS_2_SHADER_READ_BIT);
-   if (stamps) vkCmdWriteTimestamp2(cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, m->qp, q0 + 0);
+   if (stamps) {
+      vkCmdWriteTimestamp2(cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, m->qp, q0);
+      /* A timestamp waits for earlier work. Order the following build after the sample too. */
+      vk_barrier(cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, 0, ST_AS, 0);
+   }
    record_blas(m, cb, 1, NULL, NULL);
    if (stamps) vkCmdWriteTimestamp2(cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, m->qp, q0 + 1);
-   vk_barrier(cb, ST_AS, VK_ACCESS_2_ACCELERATION_STRUCTURE_WRITE_BIT_KHR, ST_AS,
-              VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR);
+   vk_barrier(cb, stamps ? VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT : ST_AS,
+              VK_ACCESS_2_ACCELERATION_STRUCTURE_WRITE_BIT_KHR, ST_AS, VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR);
    record_tlas(m, cb);
    if (stamps) vkCmdWriteTimestamp2(cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, m->qp, q0 + 2);
 }
@@ -132,7 +135,7 @@ static void record_frame(asu *m, VkCommandBuffer cb, int pose, uint32_t q0, int 
 static VkResult record(void *user, uint32_t slot, uint64_t k, VkCommandBuffer cb, int timed)
 {
    asu *m = user;
-   record_frame(m, cb, (int)(k & 1), slot * NTS, timed && m->ts_ok);
+   record_frame(m, cb, (int)(k & 1), slot * NTS, timed && m->ts_mask);
    return VK_SUCCESS;
 }
 
@@ -140,13 +143,13 @@ static void complete(void *user, uint32_t slot, uint64_t k, int timed)
 {
    (void)k;
    asu *m = user;
-   if (!timed || !m->ts_ok) return;
+   if (!timed || !m->ts_mask) return;
    uint64_t ts[NTS];
    if (vkGetQueryPoolResults(m->c->dev, m->qp, slot * NTS, NTS, sizeof(ts), ts, 8, VK_QUERY_RESULT_64_BIT) ==
        VK_SUCCESS) {
-      rt_vec_push(&m->upd_us, (double)(ts[1] - ts[0]) * m->ts_ns / 1e3);
-      rt_vec_push(&m->tlas_us, (double)(ts[2] - ts[1]) * m->ts_ns / 1e3);
-      rt_vec_push(&m->gpu_us, (double)(ts[2] - ts[0]) * m->ts_ns / 1e3);
+      rt_vec_push(&m->upd_us, (double)((ts[1] - ts[0]) & m->ts_mask) * m->ts_ns / 1e3);
+      rt_vec_push(&m->tlas_us, (double)((ts[2] - ts[1]) & m->ts_mask) * m->ts_ns / 1e3);
+      rt_vec_push(&m->gpu_us, (double)((ts[2] - ts[0]) & m->ts_mask) * m->ts_ns / 1e3);
    }
    vkResetQueryPool(m->c->dev, m->qp, slot * NTS, NTS);
 }
@@ -333,7 +336,8 @@ static VkResult setup(asu *m)
       in[i].transform.matrix[0][3] = m->g.b[i].tx;
       in[i].transform.matrix[1][3] = m->g.b[i].ty;
       in[i].instanceCustomIndex = i;
-      in[i].mask = 0xff;
+      /* Keep the setup TLAS invisible so it cannot pass as either measured pose. */
+      in[i].mask = 0;
       in[i].accelerationStructureReference = as_address(m, m->blas[i]);
    }
    m->tgeom = (VkAccelerationStructureGeometryKHR){
@@ -388,8 +392,10 @@ static VkResult setup(asu *m)
    vk_buf_destroy(c, &bscr);
    free(boff);
    VKC(vr);
+   for (uint32_t i = 0; i < n; i++) in[i].mask = 0xff;
    VKC(vk_buf_create(c, &m->guards, (VkDeviceSize)n * RT_ASU_GUARD_BYTES, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 1));
    VKC(check_pipeline(m));
+   if (!m->ts_mask) return VK_SUCCESS;
    VkQueryPoolCreateInfo qi = {.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO,
                                .queryType = VK_QUERY_TYPE_TIMESTAMP, .queryCount = m->depth * NTS};
    VKC(vkCreateQueryPool(c->dev, &qi, NULL, &m->qp));
@@ -397,15 +403,13 @@ static VkResult setup(asu *m)
    return VK_SUCCESS;
 }
 
-/* Updates every BLAS to pose A, then to pose B, rebuilds the TLAS, traces the check rays and reads
- * back the hit distances and the guards. */
-static VkResult check(asu *m, rt_asu_check *chk, uint32_t *guard_bad)
+/* Trace the completed frame before submitting any more updates. */
+static VkResult check(asu *m, int pose, rt_asu_check *chk, uint32_t *guard_bad)
 {
    vk_ctx *c = m->c;
    VkCommandBuffer cb;
+   memset(m->out.map, 0xff, (size_t)m->g.rays.nrays * sizeof(float));
    VKC(vk_oneshot_begin(c, &cb));
-   record_frame(m, cb, 0, 0, 0);
-   record_frame(m, cb, 1, 0, 0);
    vk_barrier(cb, ST_AS, VK_ACCESS_2_ACCELERATION_STRUCTURE_WRITE_BIT_KHR,
               VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_COPY_BIT,
               VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR | VK_ACCESS_2_TRANSFER_READ_BIT);
@@ -422,8 +426,9 @@ static VkResult check(asu *m, rt_asu_check *chk, uint32_t *guard_bad)
               VK_ACCESS_2_SHADER_WRITE_BIT | VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_HOST_BIT,
               VK_ACCESS_2_HOST_READ_BIT);
    VKC(vk_oneshot_end(c, cb));
-   rt_asu_compare(&m->g, 1, m->out.map, chk);
-   *guard_bad = rt_asu_guard_errors(m->guards.map, (size_t)m->g.count * RT_ASU_GUARD_BYTES / 4);
+   rt_asu_check_pose(&m->g, pose, m->out.map, chk);
+   uint32_t changed = rt_asu_guard_errors(m->guards.map, (size_t)m->g.count * RT_ASU_GUARD_BYTES / 4);
+   if (changed > *guard_bad) *guard_bad = changed;
    return VK_SUCCESS;
 }
 
@@ -459,7 +464,8 @@ static int run_one(vk_ctx *c, const rt_params *p, const rt_run *r, uint32_t dept
    m.packed = !strcmp(p->place, "packed");
    if (depth > VK_STREAM_MAX) depth = VK_STREAM_MAX;
    m.depth = depth;
-   m.ts_ok = c->props.limits.timestampComputeAndGraphics && c->props.limits.timestampPeriod > 0;
+   if (r->timestamps && c->timestamp_valid_bits && c->props.limits.timestampPeriod > 0)
+      m.ts_mask = UINT64_MAX >> (64 - c->timestamp_valid_bits);
    m.ts_ns = c->props.limits.timestampPeriod;
    uint64_t t0 = rt_now_ns();
    VkResult vr = setup(&m);
@@ -476,12 +482,15 @@ static int run_one(vk_ctx *c, const rt_params *p, const rt_run *r, uint32_t dept
    vk_stream_stats un = {0}, tm = {0};
    if (vr == VK_SUCCESS) vr = vk_stream_phase(&st, 0, r->warmup_ms, 0, 0, NULL);
    if (vr == VK_SUCCESS) vr = vk_stream_phase(&st, r->runs, r->run_ms, r->frames, 0, &un);
-   if (vr == VK_SUCCESS && r->timestamps && m.ts_ok) vr = vk_stream_phase(&st, 3, r->run_ms, r->frames, 1, &tm);
-   if (vr == VK_SUCCESS) vr = vk_stream_drain(&st);
-   vk_stream_destroy(&st);
+   if (vr == VK_SUCCESS && m.ts_mask) vr = vk_stream_phase(&st, 3, r->run_ms, r->frames, 1, &tm);
    rt_asu_check chk = {0};
    uint32_t guard_bad = 0;
-   if (vr == VK_SUCCESS) vr = check(&m, &chk, &guard_bad);
+   for (int sample = 0; sample < 3 && vr == VK_SUCCESS; sample++) {
+      if (sample) vr = vk_stream_submit(&st, 0);
+      if (vr == VK_SUCCESS) vr = vk_stream_drain(&st);
+      if (vr == VK_SUCCESS) vr = check(&m, st.done & 1, &chk, &guard_bad);
+   }
+   vk_stream_destroy(&st);
    if (vr != VK_SUCCESS) {
       char e[96];
       snprintf(e, sizeof(e), "Vulkan error %d during the run", vr);
@@ -497,7 +506,7 @@ static int run_one(vk_ctx *c, const rt_params *p, const rt_run *r, uint32_t dept
    rt_json_str(&j, "status", valid ? "ok" : "fail");
    if (!valid) rt_json_str(&j, "error", "check rays or scratch guards do not match");
    rt_result_windows(&j, r);
-   int stamped = m.ts_ok && r->timestamps && m.upd_us.n;
+   int stamped = m.upd_us.n != 0;
    rt_json_str(&j, "primary", stamped ? "gpu_update_us" : "us_per_submit");
    rt_json_obj(&j, "metrics");
    rt_vec ups = {0}, ups_t = {0}, rate = {0};

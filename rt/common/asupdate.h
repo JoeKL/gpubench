@@ -11,7 +11,7 @@
  * place. Instance i translates structure i onto a grid with gaps between the tiles.
  *
  * The check traces a grid of parallel rays along +z (common/trav.h, shaders/trav.comp and trav in
- * shaders/rt.metal) and compares every hit distance with the analytic plane of pose B. Rays within
+ * shaders/rt.metal) and compares every hit distance with the analytic plane of the submitted pose. Rays within
  * 1e-4 cell of a tile edge, a cell edge or a cell diagonal are not compared. */
 #pragma once
 #include <stddef.h>
@@ -52,5 +52,7 @@ int rt_asu_build(rt_asu *a, uint32_t count);
 void rt_asu_free(rt_asu *a);
 /* Compares hit distances `t` (rays.nrays values, -1 = miss) with the analytic surfaces of `pose`. */
 void rt_asu_compare(const rt_asu *a, int pose, const float *t, rt_asu_check *c);
+/* Add the comparison for one completed pose to the row's totals. */
+void rt_asu_check_pose(const rt_asu *a, int pose, const float *t, rt_asu_check *total);
 /* Number of 32-bit words in `w` that differ from RT_ASU_GUARD_WORD. */
 uint32_t rt_asu_guard_errors(const uint32_t *w, size_t nwords);

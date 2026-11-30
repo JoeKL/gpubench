@@ -81,10 +81,10 @@ the exact numbers.)
   `batch=0` one call each. Metal places structures itself (`packed` allocates them from one heap) and
   refits one structure per call, so `batch` does not change the Metal work. Metrics: `gpu_update_us`
   (the update call or calls, the primary metric with timestamps), `gpu_tlas_us`, `gpu_us`, `mtri_s`
-  (updated triangles per second), `us_per_submit`. Check: after the run one command buffer updates
-  every BLAS to pose A, then to pose B, rebuilds the TLAS and traces a grid of rays (the `rt.trav`
-  shader); every hit distance must match the analytic surface of pose B and every guard word after an
-  update scratch region must be unchanged, or the result is `fail`. A structure that is not really
+  (updated triangles per second), `us_per_submit`. After the measured stream drains, the `rt.trav`
+  shader traces its last TLAS. Two further untimed submissions exercise both pose transitions,
+  with a trace after each. Every checked ray must match its frame's analytic hit distance or the
+  exact miss value of -1. Every update scratch guard must retain its original value. A structure that is not really
   updated, keeps stale bounds, overruns its update scratch or is referenced at the wrong address fails
   the check (or loses the device).
 

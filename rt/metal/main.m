@@ -1438,7 +1438,11 @@ static int asu_setup(masu *m, uint32_t depth)
    }
    free(sz);
    /* the update scratch regions and their guards: shared, so the guards are filled and read here */
-   m->scratch = buf(cur, 1, 0);
+   m->scratch = buf(cur, 1, 1);
+   if (!m->scratch) {
+      free(boff);
+      return -1;
+   }
    for (uint32_t i = 0; i < n; i++) {
       uint32_t *w = (uint32_t *)((char *)m->scratch.contents + m->guard_off[i]);
       for (uint32_t k = 0; k < RT_ASU_GUARD_BYTES / 4; k++) w[k] = RT_ASU_GUARD_WORD;
@@ -1451,7 +1455,8 @@ static int asu_setup(masu *m, uint32_t depth)
       in[i].transformationMatrix.columns[3].elements[0] = m->g.b[i].tx;
       in[i].transformationMatrix.columns[3].elements[1] = m->g.b[i].ty;
       in[i].options = MTLAccelerationStructureInstanceOptionNone;
-      in[i].mask = 0xff;
+      /* Keep the setup TLAS invisible so it cannot pass as either measured pose. */
+      in[i].mask = 0;
       in[i].accelerationStructureIndex = i;
    }
    m->tdesc = [MTLInstanceAccelerationStructureDescriptor descriptor];
@@ -1487,6 +1492,7 @@ static int asu_setup(masu *m, uint32_t depth)
       fprintf(stderr, "initial build failed: %s\n", cb.error.localizedDescription.UTF8String);
       return -1;
    }
+   for (uint32_t i = 0; i < n; i++) in[i].mask = 0xff;
    NSError *err = nil;
    m->pipe = [g_dev newComputePipelineStateWithFunction:[g_lib newFunctionWithName:@"trav"] error:&err];
    if (!m->pipe) return -1;
@@ -1502,12 +1508,11 @@ static int asu_setup(masu *m, uint32_t depth)
    return 0;
 }
 
-/* Refits every BLAS to pose A, then to pose B, rebuilds the TLAS and traces the check rays. */
-static int asu_check(masu *m, rt_asu_check *chk, uint32_t *guard_bad)
+/* Trace the completed frame before submitting any more updates. */
+static int asu_check(masu *m, int pose, rt_asu_check *chk, uint32_t *guard_bad)
 {
    id<MTLCommandBuffer> cb = [g_queue commandBuffer];
-   asu_encode(m, cb, 0, 0, 0);
-   asu_encode(m, cb, 1, 0, 0);
+   memset(m->out.contents, 0xff, (size_t)m->g.rays.nrays * sizeof(float));
    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
    [e setComputePipelineState:m->pipe];
    [e setAccelerationStructure:m->tlas atBufferIndex:0];
@@ -1524,11 +1529,12 @@ static int asu_check(masu *m, rt_asu_check *chk, uint32_t *guard_bad)
       fprintf(stderr, "check failed: %s\n", cb.error.localizedDescription.UTF8String);
       return -1;
    }
-   rt_asu_compare(&m->g, 1, m->out.contents, chk);
-   *guard_bad = 0;
+   rt_asu_check_pose(&m->g, pose, m->out.contents, chk);
+   uint32_t changed = 0;
    for (uint32_t i = 0; i < m->g.count; i++)
-      *guard_bad += rt_asu_guard_errors((const uint32_t *)((const char *)m->scratch.contents + m->guard_off[i]),
-                                        RT_ASU_GUARD_BYTES / 4);
+      changed += rt_asu_guard_errors((const uint32_t *)((const char *)m->scratch.contents + m->guard_off[i]),
+                                     RT_ASU_GUARD_BYTES / 4);
+   if (changed > *guard_bad) *guard_bad = changed;
    return 0;
 }
 
@@ -1562,10 +1568,13 @@ static int asupdate_depth(const rt_params *p, const rt_run *r, uint32_t depth)
       m.tick = tick_ns();
       rc = stream_phase(&st, 3, r->run_ms, r->frames, 1, &tm);
    }
-   if (!rc) rc = stream_drain(&st);
    rt_asu_check chk = {0};
    uint32_t guard_bad = 0;
-   if (!rc) rc = asu_check(&m, &chk, &guard_bad);
+   for (int sample = 0; sample < 3 && !rc; sample++) {
+      if (sample) rc = stream_submit(&st, 0);
+      if (!rc) rc = stream_drain(&st);
+      if (!rc) rc = asu_check(&m, st.done & 1, &chk, &guard_bad);
+   }
    if (rc) {
       rt_result_fail(RT_TEST_ASUPDATE, p, r->mode, depth, "Metal command buffer error during the run");
       stats_free(&un); stats_free(&tm);

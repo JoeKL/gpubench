@@ -150,8 +150,20 @@ void rt_asu_compare(const rt_asu *a, int pose, const float *t, rt_asu_check *c)
       int hit = t[i] >= 0.0f, want_hit = want >= 0.0f;
       c->hits += hit;
       c->expected_hits += want_hit;
-      if (hit != want_hit || (hit && fabsf(t[i] - want) > 1e-3f * (1.0f + want))) c->mismatches++;
+      int valid = want_hit ? isfinite(t[i]) && fabsf(t[i] - want) <= 1e-3f * (1.0f + want) : t[i] == -1.0f;
+      c->mismatches += !valid;
    }
+}
+
+void rt_asu_check_pose(const rt_asu *a, int pose, const float *t, rt_asu_check *total)
+{
+   rt_asu_check c;
+   rt_asu_compare(a, pose, t, &c);
+   total->rays += c.rays;
+   total->checked += c.checked;
+   total->hits += c.hits;
+   total->expected_hits += c.expected_hits;
+   total->mismatches += c.mismatches;
 }
 
 uint32_t rt_asu_guard_errors(const uint32_t *w, size_t nwords)
