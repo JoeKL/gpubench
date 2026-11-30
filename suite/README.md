@@ -74,6 +74,24 @@ references, encode, commit), because Metal has no reusable command buffers.
 
 ## Timing method (both executors)
 
+Recorded standard Vulkan and GL runs request `--verify` by default.
+`GB_VERIFY=0` runs diagnostic captures without the opt-in checks.
+A timing with no passing recorded output check remains unverified.
+
+The Vulkan flag checks the final output after draining classic
+`compute.light`, `compute.heavy`, `render.light`, `render.heavy` and
+`copy.bw` streams in `mode=queue`. It also checks the resulting work
+in `concurrent.cr` and `sync.signal`. The checker compares sampled ALU
+lanes and a covered geometry pixel, and reads the full tested output for
+the other supported cases. A mismatch fails the row. The flag initializes
+copy and bandwidth inputs and orders reuse of shared destinations, so use
+fresh matched baselines for comparisons. Classic shared multi-queue and
+process modes report a skip with this flag. Runs with existing per-test
+oracles continue to report those checks.
+
+The GL classic suite reports the CRC of its untimed `--verify` output
+probe and its reference alongside successful rows from that run.
+
 - **Warm-up:** `--warmup-ms` (default 300) of the same stream, discarded.
 - **Runs:** `--runs` (default 5) consecutive windows of `--run-ms` (default
   250) each, measured on a continuous stream (no drain between windows).

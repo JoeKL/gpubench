@@ -2,6 +2,7 @@
 /* The standard suite's tests (Vulkan). The Metal executor mirrors each one;
  * see suite/README.md for what they measure. */
 #define _GNU_SOURCE
+#include <math.h>
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
@@ -34,14 +35,59 @@ set_err(char *err, size_t n, const char *msg)
 }
 
 static void
-make_target(struct gb_vk *vk, uint32_t w, uint32_t h, struct gb_img *im)
+make_target(struct gb_vk *vk, uint32_t w, uint32_t h, VkImageUsageFlags extra, struct gb_img *im)
 {
-   gb_img_create(vk, w, h, RT_FMT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, im);
+   gb_img_create(vk, w, h, RT_FMT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | extra, im);
    VkCommandBuffer cb = gb_oneshot_begin(vk);
    gb_img_barrier(cb, im->img, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                   VK_PIPELINE_STAGE_2_NONE, 0, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
                   VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
    gb_oneshot_end(vk, cb);
+}
+
+/* The verified classic workloads reuse one destination on a single queue. */
+static void
+verify_reuse(VkCommandBuffer cb, VkPipelineStageFlags2 stage, VkAccessFlags2 access)
+{
+   VkMemoryBarrier2 barrier = {
+      .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
+      .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+      .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT,
+      .dstStageMask = stage,
+      .dstAccessMask = access,
+   };
+   VkDependencyInfo dependency = {.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
+                                  .memoryBarrierCount = 1, .pMemoryBarriers = &barrier};
+   vkCmdPipelineBarrier2(cb, &dependency);
+}
+
+static void *
+check_alloc(size_t bytes)
+{
+   void *data = malloc(bytes);
+   if (!data) gb_die("output check allocation failed");
+   return data;
+}
+
+static struct gb_check
+checked_bytes(const void *got, const void *want, size_t bytes, bool valid)
+{
+   return (struct gb_check){.done = true, .valid = valid, .crc = gb_crc32(got, bytes),
+                            .expected = gb_crc32(want, bytes)};
+}
+
+static void
+finish_checked(struct gb_result *result, const char *primary, const struct gb_check *check)
+{
+   if (check->done) {
+      gb_result_end_metrics(result);
+      gb_result_check(result, check);
+      if (!check->valid) {
+         gb_result_finish(result, "fail", NULL, "output does not match the reference");
+         return;
+      }
+   }
+   gb_result_finish(result, "ok", primary, NULL);
 }
 
 /* ======================= submit.empty ======================= */
@@ -83,14 +129,18 @@ static const struct gb_stream_test t_submit_empty = {
 struct cl_state {
    struct gb_pipe p;
    struct gb_buf out;
+   bool verify;
+   uint32_t stamp;
 };
 
 static void *
 cl_setup(struct gb_vk *vk, const struct gb_opts *o, char *err, size_t n)
 {
-   (void)o; (void)err; (void)n;
+   (void)err; (void)n;
    struct cl_state *st = calloc(1, sizeof(*st));
-   gb_buf_create(vk, 4096, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, &st->out);
+   st->verify = o->verify;
+   gb_buf_create(vk, 4096, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT |
+                 (st->verify ? VK_BUFFER_USAGE_TRANSFER_SRC_BIT : 0), true, &st->out);
    gb_compute_pipe(vk, GB_SPV(light_comp), 1, 4, &st->p);
    struct gb_buf *b[1] = {&st->out};
    gb_pipe_set_buffers(vk, &st->p, b, 1);
@@ -111,10 +161,26 @@ cl_record(void *p, VkCommandBuffer cb, uint64_t k)
 {
    struct cl_state *st = p;
    uint32_t v = (uint32_t)k;
+   if (st->verify) {
+      verify_reuse(cb, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+      st->stamp = v;
+   }
    vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, st->p.pipe);
    vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, st->p.layout, 0, 1, &st->p.set, 0, NULL);
    vkCmdPushConstants(cb, st->p.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, 4, &v);
    vkCmdDispatch(cb, 1, 1, 1);
+}
+
+static void
+cl_check(struct gb_vk *vk, void *p, struct gb_check *check)
+{
+   struct cl_state *st = p;
+   if (!st->verify) return;
+   uint32_t got[GB_LIGHT_LOCAL], want[GB_LIGHT_LOCAL];
+   for (unsigned i = 0; i < GB_LIGHT_LOCAL; i++)
+      want[i] = st->stamp + i;
+   gb_buf_readback(vk, &st->out, got, sizeof(got));
+   gb_check_words(check, got, want, gb_crc32(want, sizeof(want)), GB_LIGHT_LOCAL);
 }
 
 static const struct gb_stream_test t_compute_light = {
@@ -124,30 +190,48 @@ static const struct gb_stream_test t_compute_light = {
    .setup = cl_setup,
    .teardown = cl_teardown,
    .record = cl_record,
+   .check = cl_check,
 };
 
 /* ======================= compute.heavy ======================= */
 
 struct ch_state {
-   bool bw;
+   bool bw, verify;
    struct gb_pipe p;
    struct gb_buf a, b;
 };
+
+static float *
+bw_reference(void)
+{
+   float *data = check_alloc(GB_BW_BYTES);
+   for (size_t i = 0; i < GB_BW_BYTES / sizeof(*data); i++)
+      data[i] = (float)(i & 255);
+   return data;
+}
 
 static void *
 ch_setup(struct gb_vk *vk, const struct gb_opts *o, char *err, size_t n)
 {
    const char *kind = gb_param(o, "kind", "alu");
    struct ch_state *st = calloc(1, sizeof(*st));
+   st->verify = o->verify;
+   VkBufferUsageFlags readback = st->verify ? VK_BUFFER_USAGE_TRANSFER_SRC_BIT : 0;
    if (!strcmp(kind, "alu")) {
-      gb_buf_create(vk, GB_ALU_GROUPS * GB_ALU_LOCAL * 4, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, &st->a);
+      gb_buf_create(vk, GB_ALU_GROUPS * GB_ALU_LOCAL * 4, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | readback, false, &st->a);
       gb_compute_pipe(vk, GB_SPV(alu_comp), 1, 12, &st->p);
       struct gb_buf *b[1] = {&st->a};
       gb_pipe_set_buffers(vk, &st->p, b, 1);
    } else if (!strcmp(kind, "bw")) {
       st->bw = true;
-      gb_buf_create(vk, GB_BW_BYTES, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, &st->a);
-      gb_buf_create(vk, GB_BW_BYTES, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, &st->b);
+      gb_buf_create(vk, GB_BW_BYTES, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT |
+                    (st->verify ? VK_BUFFER_USAGE_TRANSFER_DST_BIT : 0), false, &st->a);
+      gb_buf_create(vk, GB_BW_BYTES, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | readback, false, &st->b);
+      if (st->verify) {
+         float *source = bw_reference();
+         gb_buf_upload(vk, source, &st->a, GB_BW_BYTES);
+         free(source);
+      }
       gb_compute_pipe(vk, GB_SPV(bw_comp), 2, 0, &st->p);
       struct gb_buf *b[2] = {&st->a, &st->b};
       gb_pipe_set_buffers(vk, &st->p, b, 2);
@@ -175,6 +259,9 @@ ch_record(void *p, VkCommandBuffer cb, uint64_t k)
 {
    (void)k;
    struct ch_state *st = p;
+   if (st->verify)
+      verify_reuse(cb, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                   VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
    vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, st->p.pipe);
    vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, st->p.layout, 0, 1, &st->p.set, 0, NULL);
    if (st->bw) {
@@ -184,6 +271,35 @@ ch_record(void *p, VkCommandBuffer cb, uint64_t k)
       vkCmdPushConstants(cb, st->p.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
       vkCmdDispatch(cb, GB_ALU_GROUPS, 1, 1);
    }
+}
+
+static void
+ch_check(struct gb_vk *vk, void *p, struct gb_check *check)
+{
+   struct ch_state *st = p;
+   if (!st->verify) return;
+   if (st->bw) {
+      float *got = check_alloc(GB_BW_BYTES), *want = bw_reference();
+      gb_buf_readback(vk, &st->b, got, GB_BW_BYTES);
+      *check = checked_bytes(got, want, GB_BW_BYTES, memcmp(got, want, GB_BW_BYTES) == 0);
+      free(want);
+      free(got);
+      return;
+   }
+
+   enum { WORDS = GB_ALU_GROUPS * GB_ALU_LOCAL, STRIDE = GB_ALU_LOCAL - 1,
+          SAMPLES = (WORDS + STRIDE - 1) / STRIDE };
+   float *got = check_alloc(WORDS * sizeof(float));
+   float samples[SAMPLES], want[SAMPLES];
+   bool valid = true;
+   gb_buf_readback(vk, &st->a, got, WORDS * sizeof(float));
+   for (unsigned i = 0, j = 0; i < WORDS; i += STRIDE, j++) {
+      samples[j] = got[i];
+      want[j] = gb_alu_reference(i);
+      valid &= isfinite(samples[j]) && fabsf(samples[j] - want[j]) <= 0.001f;
+   }
+   *check = checked_bytes(samples, want, sizeof(samples), valid);
+   free(got);
 }
 
 static void
@@ -205,6 +321,7 @@ static const struct gb_stream_test t_compute_heavy = {
    .teardown = ch_teardown,
    .record = ch_record,
    .derive = ch_derive,
+   .check = ch_check,
 };
 
 /* ======================= render.light / render.heavy / render.tvb ======================= */
@@ -216,16 +333,18 @@ struct r_state {
    struct gb_pipe p;
    struct gb_img img, tex;
    VkSampler sampler;
-   uint32_t tris;
+   uint32_t tris, stamp;
+   bool verify;
 };
 
 static void *
-r_setup_kind(struct gb_vk *vk, enum r_kind kind, uint32_t w, uint32_t h, uint32_t tris)
+r_setup_kind(struct gb_vk *vk, enum r_kind kind, uint32_t w, uint32_t h, uint32_t tris, bool verify)
 {
    struct r_state *st = calloc(1, sizeof(*st));
    st->kind = kind;
    st->tris = tris;
-   make_target(vk, w, h, &st->img);
+   st->verify = verify;
+   make_target(vk, w, h, verify ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0, &st->img);
    switch (kind) {
    case R_TRI:
       gb_graphics_pipe(vk, GB_SPV(fs_vert), GB_SPV(color_frag), RT_FMT, GB_BLEND_NONE, 16, &st->p);
@@ -300,6 +419,11 @@ r_record(void *p, VkCommandBuffer cb, uint64_t k)
 {
    struct r_state *st = p;
    float color[4] = {(float)(k & 255) / 255.0f, 0.5f, 0.25f, 0.5f};
+   if (st->verify) {
+      verify_reuse(cb, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                   VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+      st->stamp = (uint32_t)k & 255;
+   }
    gb_begin_render(cb, &st->img, CLEAR);
    if (st->kind != R_CLEAR) {
       vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, st->p.pipe);
@@ -319,14 +443,50 @@ r_record(void *p, VkCommandBuffer cb, uint64_t k)
    vkCmdEndRendering(cb);
 }
 
+static void
+r_check(struct gb_vk *vk, void *p, struct gb_check *check)
+{
+   struct r_state *st = p;
+   if (!st->verify) return;
+   size_t pixels = (size_t)st->img.w * st->img.h;
+   uint8_t *got = check_alloc(4 * pixels);
+   gb_img_readback(vk, &st->img, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, got, 4);
+   /* The geometry workload has a known covered corner, not a full-screen draw. */
+   if (st->kind == R_GEOM)
+      pixels = 1;
+   uint8_t *want = check_alloc(4 * pixels);
+   bool valid = true;
+   for (size_t i = 0; i < pixels; i++) {
+      float color[4] = {st->stamp / 255.0f, 0.5f, 0.25f, 0.5f};
+      if (st->kind == R_TEXTURE) {
+         unsigned x = (i % st->img.w) % GB_TEX_DIM;
+         unsigned y = (i / st->img.w) % GB_TEX_DIM;
+         color[0] *= x / 255.0f;
+         color[1] *= y / 255.0f;
+         color[2] *= (x ^ y) / 255.0f;
+      }
+      for (unsigned c = 0; c < 4; c++) {
+         float expected = st->kind == R_CLEAR ? CLEAR[c] : color[c];
+         if (st->kind == R_FILL || st->kind == R_TEXTURE)
+            expected = c == 3 ? 1.0f : expected + (CLEAR[c] - expected) / (1u << GB_FILL_LAYERS);
+         size_t offset = 4 * i + c;
+         want[offset] = lroundf(expected * 255.0f);
+         valid &= abs((int)got[offset] - want[offset]) <= 2;
+      }
+   }
+   *check = checked_bytes(got, want, 4 * pixels, valid);
+   free(want);
+   free(got);
+}
+
 static void *
 rl_setup(struct gb_vk *vk, const struct gb_opts *o, char *err, size_t n)
 {
    const char *kind = gb_param(o, "kind", "tri");
    if (!strcmp(kind, "tri"))
-      return r_setup_kind(vk, R_TRI, GB_LIGHT_DIM, GB_LIGHT_DIM, 0);
+      return r_setup_kind(vk, R_TRI, GB_LIGHT_DIM, GB_LIGHT_DIM, 0, o->verify);
    if (!strcmp(kind, "clear"))
-      return r_setup_kind(vk, R_CLEAR, GB_LIGHT_DIM, GB_LIGHT_DIM, 0);
+      return r_setup_kind(vk, R_CLEAR, GB_LIGHT_DIM, GB_LIGHT_DIM, 0, o->verify);
    set_err(err, n, "kind must be tri or clear");
    return NULL;
 }
@@ -338,6 +498,7 @@ static const struct gb_stream_test t_render_light = {
    .setup = rl_setup,
    .teardown = r_teardown,
    .record = r_record,
+   .check = r_check,
 };
 
 static void *
@@ -350,13 +511,13 @@ rh_setup(struct gb_vk *vk, const struct gb_opts *o, char *err, size_t n)
       return NULL;
    }
    if (!strcmp(kind, "fill"))
-      return r_setup_kind(vk, R_FILL, w, h, 0);
+      return r_setup_kind(vk, R_FILL, w, h, 0, o->verify);
    if (!strcmp(kind, "opaque"))
-      return r_setup_kind(vk, R_OPAQUE, w, h, 0);
+      return r_setup_kind(vk, R_OPAQUE, w, h, 0, o->verify);
    if (!strcmp(kind, "texture"))
-      return r_setup_kind(vk, R_TEXTURE, w, h, 0);
+      return r_setup_kind(vk, R_TEXTURE, w, h, 0, o->verify);
    if (!strcmp(kind, "geom"))
-      return r_setup_kind(vk, R_GEOM, w, h, 0);
+      return r_setup_kind(vk, R_GEOM, w, h, 0, o->verify);
    set_err(err, n, "kind must be fill, opaque, texture or geom");
    return NULL;
 }
@@ -381,6 +542,7 @@ static const struct gb_stream_test t_render_heavy = {
    .setup = rh_setup,
    .teardown = r_teardown,
    .record = r_record,
+   .check = r_check,
    .derive = rh_derive,
 };
 
@@ -399,8 +561,8 @@ tvb_setup(struct gb_vk *vk, const struct gb_opts *o, char *err, size_t n)
       return NULL;
    }
    if (dim)
-      return r_setup_kind(vk, R_TVB, (uint32_t)dim, (uint32_t)dim, (uint32_t)tris);
-   return r_setup_kind(vk, R_TVB, GB_TVB_W, GB_TVB_H, (uint32_t)tris);
+      return r_setup_kind(vk, R_TVB, (uint32_t)dim, (uint32_t)dim, (uint32_t)tris, false);
+   return r_setup_kind(vk, R_TVB, GB_TVB_W, GB_TVB_H, (uint32_t)tris, false);
 }
 
 static void
@@ -428,34 +590,53 @@ enum copy_kind { C_BUF2BUF, C_BUF2IMG, C_FILL };
 
 struct copy_state {
    enum copy_kind kind;
+   bool verify;
    struct gb_buf src, dst;
    struct gb_img img;
 };
+
+static uint32_t *
+copy_reference(enum copy_kind kind)
+{
+   uint32_t *data = check_alloc(GB_COPY_BYTES);
+   for (uint32_t i = 0; i < GB_COPY_BYTES / sizeof(*data); i++)
+      data[i] = kind == C_FILL ? 0x3f3f3f3fu : i * 1664525u + 1013904223u;
+   return data;
+}
 
 static void *
 copy_setup(struct gb_vk *vk, const struct gb_opts *o, char *err, size_t n)
 {
    const char *kind = gb_param(o, "kind", "buf2buf");
    struct copy_state *st = calloc(1, sizeof(*st));
+   st->verify = o->verify;
+   VkBufferUsageFlags upload = st->verify ? VK_BUFFER_USAGE_TRANSFER_DST_BIT : 0;
+   VkBufferUsageFlags readback = st->verify ? VK_BUFFER_USAGE_TRANSFER_SRC_BIT : 0;
    if (!strcmp(kind, "buf2buf")) {
       st->kind = C_BUF2BUF;
-      gb_buf_create(vk, GB_COPY_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false, &st->src);
-      gb_buf_create(vk, GB_COPY_BYTES, VK_BUFFER_USAGE_TRANSFER_DST_BIT, false, &st->dst);
+      gb_buf_create(vk, GB_COPY_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | upload, false, &st->src);
+      gb_buf_create(vk, GB_COPY_BYTES, VK_BUFFER_USAGE_TRANSFER_DST_BIT | readback, false, &st->dst);
    } else if (!strcmp(kind, "buf2img")) {
       st->kind = C_BUF2IMG;
-      gb_buf_create(vk, GB_COPY_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false, &st->src);
-      gb_img_create(vk, GB_COPY_DIM, GB_COPY_DIM, RT_FMT, VK_IMAGE_USAGE_TRANSFER_DST_BIT, &st->img);
+      gb_buf_create(vk, GB_COPY_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | upload, false, &st->src);
+      gb_img_create(vk, GB_COPY_DIM, GB_COPY_DIM, RT_FMT, VK_IMAGE_USAGE_TRANSFER_DST_BIT |
+                    (st->verify ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0), &st->img);
       VkCommandBuffer cb = gb_oneshot_begin(vk);
       gb_img_barrier(cb, st->img.img, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                      VK_PIPELINE_STAGE_2_NONE, 0, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT);
       gb_oneshot_end(vk, cb);
    } else if (!strcmp(kind, "fill")) {
       st->kind = C_FILL;
-      gb_buf_create(vk, GB_COPY_BYTES, VK_BUFFER_USAGE_TRANSFER_DST_BIT, false, &st->dst);
+      gb_buf_create(vk, GB_COPY_BYTES, VK_BUFFER_USAGE_TRANSFER_DST_BIT | readback, false, &st->dst);
    } else {
       free(st);
       set_err(err, n, "kind must be buf2buf, buf2img or fill");
       return NULL;
+   }
+   if (st->verify && st->kind != C_FILL) {
+      uint32_t *source = copy_reference(st->kind);
+      gb_buf_upload(vk, source, &st->src, GB_COPY_BYTES);
+      free(source);
    }
    return st;
 }
@@ -475,6 +656,9 @@ copy_record(void *p, VkCommandBuffer cb, uint64_t k)
 {
    (void)k;
    struct copy_state *st = p;
+   if (st->verify)
+      verify_reuse(cb, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
+                   VK_ACCESS_2_TRANSFER_READ_BIT | VK_ACCESS_2_TRANSFER_WRITE_BIT);
    switch (st->kind) {
    case C_BUF2BUF: {
       VkBufferCopy r = {0, 0, GB_COPY_BYTES};
@@ -496,6 +680,21 @@ copy_record(void *p, VkCommandBuffer cb, uint64_t k)
 }
 
 static void
+copy_check(struct gb_vk *vk, void *p, struct gb_check *check)
+{
+   struct copy_state *st = p;
+   if (!st->verify) return;
+   uint32_t *got = check_alloc(GB_COPY_BYTES), *want = copy_reference(st->kind);
+   if (st->kind == C_BUF2IMG)
+      gb_img_readback(vk, &st->img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, got, 4);
+   else
+      gb_buf_readback(vk, &st->dst, got, GB_COPY_BYTES);
+   gb_check_words(check, got, want, gb_crc32(want, GB_COPY_BYTES), GB_COPY_BYTES / sizeof(*got));
+   free(want);
+   free(got);
+}
+
+static void
 copy_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
 {
    (void)o;
@@ -510,6 +709,7 @@ static const struct gb_stream_test t_copy_bw = {
    .teardown = copy_teardown,
    .record = copy_record,
    .derive = copy_derive,
+   .check = copy_check,
 };
 
 /* ======================= diag.fill ======================= */
@@ -652,7 +852,7 @@ run_query(const struct gb_opts *o)
    char err[64];
    struct q_state st = {.occl = occl, .dev = vk.dev};
    if (occl)
-      st.rl = r_setup_kind(&vk, R_TRI, GB_LIGHT_DIM, GB_LIGHT_DIM, 0);
+      st.rl = r_setup_kind(&vk, R_TRI, GB_LIGHT_DIM, GB_LIGHT_DIM, 0, false);
    else
       st.cl = cl_setup(&vk, o, err, sizeof(err));
    VkQueryPoolCreateInfo qci = {
@@ -693,7 +893,9 @@ run_query(const struct gb_opts *o)
          gb_result_metric(&r, "readback_us", "us", true, &st.readback, false);
          gb_samples_free(&bus);
          gb_samples_free(&qus);
-         gb_result_finish(&r, "ok", "overhead_us", NULL);
+         struct gb_check check = {0};
+         if (!occl) cl_check(&vk, st.cl, &check);
+         finish_checked(&r, "overhead_us", &check);
       }
       gb_pass_free(&base);
       gb_pass_free(&q);
@@ -733,6 +935,21 @@ struct cr_thr {
    pthread_t th;
 };
 
+static void
+check_combined(struct gb_vk *vk, void *compute, void (*check_compute)(struct gb_vk *, void *, struct gb_check *),
+               struct r_state *render, unsigned render_queue, struct gb_check *check)
+{
+   if (!render->verify) return;
+   struct gb_check c = {0}, r = {0};
+   check_compute(vk, compute, &c);
+   VkQueue first = vk->queues[0];
+   vk->queues[0] = vk->queues[render_queue];
+   r_check(vk, render, &r);
+   vk->queues[0] = first;
+   const uint32_t got[] = {c.crc, r.crc}, want[] = {c.expected, r.expected};
+   *check = checked_bytes(got, want, sizeof(got), c.valid && r.valid);
+}
+
 static void *
 cr_thr_main(void *p)
 {
@@ -763,7 +980,7 @@ run_concurrent(const struct gb_opts *o)
       struct gb_opts oc = *o;
       oc.nparams = 0;
       struct ch_state *ch = ch_setup(&vk, &oc, err, sizeof(err));
-      struct r_state *rh = r_setup_kind(&vk, R_FILL, 1920, 1080, 0);
+      struct r_state *rh = r_setup_kind(&vk, R_FILL, 1920, 1080, 0, o->verify);
       struct gb_stream sc, sr;
       gb_stream_init(&sc, &vk, 0, depth, ch_record, NULL, ch);
       gb_stream_init(&sr, &vk, 1, depth, r_record, NULL, rh);
@@ -801,7 +1018,9 @@ run_concurrent(const struct gb_opts *o)
          gb_result_metric(&r, "render_conc_us", "us", true, &s[3], true);
          double ov = gb_median(&s[0]) / gb_median(&s[2]) + gb_median(&s[1]) / gb_median(&s[3]);
          gb_result_metric1(&r, "overlap", "x", false, ov);
-         gb_result_finish(&r, "ok", "overlap", NULL);
+         struct gb_check check = {0};
+         check_combined(&vk, ch, ch_check, rh, 1, &check);
+         finish_checked(&r, "overlap", &check);
       }
       for (int i = 0; i < 4; i++)
          gb_samples_free(&s[i]);
@@ -820,7 +1039,7 @@ run_concurrent(const struct gb_opts *o)
       gb_vk_create(&vk, o->device, 1);
       struct gb_opts oc = *o;
       oc.nparams = 0;
-      struct ileave il = {.cl = cl_setup(&vk, &oc, err, sizeof(err)), .rl = r_setup_kind(&vk, R_TRI, GB_LIGHT_DIM, GB_LIGHT_DIM, 0)};
+      struct ileave il = {.cl = cl_setup(&vk, &oc, err, sizeof(err)), .rl = r_setup_kind(&vk, R_TRI, GB_LIGHT_DIM, GB_LIGHT_DIM, 0, o->verify)};
       struct gb_pass pc, pr, pi;
       struct gb_stream s;
       gb_stream_init(&s, &vk, 0, depth, cl_record, NULL, il.cl);
@@ -850,7 +1069,9 @@ run_concurrent(const struct gb_opts *o)
          gb_result_metric(&r, "render_only_us", "us", true, &s3[1], true);
          gb_result_metric1(&r, "switch_us", "us", true,
                            gb_median(&s3[2]) - 0.5 * (gb_median(&s3[0]) + gb_median(&s3[1])));
-         gb_result_finish(&r, "ok", "us_per_submit", NULL);
+         struct gb_check check = {0};
+         check_combined(&vk, il.cl, cl_check, il.rl, 0, &check);
+         finish_checked(&r, "us_per_submit", &check);
       }
       for (int i = 0; i < 3; i++)
          gb_samples_free(&s3[i]);
@@ -1018,7 +1239,9 @@ run_sync(const struct gb_opts *o)
          gb_result_metric(&r, "latency_us", "us", true, &lat, false);
          gb_result_metric(&r, "base_latency_us", "us", true, &base, false);
          gb_result_metric1(&r, "added_us", "us", true, gb_median(&lat) - gb_median(&base));
-         gb_result_finish(&r, "ok", "latency_us", NULL);
+         struct gb_check check = {0};
+         cl_check(&vk, cl, &check);
+         finish_checked(&r, "latency_us", &check);
       }
       gb_samples_free(&lat);
       gb_samples_free(&base);
@@ -1104,7 +1327,12 @@ run_sync(const struct gb_opts *o)
          gb_result_finish(&r, "fail", NULL, "semaphore wait timed out or submit failed");
       } else {
          gb_result_metric(&r, "us_per_hop", "us", true, &hop, true);
-         gb_result_finish(&r, "ok", "us_per_hop", NULL);
+         struct gb_check check = {0};
+         VkQueue first = vk.queues[0];
+         vk.queues[0] = vk.queues[1];
+         cl_check(&vk, cl, &check);
+         vk.queues[0] = first;
+         finish_checked(&r, "us_per_hop", &check);
       }
       gb_samples_free(&hop);
       for (int i = 0; i < RING; i++) {
@@ -1187,7 +1415,9 @@ run_idle(const struct gb_opts *o)
       gb_result_metric(&r, "wake_latency_us", "us", true, &lat, false);
       gb_result_metric(&r, "awake_latency_us", "us", true, &hot, false);
       gb_result_metric1(&r, "wake_cost_us", "us", true, gb_median(&lat) - gb_median(&hot));
-      gb_result_finish(&r, "ok", "wake_latency_us", NULL);
+      struct gb_check check = {0};
+      cl_check(&vk, cl, &check);
+      finish_checked(&r, "wake_latency_us", &check);
    }
    gb_samples_free(&lat);
    gb_samples_free(&hot);
@@ -1343,12 +1573,25 @@ static int run_mem_image(const struct gb_opts *o) { return run_mem(o, true); }
 /* ======================= table ======================= */
 
 static int st_submit_empty(const struct gb_opts *o) { return gb_run_stream_test(o, &t_submit_empty); }
-static int st_compute_light(const struct gb_opts *o) { return gb_run_stream_test(o, &t_compute_light); }
-static int st_compute_heavy(const struct gb_opts *o) { return gb_run_stream_test(o, &t_compute_heavy); }
-static int st_render_light(const struct gb_opts *o) { return gb_run_stream_test(o, &t_render_light); }
-static int st_render_heavy(const struct gb_opts *o) { return gb_run_stream_test(o, &t_render_heavy); }
+static int
+run_classic(const struct gb_opts *o, const struct gb_stream_test *test)
+{
+   if (o->verify && o->mode != GB_MODE_QUEUE) {
+      const int *depths = o->ndepths ? o->depths : test->default_depths;
+      int count = o->ndepths ? o->ndepths : test->ndefault;
+      for (int i = 0; i < count; i++)
+         gb_result_simple(o, o->mode, depths[i], NULL, "skip", "output verification supports mode=queue");
+      return 0;
+   }
+   return gb_run_stream_test(o, test);
+}
+
+static int st_compute_light(const struct gb_opts *o) { return run_classic(o, &t_compute_light); }
+static int st_compute_heavy(const struct gb_opts *o) { return run_classic(o, &t_compute_heavy); }
+static int st_render_light(const struct gb_opts *o) { return run_classic(o, &t_render_light); }
+static int st_render_heavy(const struct gb_opts *o) { return run_classic(o, &t_render_heavy); }
 static int st_render_tvb(const struct gb_opts *o) { return gb_run_stream_test(o, &t_render_tvb); }
-static int st_copy_bw(const struct gb_opts *o) { return gb_run_stream_test(o, &t_copy_bw); }
+static int st_copy_bw(const struct gb_opts *o) { return run_classic(o, &t_copy_bw); }
 static int st_diag_fill(const struct gb_opts *o) { return gb_run_stream_test(o, &t_diag_fill); }
 
 const struct gb_test gb_tests[] = {

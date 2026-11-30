@@ -31,6 +31,7 @@ struct gb_opts {
    int warmup_ms, runs, run_ms;
    int timed_runs;            /* windows in the timed pass */
    bool timestamps;
+   bool verify;
    int device;
    bool info, list;
    /* child-process protocol (mode=procs) */
@@ -114,6 +115,7 @@ struct gb_check {
    uint32_t crc, expected;
 };
 uint32_t gb_crc32(const void *data, size_t bytes);
+float gb_alu_reference(uint32_t index);
 /* Compares `got` with `want` (count 32-bit words each) and logs the first
  * difference. `expected_crc` is the CRC-32 of `want`. */
 void gb_check_words(struct gb_check *chk, const uint32_t *got, const uint32_t *want, uint32_t expected_crc,

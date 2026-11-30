@@ -517,8 +517,23 @@ gb_buf_readback(struct gb_vk *vk, const struct gb_buf *src, void *dst, size_t by
    struct gb_buf stg;
    gb_buf_create(vk, bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, &stg);
    VkCommandBuffer cb = gb_oneshot_begin(vk);
+   VkMemoryBarrier2 barrier = {
+      .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
+      .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+      .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT,
+      .dstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT,
+      .dstAccessMask = VK_ACCESS_2_TRANSFER_READ_BIT,
+   };
+   VkDependencyInfo dependency = {.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
+                                  .memoryBarrierCount = 1, .pMemoryBarriers = &barrier};
+   vkCmdPipelineBarrier2(cb, &dependency);
    VkBufferCopy r = {0, 0, bytes};
    vkCmdCopyBuffer(cb, src->buf, stg.buf, 1, &r);
+   barrier.srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;
+   barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+   barrier.dstStageMask = VK_PIPELINE_STAGE_2_HOST_BIT;
+   barrier.dstAccessMask = VK_ACCESS_2_HOST_READ_BIT;
+   vkCmdPipelineBarrier2(cb, &dependency);
    gb_oneshot_end(vk, cb);
    memcpy(dst, stg.map, bytes);
    gb_buf_destroy(vk, &stg);

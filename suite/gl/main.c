@@ -195,47 +195,60 @@ record(const struct gb_gl_work *w, const struct assets *a, uint64_t k)
 }
 
 /* Verification happens outside all timing windows. */
-static void
+static struct gb_check
 verify(const struct gb_gl_work *w, const struct assets *a)
 {
+   struct gb_check check = {.done = true, .valid = true};
    record(w, a, 255);
    if (w->compute) glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
    glFinish();
    if (w->compute) {
       glBindBuffer(GL_SHADER_STORAGE_BUFFER, a->buffers[w->kind == GB_GL_BW ? 1 : 0]);
-      size_t size = w->kind == GB_GL_LIGHT ? GB_LIGHT_LOCAL * 4 : w->kind == GB_GL_ALU ? GB_ALU_GROUPS * GB_ALU_LOCAL * 4 : GB_BW_BYTES;
-      void *data = glMapBufferRange(GL_SHADER_STORAGE_BUFFER, 0, size, GL_MAP_READ_BIT);
-      if (!data) gb_die("verification map failed");
-      for (size_t i = 0; i < size / 4; i += w->kind == GB_GL_ALU ? (GB_ALU_LOCAL - 1) : 1) {
+      size_t size = w->kind == GB_GL_LIGHT ? GB_LIGHT_LOCAL * 4 :
+                    w->kind == GB_GL_ALU ? GB_ALU_GROUPS * GB_ALU_LOCAL * 4 : GB_BW_BYTES;
+      size_t stride = w->kind == GB_GL_ALU ? GB_ALU_LOCAL - 1 : 1;
+      size_t count = (size / 4 + stride - 1) / stride;
+      uint32_t *expected = malloc(count * sizeof(*expected));
+      uint32_t *sample = stride > 1 ? malloc(count * sizeof(*sample)) : NULL;
+      const void *data = glMapBufferRange(GL_SHADER_STORAGE_BUFFER, 0, size, GL_MAP_READ_BIT);
+      if (!data || !expected || (stride > 1 && !sample))
+         gb_die("verification allocation or map failed");
+      for (size_t i = 0, j = 0; i < size / 4; i += stride, j++) {
          if (w->kind == GB_GL_LIGHT) {
-            if (((unsigned *)data)[i] != 255 + i) gb_die("compute.light readback mismatch");
+            expected[j] = 255 + i;
+            if (((const uint32_t *)data)[i] != expected[j]) gb_die("compute.light readback mismatch");
          } else {
-            float expected = (float)(i & 255);
-            if (w->kind == GB_GL_ALU) {
-               float x[8];
-               for (int j = 0; j < 8; j++) x[j] = (float)i * 1e-6f + j;
-               for (unsigned step = 0; step < GB_ALU_ITERS * 4; step++)
-                  for (int j = 0; j < 8; j++) x[j] = fmaf(x[j], GB_ALU_A, GB_ALU_B);
-               expected = ((x[0]+x[1])+(x[2]+x[3]))+((x[4]+x[5])+(x[6]+x[7]));
-            }
-            if (!isfinite(((float *)data)[i]) || fabsf(((float *)data)[i] - expected) > 0.001f) gb_die("compute readback mismatch at %zu", i);
+            float reference = w->kind == GB_GL_ALU ? gb_alu_reference((uint32_t)i) : (float)(i & 255);
+            float actual = ((const float *)data)[i];
+            if (!isfinite(actual) || fabsf(actual - reference) > 0.001f)
+               gb_die("compute readback mismatch at %zu", i);
+            memcpy(&expected[j], &reference, sizeof(reference));
+            if (sample) memcpy(&sample[j], &actual, sizeof(actual));
          }
       }
+      check.crc = gb_crc32(sample ? (const void *)sample : data, count * sizeof(*expected));
+      check.expected = gb_crc32(expected, count * sizeof(*expected));
+      free(sample);
+      free(expected);
       if (!glUnmapBuffer(GL_SHADER_STORAGE_BUFFER)) gb_die("verification map invalidated");
    } else {
-      unsigned char pixel[4];
+      unsigned char pixel[4], reference[4];
       /* Bottom-left sample is covered by the geometry grid's first triangle. */
       glReadPixels(w->kind == GB_GL_TEXTURE ? 13 : 0, w->kind == GB_GL_TEXTURE ? 29 : 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
       const float clear[] = {0.1f, 0.2f, 0.3f, 1.0f}, color[] = {1, 0.5f, 0.25f, 0.5f};
       for (int i = 0; i < 4; i++) {
-         float expected = w->kind == GB_GL_CLEAR ? clear[i] : w->kind == GB_GL_TEXTURE && i < 3 ? 0 : color[i];
+         float expected = w->kind == GB_GL_CLEAR ? clear[i] : color[i];
          if (w->kind == GB_GL_TEXTURE && i < 3) expected = (i == 0 ? 13.0f : i == 1 ? 29.0f : (13 ^ 29)) / 255.0f * color[i];
          if (w->kind == GB_GL_FILL || w->kind == GB_GL_TEXTURE)
             expected = i == 3 ? 1 : expected + (clear[i] - expected) / 65536.0f;
-         if (abs((int)pixel[i] - (int)lroundf(expected * 255)) > 2) gb_die("render readback mismatch channel %d: %u", i, pixel[i]);
+         reference[i] = lroundf(expected * 255);
+         if (abs((int)pixel[i] - reference[i]) > 2) gb_die("render readback mismatch channel %d: %u", i, pixel[i]);
       }
+      check.crc = gb_crc32(pixel, sizeof(pixel));
+      check.expected = gb_crc32(reference, sizeof(reference));
    }
    check_gl();
+   return check;
 }
 
 static void
@@ -411,7 +424,8 @@ main(int argc, char **argv)
          skip = "matched compute local size exceeds device limits";
    }
    struct assets a = {0};
-   if (!skip) { setup(&c, &w, &a); if (do_verify) verify(&w, &a); }
+   struct gb_check check = {0};
+   if (!skip) { setup(&c, &w, &a); if (do_verify) check = verify(&w, &a); }
    int rc = 0;
    for (int i = 0; i < count; i++) {
       int depth = depths[i];
@@ -437,6 +451,7 @@ main(int argc, char **argv)
          }
          gb_result_end_metrics(&r);
          gb_json_obj_begin(&r.j, "counts"); gb_json_int(&r.j, "submits", u.submits); gb_json_obj_end(&r.j);
+         if (check.done) gb_result_check(&r, &check);
          gb_result_finish(&r, "ok", "us_per_submit", NULL);
       }
       gb_pass_free(&u); gb_pass_free(&t);

@@ -13,6 +13,7 @@
 # progress line per plan line to stdout. Each plan line is killed after
 # GB_LINE_TIMEOUT seconds (default 300). A crash or a nonzero exit before
 # producing a result is recorded as a failure.
+# Standard Vulkan and GL executions default to --verify. GB_VERIFY=0 opts out.
 set -u
 LIMIT=${GB_LINE_TIMEOUT:-300}
 API=""; BIN=""; OUT=""; CHUNKS=""; PLANS=""; TESTS=""; DRY=""
@@ -65,12 +66,15 @@ for plan in $PLANS; do
     [ -n "${GB_WARMUP_MS:-}" ] && ctl="$ctl --warmup-ms $GB_WARMUP_MS"
     [ -n "${GB_RUNS:-}" ] && ctl="$ctl --runs $GB_RUNS"
     [ -n "${GB_RUN_MS:-}" ] && ctl="$ctl --run-ms $GB_RUN_MS"
-    if [ -n "$DRY" ]; then echo "$exe --test $test $args$ctl"; continue; fi
+    if { [ "$lane" = suite ] || [ "$lane" = "$API" ]; } && [ "${GB_VERIFY:-1}" = 1 ]; then
+      case "$API" in gl|vk) ctl="$ctl --verify";; esac
+    fi
+    if [ -n "$DRY" ]; then echo "$exe --test $test${args:+ $args}$ctl"; continue; fi
     if [ -z "$result_file" ]; then
       result_file=$(mktemp "$OUT/.executor.XXXXXX") || exit 1
     fi
     t0=$(date +%s)
-    echo "### $(date +%T) $lane $test $args" >> "$OUT/log.txt"
+    echo "### $(date +%T) $lane $test${args:+ $args}$ctl" >> "$OUT/log.txt"
     # shellcheck disable=SC2086
     "$exe" --test "$test" $args $ctl > "$result_file" 2>> "$OUT/log.txt" < /dev/null &
     pid=$!
