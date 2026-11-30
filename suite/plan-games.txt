@@ -17,3 +17,10 @@ games-rt    rt     rt.asupdate          --depths 1,2 --param count=207 --param p
 games-rt    rt     rt.asupdate          --depths 1 --param count=207 --param place=packed --param batch=0 --warmup-ms 200 --run-ms 200
 games-rt    rt     rt.asupdate          --depths 1 --param count=207 --param place=separate --param batch=1 --warmup-ms 200 --run-ms 200
 games-rt    rt     rt.asupdate          --depths 1 --param count=64 --param place=packed --param batch=1 --warmup-ms 200 --run-ms 200
+
+# GTA V Enhanced: ~300 small back-to-back skinning dispatches a frame (32-thread workgroups, 1..147 each).
+games-cs    suite  compute.small_dispatches  --depths 1 --param count=300 --param groups=21 --param pre=128 --warmup-ms 200 --run-ms 200
+games-cs    suite  compute.small_dispatches  --depths 1 --param count=300 --param groups=21 --param pre=0 --warmup-ms 200 --run-ms 200
+games-cs    suite  compute.small_dispatches  --depths 1 --param count=300 --param groups=1 --param pre=128 --warmup-ms 200 --run-ms 200
+games-cs    suite  compute.small_dispatches  --depths 1 --param count=300 --param groups=147 --param pre=128 --warmup-ms 200 --run-ms 200
+games-cs    suite  compute.small_dispatches  --depths 1 --param count=10 --param groups=2048 --param pre=128 --warmup-ms 200 --run-ms 200
