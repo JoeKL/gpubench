@@ -172,7 +172,7 @@ function scopedEntries(device = state.comparisonDevice) {
 }
 
 function defaultResult(device) {
-  return scopedEntries(device).some((entry) => entry.ratio != null) ? "matched" : "all";
+  return device === "all" && scopedEntries(device).some((entry) => entry.ratio != null) ? "matched" : "all";
 }
 
 function renderNavigation() {
@@ -363,9 +363,9 @@ function buildGroupSection(group, entries, scope) {
     const scores = node("div", null, "group-scores");
     const averageClass = average > 1 ? "linux-lead" : average < 1 ? "metal-lead" : "";
     const speed = node("div", null, "group-score group-average");
-    speed.title = `${ratioText(average)}× Metal · geometric mean of ${matched.length} matched results`;
+    speed.title = `${ratioText(average)}× Metal · geometric mean of ${matched.length} verified comparisons`;
     speed.append(node("strong", signedPercent.format(average - 1), averageClass),
-      node("small", "Average vs Metal"));
+      node("small", "Verified cases vs Metal"));
     const frequency = node("div", null, "group-score");
     frequency.append(node("strong", percent.format(wins / matched.length), "linux-lead"),
       node("small", `Linux faster in ${wins}/${matched.length}`));
@@ -435,7 +435,7 @@ function buildScoreTrack(ratio, extent) {
   return track;
 }
 
-function buildDeviceScore({ device, matches, ratio, wins }, extent) {
+function buildDeviceScore({ device, matches, measured, ratio, wins }, extent) {
   const row = node("div", null, "device-score");
   const link = node("a", device.name);
   const params = new URLSearchParams({ api: state.api, chip: device.id });
@@ -447,8 +447,9 @@ function buildDeviceScore({ device, matches, ratio, wins }, extent) {
     comparisonDevice.focus({ preventScroll: true });
   });
   const score = node("strong", `${ratio.toFixed(2)}×`, ratio >= 1 ? "linux-lead" : "metal-lead");
-  score.title = `Geometric mean across ${matches.length} matched cases`;
-  row.append(link, buildScoreTrack(ratio, extent), score, node("span", `${wins}/${matches.length} faster`, "score-count"));
+  score.title = `Geometric mean across ${matches.length} verified comparisons · Linux leads in ${wins}`;
+  row.append(link, buildScoreTrack(ratio, extent), score,
+    node("span", `${number.format(matches.length)}/${number.format(measured)} scored`, "score-count"));
   return row;
 }
 
@@ -530,7 +531,8 @@ function renderOverview(entries) {
   const scores = DEVICES.flatMap((device) => {
     const matches = matched.filter((entry) => entry.device.id === device.id);
     if (!matches.length) return [];
-    return [{ device, matches, ratio: geometricMeanRatio(matches.map(({ ratio }) => ratio)),
+    const measured = usable.filter((entry) => entry.device.id === device.id).length;
+    return [{ device, matches, measured, ratio: geometricMeanRatio(matches.map(({ ratio }) => ratio)),
       wins: matches.filter(({ ratio }) => ratio > 1).length }];
   }).sort((a, b) => b.ratio - a.ratio);
   const lead = scores[0];
