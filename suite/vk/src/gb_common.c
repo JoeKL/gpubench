@@ -4,28 +4,44 @@
 
 #include <errno.h>
 #include <math.h>
-#include <pthread.h>
-#include <spawn.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#else
+#include <fcntl.h>
+#include <pthread.h>
+#include <spawn.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 #ifdef __APPLE__
 #include <mach-o/dyld.h>
 #endif
-
 extern char **environ;
+#endif
 
 /* ---------------- time ---------------- */
 
 uint64_t
 gb_now_ns(void)
 {
+#ifdef _WIN32
+   static LARGE_INTEGER freq;
+   if (!freq.QuadPart)
+      QueryPerformanceFrequency(&freq);
+   LARGE_INTEGER c;
+   QueryPerformanceCounter(&c);
+   uint64_t q = (uint64_t)c.QuadPart;
+   uint64_t f = (uint64_t)freq.QuadPart;
+   return (q / f) * 1000000000ull + ((q % f) * 1000000000ull) / f;
+#else
    struct timespec ts;
    clock_gettime(CLOCK_MONOTONIC, &ts);
    return (uint64_t)ts.tv_sec * 1000000000ull + ts.tv_nsec;
+#endif
 }
 
 void
@@ -37,9 +53,14 @@ gb_sleep_until_ns(uint64_t t)
          return;
       uint64_t d = t - now;
       if (d > 2000000) {
+#ifdef _WIN32
+         DWORD ms = (DWORD)((d - 1000000) / 1000000ull);
+         Sleep(ms ? ms : 1);
+#else
          struct timespec ts = {.tv_sec = (d - 1000000) / 1000000000ull,
                                .tv_nsec = (d - 1000000) % 1000000000ull};
          nanosleep(&ts, NULL);
+#endif
       }
    }
 }
@@ -563,8 +584,109 @@ gb_result_simple(const struct gb_opts *o, enum gb_mode mode, int depth, const ch
    gb_result_finish(&r, status, NULL, why);
 }
 
+/* ---------------- output checks ---------------- */
+
+uint32_t
+gb_crc32(const void *data, size_t bytes)
+{
+   const unsigned char *p = data;
+   uint32_t crc = 0xffffffffu;
+   for (size_t i = 0; i < bytes; i++) {
+      crc ^= p[i];
+      for (int b = 0; b < 8; b++)
+         crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
+   }
+   return ~crc;
+}
+
+void
+gb_check_words(struct gb_check *chk, const uint32_t *got, const uint32_t *want, uint32_t expected_crc, size_t count)
+{
+   chk->done = true;
+   chk->crc = gb_crc32(got, count * sizeof(uint32_t));
+   chk->expected = expected_crc;
+   chk->valid = true;
+   for (size_t i = 0; i < count; i++) {
+      if (got[i] != want[i]) {
+         gb_log("output mismatch at word %zu: got 0x%08x, want 0x%08x (crc 0x%08x vs 0x%08x)",
+                i, got[i], want[i], chk->crc, expected_crc);
+         chk->valid = false;
+         return;
+      }
+   }
+   if (chk->crc != expected_crc) {
+      gb_log("output CRC mismatch: got 0x%08x, want 0x%08x", chk->crc, expected_crc);
+      chk->valid = false;
+   }
+}
+
+void
+gb_result_check(struct gb_result *r, const struct gb_check *chk)
+{
+   char buf[16];
+   gb_json_obj_begin(&r->j, "check");
+   snprintf(buf, sizeof(buf), "%08x", chk->crc);
+   gb_json_str(&r->j, "crc", buf);
+   snprintf(buf, sizeof(buf), "%08x", chk->expected);
+   gb_json_str(&r->j, "expected", buf);
+   gb_json_bool(&r->j, "valid", chk->valid);
+   gb_json_obj_end(&r->j);
+}
+
 /* ---------------- barrier ---------------- */
 
+#ifdef _WIN32
+struct gb_barrier {
+   CRITICAL_SECTION cs;
+   CONDITION_VARIABLE cv;
+   int n, waiting;
+   unsigned gen;
+};
+
+struct gb_barrier *
+gb_barrier_new(int n)
+{
+   struct gb_barrier *b = calloc(1, sizeof(*b));
+   InitializeCriticalSection(&b->cs);
+   InitializeConditionVariable(&b->cv);
+   b->n = n;
+   return b;
+}
+
+void
+gb_barrier_wait(struct gb_barrier *b)
+{
+   EnterCriticalSection(&b->cs);
+   unsigned gen = b->gen;
+   if (++b->waiting == b->n) {
+      b->waiting = 0;
+      b->gen++;
+      WakeAllConditionVariable(&b->cv);
+   } else {
+      while (gen == b->gen)
+         SleepConditionVariableCS(&b->cv, &b->cs, INFINITE);
+   }
+   LeaveCriticalSection(&b->cs);
+}
+
+void
+gb_barrier_free(struct gb_barrier *b)
+{
+   DeleteCriticalSection(&b->cs);
+   free(b);
+}
+
+int gb_write_all(int fd, const void *p, size_t n) { (void)fd; (void)p; (void)n; return -1; }
+int gb_read_all(int fd, void *p, size_t n) { (void)fd; (void)p; (void)n; return -1; }
+int gb_wire_put_samples(int fd, const struct gb_samples *s) { (void)fd; (void)s; return -1; }
+int gb_wire_get_samples(int fd, struct gb_samples *s) { (void)fd; (void)s; return -1; }
+int gb_spawn_children(const struct gb_opts *o, int n, struct gb_child *out) { (void)o; (void)n; (void)out; return -1; }
+int gb_child_wait_ready(struct gb_child *c) { (void)c; return -1; }
+int gb_child_send_u64(struct gb_child *c, uint64_t v) { (void)c; (void)v; return -1; }
+int gb_child_reap(struct gb_child *c) { (void)c; return -1; }
+void gb_child_ready(void) {}
+uint64_t gb_child_recv_u64(void) { return 0; }
+#else
 struct gb_barrier {
    pthread_mutex_t m;
    pthread_cond_t c;
@@ -685,43 +807,86 @@ self_exe(const struct gb_opts *o)
    return o->argv0;
 }
 
+static int
+child_pipe(int fds[2])
+{
+   if (pipe(fds) < 0)
+      return -1;
+
+   for (int i = 0; i < 2; ++i) {
+      if (fds[i] <= STDERR_FILENO) {
+         int fd = fcntl(fds[i], F_DUPFD_CLOEXEC, STDERR_FILENO + 1);
+         if (fd < 0)
+            goto fail;
+         close(fds[i]);
+         fds[i] = fd;
+      } else if (fcntl(fds[i], F_SETFD, FD_CLOEXEC) < 0) {
+         goto fail;
+      }
+   }
+   return 0;
+
+fail:
+   close(fds[0]);
+   close(fds[1]);
+   return -1;
+}
+
 int
 gb_spawn_children(const struct gb_opts *o, int n, struct gb_child *out)
 {
    const char *exe = self_exe(o);
    char **argv = calloc(o->argc + 2, sizeof(char *));
+   if (!argv)
+      return -1;
    argv[0] = (char *)exe;
    for (int i = 1; i < o->argc; i++)
       argv[i] = o->argv[i];
    argv[o->argc] = "--child";
    argv[o->argc + 1] = NULL;
 
+   int result = -1;
    for (int i = 0; i < n; i++) {
       int to[2], from[2];
-      if (pipe(to) || pipe(from))
-         return -1;
+      /* Later workers must not retain earlier workers' control pipes.
+       * After a setup failure, closing the parent's writers must give
+       * every already-started worker EOF so it can exit. */
+      if (child_pipe(to))
+         goto done;
+      if (child_pipe(from)) {
+         close(to[0]);
+         close(to[1]);
+         goto done;
+      }
       posix_spawn_file_actions_t fa;
-      posix_spawn_file_actions_init(&fa);
-      posix_spawn_file_actions_adddup2(&fa, to[0], 0);
-      posix_spawn_file_actions_adddup2(&fa, from[1], 1);
-      posix_spawn_file_actions_addclose(&fa, to[1]);
-      posix_spawn_file_actions_addclose(&fa, from[0]);
       pid_t pid;
-      int rc = posix_spawn(&pid, exe, &fa, NULL, argv, environ);
-      posix_spawn_file_actions_destroy(&fa);
+      int rc = posix_spawn_file_actions_init(&fa);
+      if (!rc) {
+         rc = posix_spawn_file_actions_adddup2(&fa, to[0], STDIN_FILENO);
+         if (!rc)
+            rc = posix_spawn_file_actions_adddup2(&fa, from[1], STDOUT_FILENO);
+         if (!rc)
+            rc = posix_spawn(&pid, exe, &fa, NULL, argv, environ);
+         posix_spawn_file_actions_destroy(&fa);
+      }
       close(to[0]);
       close(from[1]);
-      if (rc)
-         return -1;
+      if (rc) {
+         close(to[1]);
+         close(from[0]);
+         goto done;
+      }
       out[i].pid = pid;
       out[i].to_child = to[1];
       out[i].from_child = from[0];
       /* Stagger: the next child starts only after this one is set up. */
       if (gb_child_wait_ready(&out[i]))
-         return -1;
+         goto done;
    }
+   result = 0;
+done:
    free(argv);
-   return 0;
+   return result;
 }
 
 int
@@ -764,6 +929,7 @@ gb_child_recv_u64(void)
       return 0;
    return v;
 }
+#endif
 
 /* ---------------- passes ---------------- */
 

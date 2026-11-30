@@ -1366,6 +1366,38 @@ const struct gb_test gb_tests[] = {
    {"concurrent.cr", run_concurrent},
    {"query", run_query},
    {"idle.wake", run_idle},
+   /* 90%-coverage Wave-1 benchmarks */
+   {"compute.uber", gb_run_compute_uber},
+   {"compute.conv2d", gb_run_compute_conv2d},
+   {"compute.stereo", gb_run_compute_stereo},
+   {"compute.edge", gb_run_compute_edge},
+   {"render.deferred", gb_run_render_deferred},
+   {"concurrent.sram", gb_run_concurrent_sram},
+   {"render.mdi", gb_run_render_mdi},
+   {"compile.pso", gb_run_compile_pso},
+   {"compress.bw", gb_run_compress_bw},
+   {"overlap.passes", gb_run_overlap_passes},
+   /* 90%-coverage Wave-2 heavy-game / AAA benchmarks */
+   {"render.shadow", gb_run_render_shadow},
+   {"compute.cull_mdi", gb_run_compute_cull_mdi},
+   {"render.bindless_ubo", gb_run_render_bindless_ubo},
+   {"compute.fp16", gb_run_compute_fp16},
+   {"transfer.ops", gb_run_transfer_ops},
+   {"render.postfx", gb_run_render_postfx},
+   /* Wave-3 AGX3 / M4-M5 compute & MSAA benchmarks */
+   {"compute.blur_fp32", gb_run_compute_blur_fp32},
+   {"compute.corner_ring", gb_run_compute_corner_ring},
+   {"compute.desc_search", gb_run_compute_desc_search},
+   {"compute.chain", gb_run_compute_chain},
+   {"render.msaa_merge", gb_run_render_msaa_merge},
+   {"render.pass_chain", gb_run_render_pass_chain},
+   /* Queue rebind & context-churn benchmarks */
+   {"queue.rebind", gb_run_queue_rebind},
+   {"queue.churn", gb_run_queue_churn},
+   /* GTA V / D3D12-on-Vulkan driver bottleneck benchmarks */
+   {"render.storage_meta_discard", gb_run_render_storage_meta_discard},
+   {"render.aliased_heap_pipeline", gb_run_render_aliased_heap_pipeline},
+   {"render.gbuf_pre_gfx", gb_run_render_gbuf_pre_gfx},
    {NULL, NULL},
 };
 
@@ -1378,7 +1410,7 @@ print_stats(struct gb_vk *vk, const char *name, VkPipeline pipe)
       (PFN_vkGetPipelineExecutablePropertiesKHR)vkGetDeviceProcAddr(vk->dev, "vkGetPipelineExecutablePropertiesKHR");
    PFN_vkGetPipelineExecutableStatisticsKHR gs =
       (PFN_vkGetPipelineExecutableStatisticsKHR)vkGetDeviceProcAddr(vk->dev, "vkGetPipelineExecutableStatisticsKHR");
-   if (!gp || !gs) {
+   if (!vk->exec_props_enabled || !gp || !gs) {
       printf("{\"pipeline\":\"%s\",\"error\":\"no pipeline executable properties\"}\n", name);
       return;
    }

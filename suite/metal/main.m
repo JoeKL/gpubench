@@ -8,9 +8,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/sysctl.h>
+#include <unistd.h>
 
 #include "gb_common.h"
 #include "gb_params.h"
+#include "gb_wave1_ref.h"
+#include "gb_wave2_ref.h"
 #include "msl_sources.h"
 
 /* ======================= context ======================= */
@@ -325,6 +328,7 @@ struct mtest {
    id (*setup)(const struct gb_opts *o, char *err, size_t n);
    void (*encode)(id state, id<MTLCommandBuffer> cb, uint64_t k);
    void (*derive)(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us);
+   void (*check)(id state, struct gb_check *chk);
 };
 
 static GBEncode
@@ -382,7 +386,7 @@ run_threads(NSArray *streams, bool timed, uint64_t warm, int nwin, uint64_t win,
 
 static void
 finish_result(const struct gb_opts *o, const struct mtest *t, enum gb_mode mode, int depth, struct gb_pass *u,
-              struct gb_pass *ti, double first_us, int units)
+              struct gb_pass *ti, double first_us, int units, const struct gb_check *chk)
 {
    struct gb_result r;
    gb_result_begin(&r, o, mode, depth, NULL);
@@ -410,6 +414,13 @@ finish_result(const struct gb_opts *o, const struct mtest *t, enum gb_mode mode,
    if (mode != GB_MODE_QUEUE)
       gb_json_int(&r.j, mode == GB_MODE_PROCS ? "procs" : "queues", units);
    gb_json_obj_end(&r.j);
+   if (chk && chk->done) {
+      gb_result_check(&r, chk);
+      if (!chk->valid) {
+         gb_result_finish(&r, "fail", NULL, "output does not match the reference");
+         return;
+      }
+   }
    gb_result_finish(&r, "ok", "us_per_submit", NULL);
 }
 
@@ -427,6 +438,14 @@ run_child(const struct gb_opts *o, const struct mtest *t)
    struct gb_pass prime;
    stream_run(s, false, gb_now_ns(), 0, 1, 30000000ull, &prime);
    gb_pass_free(&prime);
+   if (t->check) {
+      struct gb_check chk = {0};
+      t->check(st, &chk);
+      if (chk.done && !chk.valid) {
+         gb_log("child output does not match the reference");
+         return 1;
+      }
+   }
    gb_child_ready();
    const uint64_t W = (uint64_t)o->warmup_ms * 1000000ull, R = (uint64_t)o->run_ms * 1000000ull;
    for (int pass = 0;; pass++) {
@@ -490,7 +509,7 @@ run_stream_test(const struct gb_opts *o, const struct mtest *t)
          }
          if (bad)
             u.failed = true;
-         finish_result(o, t, GB_MODE_PROCS, n, &u, do_timed ? &ti : NULL, -1, n);
+         finish_result(o, t, GB_MODE_PROCS, n, &u, do_timed ? &ti : NULL, -1, n, NULL);
          gb_pass_free(&u);
          gb_pass_free(&ti);
          free(ch);
@@ -530,7 +549,10 @@ run_stream_test(const struct gb_opts *o, const struct mtest *t)
             if (do_timed && !u.failed)
                run_threads(ss, true, timed_warm(o), o->timed_runs, R, &ti);
          }
-         finish_result(o, t, o->mode, n, &u, do_timed ? &ti : NULL, first_us, n);
+         struct gb_check chk = {0};
+         if (t->check && !u.failed && !ti.failed)
+            t->check(st, &chk);
+         finish_result(o, t, o->mode, n, &u, do_timed ? &ti : NULL, first_us, n, &chk);
          gb_pass_free(&u);
          gb_pass_free(&ti);
       }
@@ -1547,6 +1569,2565 @@ dump_archives(const char *dir)
    return bad ? 1 : 0;
 }
 
+/* ======================= 90%-coverage Wave-1 tests ======================= */
+
+static void
+mtl_buf_upload(id<MTLBuffer> dst, const void *src, size_t bytes)
+{
+   id<MTLBuffer> stg = buf(bytes, true);
+   memcpy(stg.contents, src, bytes);
+   id<MTLCommandQueue> q = [g_dev newCommandQueue];
+   id<MTLCommandBuffer> cb = [q commandBuffer];
+   id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+   [b copyFromBuffer:stg sourceOffset:0 toBuffer:dst destinationOffset:0 size:bytes];
+   [b endEncoding];
+   [cb commit];
+   [cb waitUntilCompleted];
+}
+
+static void
+mtl_buf_readback(id<MTLBuffer> src, void *dst, size_t bytes)
+{
+   id<MTLBuffer> stg = buf(bytes, true);
+   id<MTLCommandQueue> q = [g_dev newCommandQueue];
+   id<MTLCommandBuffer> cb = [q commandBuffer];
+   id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+   [b copyFromBuffer:src sourceOffset:0 toBuffer:stg destinationOffset:0 size:bytes];
+   [b endEncoding];
+   [cb commit];
+   [cb waitUntilCompleted];
+   memcpy(dst, stg.contents, bytes);
+}
+
+static void
+mtl_tex_readback(id<MTLTexture> src, void *dst, uint32_t w, uint32_t h, size_t bpp)
+{
+   size_t bytes = (size_t)w * h * bpp;
+   id<MTLBuffer> stg = buf(bytes, true);
+   id<MTLCommandQueue> q = [g_dev newCommandQueue];
+   id<MTLCommandBuffer> cb = [q commandBuffer];
+   id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+   [b copyFromTexture:src
+          sourceSlice:0
+          sourceLevel:0
+         sourceOrigin:MTLOriginMake(0, 0, 0)
+           sourceSize:MTLSizeMake(w, h, 1)
+             toBuffer:stg
+    destinationOffset:0
+ destinationBytesPerRow:w * bpp
+ destinationBytesPerImage:bytes];
+   [b endEncoding];
+   [cb commit];
+   [cb waitUntilCompleted];
+   memcpy(dst, stg.contents, bytes);
+}
+
+static id<MTLBuffer>
+buf_tracked(size_t size, bool host)
+{
+   MTLResourceOptions opts = (host ? MTLResourceStorageModeShared : MTLResourceStorageModePrivate) |
+                             MTLResourceHazardTrackingModeTracked;
+   id<MTLBuffer> b = [g_dev newBufferWithLength:size options:opts];
+   if (!b)
+      gb_die("tracked buffer of %zu bytes failed", size);
+   return b;
+}
+
+static id<MTLTexture>
+tex_ex_opt(uint32_t w, uint32_t h, MTLPixelFormat fmt, NSUInteger samples, MTLStorageMode sm,
+           MTLTextureUsage usage, bool tracked)
+{
+   MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:fmt width:w height:h mipmapped:NO];
+   if (samples > 1) {
+      d.textureType = MTLTextureType2DMultisample;
+      d.sampleCount = samples;
+   }
+   d.storageMode = sm;
+   d.usage = usage;
+   d.hazardTrackingMode = tracked ? MTLHazardTrackingModeTracked : MTLHazardTrackingModeUntracked;
+   id<MTLTexture> t = [g_dev newTextureWithDescriptor:d];
+   if (!t)
+      gb_die("texture %ux%u (samples=%lu) failed", w, h, (unsigned long)samples);
+   return t;
+}
+
+static id<MTLTexture>
+tex_ex(uint32_t w, uint32_t h, MTLPixelFormat fmt, NSUInteger samples, MTLStorageMode sm, MTLTextureUsage usage)
+{
+   return tex_ex_opt(w, h, fmt, samples, sm, usage, false);
+}
+
+static id<MTLComputePipelineState>
+cpipe_const_u32(const char *fn, NSUInteger idx, uint32_t val)
+{
+   NSError *err = nil;
+   MTLFunctionConstantValues *fc = [MTLFunctionConstantValues new];
+   [fc setConstantValue:&val type:MTLDataTypeUInt atIndex:idx];
+   id<MTLFunction> f = [g_lib newFunctionWithName:[NSString stringWithUTF8String:fn] constantValues:fc error:&err];
+   if (!f)
+      gb_die("function %s const failed: %s", fn, err.localizedDescription.UTF8String);
+   id<MTLComputePipelineState> p = [g_dev newComputePipelineStateWithFunction:f error:&err];
+   if (!p)
+      gb_die("compute pipeline %s: %s", fn, err.localizedDescription.UTF8String);
+   return p;
+}
+
+/* ---- 1. compute.uber ---- */
+
+@interface GBUberState : NSObject
+@property(nonatomic) enum gb_uber_kind kind;
+@property(nonatomic, strong) id<MTLComputePipelineState> cp;
+@property(nonatomic, strong) id<MTLBuffer> inBuf, outBuf;
+@property(nonatomic) uint32_t *ref;
+@property(nonatomic) uint32_t refCrc;
+@end
+@implementation GBUberState
+- (void)dealloc { free(_ref); }
+@end
+
+static GBUberState *
+uber_make_state(enum gb_uber_kind kind)
+{
+   GBUberState *st = [GBUberState new];
+   st.kind = kind;
+   size_t out_bytes = (size_t)GB_UBER_THREADS * sizeof(uint32_t);
+   st.outBuf = buf(out_bytes, false);
+   uint32_t *ilp_cpu = NULL;
+   if (kind == GB_UBER_ILP) {
+      size_t in_bytes = (size_t)GB_UBER_ILP_WORDS * sizeof(uint32_t);
+      ilp_cpu = malloc(in_bytes);
+      gb_uber_fill_ilp_input(ilp_cpu, GB_UBER_ILP_WORDS);
+      st.inBuf = buf(in_bytes, false);
+      mtl_buf_upload(st.inBuf, ilp_cpu, in_bytes);
+      st.cp = cpipe("uber_ilp_main");
+   } else {
+      const char *fn = kind == GB_UBER_DIV ? "uber_div_main"
+                       : kind == GB_UBER_UNI ? "uber_uni_main" : "uber_sram_main";
+      st.cp = cpipe(fn);
+   }
+   st.ref = malloc(out_bytes);
+   st.refCrc = gb_uber_ref(kind, ilp_cpu, st.ref, GB_UBER_THREADS);
+   free(ilp_cpu);
+   return st;
+}
+
+static id
+uber_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   const char *kind = gb_param(o, "kind", "divergent");
+   if (!strcmp(kind, "divergent")) return uber_make_state(GB_UBER_DIV);
+   if (!strcmp(kind, "uniform"))   return uber_make_state(GB_UBER_UNI);
+   if (!strcmp(kind, "ilp"))       return uber_make_state(GB_UBER_ILP);
+   snprintf(err, n, "kind must be divergent, uniform or ilp");
+   return nil;
+}
+
+static void
+uber_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   (void)k;
+   GBUberState *st = state;
+   id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+   [e setComputePipelineState:st.cp];
+   struct { uint32_t a, b; } pc = {
+      GB_UBER_SEED,
+      st.kind == GB_UBER_ILP ? (GB_UBER_ILP_WORDS - 1u) : GB_UBER_ITERS,
+   };
+   if (st.kind == GB_UBER_ILP) {
+      [e setBuffer:st.inBuf offset:0 atIndex:0];
+      [e setBuffer:st.outBuf offset:0 atIndex:1];
+      [e setBytes:&pc length:sizeof(pc) atIndex:2];
+   } else {
+      [e setBuffer:st.outBuf offset:0 atIndex:0];
+      [e setBytes:&pc length:sizeof(pc) atIndex:1];
+   }
+   [e dispatchThreadgroups:MTLSizeMake(GB_UBER_GROUPS, 1, 1)
+     threadsPerThreadgroup:MTLSizeMake(GB_UBER_LOCAL, 1, 1)];
+   [e endEncoding];
+}
+
+static void
+uber_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   (void)o;
+   gb_derive_rate(r, "mthreads_s", "Mthreads/s", us, (double)GB_UBER_THREADS);
+}
+
+static void
+uber_check(id state, struct gb_check *chk)
+{
+   GBUberState *st = state;
+   uint32_t *got = malloc((size_t)GB_UBER_THREADS * sizeof(uint32_t));
+   mtl_buf_readback(st.outBuf, got, (size_t)GB_UBER_THREADS * sizeof(uint32_t));
+   gb_check_words(chk, got, st.ref, st.refCrc, GB_UBER_THREADS);
+   free(got);
+}
+
+static const char *const uber_params[] = {"kind", NULL};
+static const struct mtest t_compute_uber = {
+   .name = "compute.uber", .known = uber_params, .depths = {1, 4}, .nd = 2,
+   .setup = uber_setup, .encode = uber_encode, .derive = uber_derive, .check = uber_check,
+};
+
+/* ---- 2. compute.conv2d ---- */
+
+@interface GBConvState : NSObject
+@property(nonatomic) uint32_t w, h;
+@property(nonatomic, strong) id<MTLComputePipelineState> ph, pv;
+@property(nonatomic, strong) id<MTLBuffer> inBuf, midBuf, outBuf;
+@property(nonatomic) uint32_t *ref;
+@property(nonatomic) uint32_t refCrc;
+@end
+@implementation GBConvState
+- (void)dealloc { free(_ref); }
+@end
+
+static id
+conv_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   const char *kind = gb_param(o, "kind", "gaussian");
+   bool bilateral = !strcmp(kind, "bilateral");
+   if (!bilateral && strcmp(kind, "gaussian")) {
+      snprintf(err, n, "kind must be gaussian or bilateral");
+      return nil;
+   }
+   uint32_t w = 0, h = 0;
+   if (!parse_res(gb_param(o, "res", "1080p"), &w, &h)) {
+      snprintf(err, n, "res must be 720p, 1080p, 1440p or 2160p");
+      return nil;
+   }
+   GBConvState *st = [GBConvState new];
+   st.w = w; st.h = h;
+   size_t bytes = (size_t)w * h * sizeof(uint32_t);
+   uint32_t *in_cpu = malloc(bytes);
+   gb_conv2d_fill_input(in_cpu, w, h);
+   st.ref = malloc(bytes);
+   st.refCrc = gb_conv2d_ref(bilateral, in_cpu, st.ref, w, h);
+   st.inBuf = buf(bytes, false);
+   st.midBuf = buf(bytes, false);
+   st.outBuf = buf(bytes, false);
+   mtl_buf_upload(st.inBuf, in_cpu, bytes);
+   free(in_cpu);
+   st.ph = cpipe_const_u32("conv2d_h_main", 10, bilateral ? 1u : 0u);
+   st.pv = cpipe_const_u32("conv2d_v_main", 10, bilateral ? 1u : 0u);
+   return st;
+}
+
+static void
+conv_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   (void)k;
+   GBConvState *st = state;
+   struct { int32_t w, h; } pc = {(int32_t)st.w, (int32_t)st.h};
+   MTLSize tg = MTLSizeMake((st.w + GB_CONV_LOCAL - 1u) / GB_CONV_LOCAL,
+                            (st.h + GB_CONV_LOCAL - 1u) / GB_CONV_LOCAL, 1);
+   MTLSize loc = MTLSizeMake(GB_CONV_LOCAL, GB_CONV_LOCAL, 1);
+
+   id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+   [e setComputePipelineState:st.ph];
+   [e setBuffer:st.inBuf offset:0 atIndex:0];
+   [e setBuffer:st.midBuf offset:0 atIndex:1];
+   [e setBytes:&pc length:sizeof(pc) atIndex:2];
+   [e dispatchThreadgroups:tg threadsPerThreadgroup:loc];
+   [e memoryBarrierWithScope:MTLBarrierScopeBuffers];
+   [e setComputePipelineState:st.pv];
+   [e setBuffer:st.midBuf offset:0 atIndex:0];
+   [e setBuffer:st.outBuf offset:0 atIndex:1];
+   [e setBytes:&pc length:sizeof(pc) atIndex:2];
+   [e dispatchThreadgroups:tg threadsPerThreadgroup:loc];
+   [e endEncoding];
+}
+
+static void
+conv_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   uint32_t w = 1920, h = 1080;
+   parse_res(gb_param(o, "res", "1080p"), &w, &h);
+   gb_derive_rate(r, "mpix_s", "Mpix/s", us, (double)w * h);
+}
+
+static void
+conv_check(id state, struct gb_check *chk)
+{
+   GBConvState *st = state;
+   size_t count = (size_t)st.w * st.h;
+   uint32_t *got = malloc(count * sizeof(uint32_t));
+   mtl_buf_readback(st.outBuf, got, count * sizeof(uint32_t));
+   gb_check_words(chk, got, st.ref, st.refCrc, count);
+   free(got);
+}
+
+static const char *const conv_params[] = {"kind", "res", NULL};
+static const struct mtest t_compute_conv2d = {
+   .name = "compute.conv2d", .known = conv_params, .depths = {1, 4}, .nd = 2,
+   .setup = conv_setup, .encode = conv_encode, .derive = conv_derive, .check = conv_check,
+};
+
+/* ---- 3. compute.stereo ---- */
+
+@interface GBStereoState : NSObject
+@property(nonatomic) uint32_t disp;
+@property(nonatomic, strong) id<MTLComputePipelineState> cp;
+@property(nonatomic, strong) id<MTLBuffer> leftBuf, rightBuf, outBuf;
+@property(nonatomic) uint32_t *ref;
+@property(nonatomic) uint32_t refCrc;
+@end
+@implementation GBStereoState
+- (void)dealloc { free(_ref); }
+@end
+
+static id
+stereo_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   long disp = gb_param_int(o, "disp", 64);
+   if (disp < 8 || disp > 128) {
+      snprintf(err, n, "disp must be 8..128");
+      return nil;
+   }
+   GBStereoState *st = [GBStereoState new];
+   st.disp = (uint32_t)disp;
+   size_t in_bytes = (size_t)GB_STEREO_PITCH * GB_STEREO_H;
+   size_t out_words = (size_t)GB_STEREO_PITCH * GB_STEREO_H;
+   size_t out_bytes = out_words * sizeof(uint32_t);
+   uint32_t *l_cpu = calloc(1, in_bytes);
+   uint32_t *r_cpu = calloc(1, in_bytes);
+   gb_stereo_fill_inputs(l_cpu, r_cpu, st.disp);
+   st.ref = calloc(out_words, sizeof(uint32_t));
+   st.refCrc = gb_stereo_ref(l_cpu, r_cpu, st.disp, st.ref);
+
+   st.leftBuf = buf(in_bytes, false);
+   st.rightBuf = buf(in_bytes, false);
+   st.outBuf = buf(out_bytes, false);
+   mtl_buf_upload(st.leftBuf, l_cpu, in_bytes);
+   mtl_buf_upload(st.rightBuf, r_cpu, in_bytes);
+   free(l_cpu);
+   free(r_cpu);
+
+   /* Zero output padding columns once so CRC matches CPU reference. */
+   id<MTLCommandQueue> q = [g_dev newCommandQueue];
+   id<MTLCommandBuffer> cb = [q commandBuffer];
+   id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+   [b fillBuffer:st.outBuf range:NSMakeRange(0, out_bytes) value:0];
+   [b endEncoding];
+   [cb commit];
+   [cb waitUntilCompleted];
+
+   st.cp = cpipe("stereo_main");
+   return st;
+}
+
+static void
+stereo_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   (void)k;
+   GBStereoState *st = state;
+   struct { int32_t w, h, pitch, disp; } pc = {
+      (int32_t)GB_STEREO_W, (int32_t)GB_STEREO_H, (int32_t)GB_STEREO_PITCH, (int32_t)st.disp
+   };
+   id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+   [e setComputePipelineState:st.cp];
+   [e setBuffer:st.leftBuf offset:0 atIndex:0];
+   [e setBuffer:st.rightBuf offset:0 atIndex:1];
+   [e setBuffer:st.outBuf offset:0 atIndex:2];
+   [e setBytes:&pc length:sizeof(pc) atIndex:3];
+   [e dispatchThreadgroups:MTLSizeMake((GB_STEREO_W + GB_STEREO_LOCAL - 1u) / GB_STEREO_LOCAL,
+                                       (GB_STEREO_H + GB_STEREO_LOCAL - 1u) / GB_STEREO_LOCAL, 1)
+     threadsPerThreadgroup:MTLSizeMake(GB_STEREO_LOCAL, GB_STEREO_LOCAL, 1)];
+   [e endEncoding];
+}
+
+static void
+stereo_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   long disp = gb_param_int(o, "disp", 64);
+   gb_derive_rate(r, "mde_s", "Mdisp/s", us, (double)GB_STEREO_W * GB_STEREO_H * (double)disp);
+}
+
+static void
+stereo_check(id state, struct gb_check *chk)
+{
+   GBStereoState *st = state;
+   size_t count = (size_t)GB_STEREO_PITCH * GB_STEREO_H;
+   uint32_t *got = malloc(count * sizeof(uint32_t));
+   mtl_buf_readback(st.outBuf, got, count * sizeof(uint32_t));
+   gb_check_words(chk, got, st.ref, st.refCrc, count);
+   free(got);
+}
+
+static const char *const stereo_params[] = {"disp", NULL};
+static const struct mtest t_compute_stereo = {
+   .name = "compute.stereo", .known = stereo_params, .depths = {1, 2}, .nd = 2,
+   .setup = stereo_setup, .encode = stereo_encode, .derive = stereo_derive, .check = stereo_check,
+};
+
+/* ---- 4. compute.edge ---- */
+
+@interface GBEdgeState : NSObject
+@property(nonatomic) uint32_t w, h;
+@property(nonatomic) BOOL harris;
+@property(nonatomic, strong) id<MTLComputePipelineState> p1, p2, p3;
+@property(nonatomic, strong) id<MTLBuffer> inBuf, gradBuf, magBuf, respBuf, outBuf, cntBuf;
+@property(nonatomic) uint32_t *ref;
+@property(nonatomic) uint32_t refCrc, refCorners;
+@end
+@implementation GBEdgeState
+- (void)dealloc { free(_ref); }
+@end
+
+static id
+edge_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   const char *kind = gb_param(o, "kind", "sobel");
+   bool harris = !strcmp(kind, "harris");
+   if (!harris && strcmp(kind, "sobel")) {
+      snprintf(err, n, "kind must be sobel or harris");
+      return nil;
+   }
+   uint32_t w = 0, h = 0;
+   if (!parse_res(gb_param(o, "res", "1080p"), &w, &h)) {
+      snprintf(err, n, "res must be 720p, 1080p, 1440p or 2160p");
+      return nil;
+   }
+   GBEdgeState *st = [GBEdgeState new];
+   st.w = w; st.h = h; st.harris = harris;
+   size_t bytes = (size_t)w * h * sizeof(uint32_t);
+   uint32_t *in_cpu = malloc(bytes);
+   gb_edge_fill_input(in_cpu, w, h);
+   st.ref = malloc(bytes);
+   uint32_t ref_corners = 0;
+   st.refCrc = gb_edge_ref(harris, in_cpu, st.ref, &ref_corners, w, h);
+   st.refCorners = ref_corners;
+
+   st.inBuf = buf(bytes, false);
+   st.gradBuf = buf(bytes, false);
+   st.magBuf = buf(bytes, false);
+   st.outBuf = buf(bytes, false);
+   mtl_buf_upload(st.inBuf, in_cpu, bytes);
+   free(in_cpu);
+
+   st.p1 = cpipe("edge_sobel_main");
+   if (!harris) {
+      st.p2 = cpipe("edge_nms_main");
+   } else {
+      st.respBuf = buf(bytes, false);
+      st.cntBuf = buf_tracked(64, false);
+      st.p2 = cpipe("edge_harris_resp_main");
+      st.p3 = cpipe("edge_harris_nms_main");
+   }
+   return st;
+}
+
+static void
+edge_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   (void)k;
+   GBEdgeState *st = state;
+   struct { int32_t w, h; } pc = {(int32_t)st.w, (int32_t)st.h};
+   MTLSize tg = MTLSizeMake((st.w + GB_EDGE_LOCAL - 1u) / GB_EDGE_LOCAL,
+                            (st.h + GB_EDGE_LOCAL - 1u) / GB_EDGE_LOCAL, 1);
+   MTLSize loc = MTLSizeMake(GB_EDGE_LOCAL, GB_EDGE_LOCAL, 1);
+
+   if (st.harris) {
+      id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+      [b fillBuffer:st.cntBuf range:NSMakeRange(0, 4) value:0];
+      [b endEncoding];
+   }
+   id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+   [e setComputePipelineState:st.p1];
+   [e setBuffer:st.inBuf offset:0 atIndex:0];
+   [e setBuffer:st.gradBuf offset:0 atIndex:1];
+   [e setBuffer:st.magBuf offset:0 atIndex:2];
+   [e setBytes:&pc length:sizeof(pc) atIndex:3];
+   [e dispatchThreadgroups:tg threadsPerThreadgroup:loc];
+   [e memoryBarrierWithScope:MTLBarrierScopeBuffers];
+
+   if (!st.harris) {
+      [e setComputePipelineState:st.p2];
+      [e setBuffer:st.gradBuf offset:0 atIndex:0];
+      [e setBuffer:st.magBuf offset:0 atIndex:1];
+      [e setBuffer:st.outBuf offset:0 atIndex:2];
+      [e setBytes:&pc length:sizeof(pc) atIndex:3];
+      [e dispatchThreadgroups:tg threadsPerThreadgroup:loc];
+   } else {
+      [e setComputePipelineState:st.p2];
+      [e setBuffer:st.gradBuf offset:0 atIndex:0];
+      [e setBuffer:st.respBuf offset:0 atIndex:1];
+      [e setBytes:&pc length:sizeof(pc) atIndex:2];
+      [e dispatchThreadgroups:tg threadsPerThreadgroup:loc];
+      [e memoryBarrierWithScope:MTLBarrierScopeBuffers];
+      [e setComputePipelineState:st.p3];
+      [e setBuffer:st.respBuf offset:0 atIndex:0];
+      [e setBuffer:st.outBuf offset:0 atIndex:1];
+      [e setBuffer:st.cntBuf offset:0 atIndex:2];
+      [e setBytes:&pc length:sizeof(pc) atIndex:3];
+      [e dispatchThreadgroups:tg threadsPerThreadgroup:loc];
+   }
+   [e endEncoding];
+}
+
+static void
+edge_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   uint32_t w = 1920, h = 1080;
+   parse_res(gb_param(o, "res", "1080p"), &w, &h);
+   gb_derive_rate(r, "mpix_s", "Mpix/s", us, (double)w * h);
+}
+
+static void
+edge_check(id state, struct gb_check *chk)
+{
+   GBEdgeState *st = state;
+   size_t count = (size_t)st.w * st.h;
+   uint32_t *got = malloc(count * sizeof(uint32_t));
+   mtl_buf_readback(st.outBuf, got, count * sizeof(uint32_t));
+   gb_check_words(chk, got, st.ref, st.refCrc, count);
+   free(got);
+   if (st.harris && chk->valid) {
+      uint32_t cnt = 0;
+      mtl_buf_readback(st.cntBuf, &cnt, sizeof(cnt));
+      if (cnt != st.refCorners) {
+         gb_log("harris corner count mismatch: got %u want %u", cnt, st.refCorners);
+         chk->valid = false;
+      }
+   }
+}
+
+static const char *const edge_params[] = {"kind", "res", NULL};
+static const struct mtest t_compute_edge = {
+   .name = "compute.edge", .known = edge_params, .depths = {1, 4}, .nd = 2,
+   .setup = edge_setup, .encode = edge_encode, .derive = edge_derive, .check = edge_check,
+};
+
+/* ---- 5. render.deferred ---- */
+
+@interface GBDeferredState : NSObject
+@property(nonatomic) uint32_t w, h, msaa;
+@property(nonatomic) BOOL tile;
+@property(nonatomic, strong) id<MTLTexture> g0, g1, g2, g3, depthTex, finalTex, finalMs;
+@property(nonatomic, strong) id<MTLRenderPipelineState> pGeom, pLight;
+@property(nonatomic, strong) id<MTLDepthStencilState> dsLess, dsNone;
+@end
+@implementation GBDeferredState
+@end
+
+static GBDeferredState *
+deferred_make_state(uint32_t w, uint32_t h, uint32_t msaa, bool tile)
+{
+   GBDeferredState *st = [GBDeferredState new];
+   st.w = w; st.h = h; st.msaa = msaa; st.tile = tile;
+   MTLStorageMode gsm = tile ? MTLStorageModeMemoryless : MTLStorageModePrivate;
+   MTLTextureUsage gusage = tile ? MTLTextureUsageRenderTarget
+                                 : (MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead);
+   bool gtrack = !tile;
+   st.g0 = tex_ex_opt(w, h, MTLPixelFormatRGBA8Unorm, msaa, gsm, gusage, gtrack);
+   st.g1 = tex_ex_opt(w, h, MTLPixelFormatRGBA16Float, msaa, gsm, gusage, gtrack);
+   st.g2 = tex_ex_opt(w, h, MTLPixelFormatRGBA8Unorm, msaa, gsm, gusage, gtrack);
+   st.g3 = tex_ex_opt(w, h, MTLPixelFormatR32Float, msaa, gsm, gusage, gtrack);
+   st.depthTex = tex_ex(w, h, MTLPixelFormatDepth32Float, msaa, MTLStorageModeMemoryless, MTLTextureUsageRenderTarget);
+   st.finalTex = tex_ex(w, h, MTLPixelFormatRGBA8Unorm, 1, MTLStorageModePrivate,
+                        MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead);
+   if (tile && msaa == 4u)
+      st.finalMs = tex_ex(w, h, MTLPixelFormatRGBA8Unorm, msaa, MTLStorageModeMemoryless, MTLTextureUsageRenderTarget);
+
+   MTLDepthStencilDescriptor *dsd = [MTLDepthStencilDescriptor new];
+   dsd.depthCompareFunction = MTLCompareFunctionLess;
+   dsd.depthWriteEnabled = YES;
+   st.dsLess = [g_dev newDepthStencilStateWithDescriptor:dsd];
+   dsd.depthCompareFunction = MTLCompareFunctionAlways;
+   dsd.depthWriteEnabled = NO;
+   st.dsNone = [g_dev newDepthStencilStateWithDescriptor:dsd];
+
+   NSError *err = nil;
+   MTLRenderPipelineDescriptor *gd = [MTLRenderPipelineDescriptor new];
+   gd.vertexFunction = [g_lib newFunctionWithName:@"deferred_geom_vert"];
+   gd.fragmentFunction = [g_lib newFunctionWithName:@"deferred_geom_frag"];
+   gd.rasterSampleCount = msaa;
+   gd.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+   gd.colorAttachments[1].pixelFormat = MTLPixelFormatRGBA16Float;
+   gd.colorAttachments[2].pixelFormat = MTLPixelFormatRGBA8Unorm;
+   gd.colorAttachments[3].pixelFormat = MTLPixelFormatR32Float;
+   if (tile) {
+      gd.colorAttachments[4].pixelFormat = MTLPixelFormatRGBA8Unorm;
+      gd.colorAttachments[4].writeMask = MTLColorWriteMaskNone;
+   }
+   gd.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
+   st.pGeom = [g_dev newRenderPipelineStateWithDescriptor:gd error:&err];
+   if (!st.pGeom)
+      gb_die("deferred geom pipeline failed: %s", err.localizedDescription.UTF8String);
+
+   MTLRenderPipelineDescriptor *ld = [MTLRenderPipelineDescriptor new];
+   ld.vertexFunction = [g_lib newFunctionWithName:@"fs_vert"];
+   if (tile) {
+      ld.fragmentFunction = [g_lib newFunctionWithName:(msaa == 4u ? @"deferred_tile_msaa_frag" : @"deferred_tile_frag")];
+      ld.rasterSampleCount = msaa;
+      ld.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+      ld.colorAttachments[1].pixelFormat = MTLPixelFormatRGBA16Float;
+      ld.colorAttachments[2].pixelFormat = MTLPixelFormatRGBA8Unorm;
+      ld.colorAttachments[3].pixelFormat = MTLPixelFormatR32Float;
+      for (int i = 0; i < 4; i++)
+         ld.colorAttachments[i].writeMask = MTLColorWriteMaskNone;
+      ld.colorAttachments[4].pixelFormat = MTLPixelFormatRGBA8Unorm;
+      ld.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
+   } else {
+      ld.fragmentFunction = [g_lib newFunctionWithName:(msaa == 4u ? @"deferred_dram_msaa_frag" : @"deferred_dram_frag")];
+      ld.rasterSampleCount = 1;
+      ld.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+   }
+   st.pLight = [g_dev newRenderPipelineStateWithDescriptor:ld error:&err];
+   if (!st.pLight)
+      gb_die("deferred light pipeline failed: %s", err.localizedDescription.UTF8String);
+   return st;
+}
+
+static id
+deferred_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   const char *mode = gb_param(o, "mode", "tile");
+   bool tile = !strcmp(mode, "tile");
+   if (!tile && strcmp(mode, "dram")) {
+      snprintf(err, n, "mode must be tile or dram");
+      return nil;
+   }
+   uint32_t w = 0, h = 0;
+   if (!parse_res(gb_param(o, "res", "1080p"), &w, &h)) {
+      snprintf(err, n, "res must be 720p, 1080p, 1440p or 2160p");
+      return nil;
+   }
+   long msaa = gb_param_int(o, "msaa", 1);
+   if (msaa != 1 && msaa != 4) {
+      snprintf(err, n, "msaa must be 1 or 4");
+      return nil;
+   }
+   return deferred_make_state(w, h, (uint32_t)msaa, tile);
+}
+
+static void
+deferred_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   (void)k;
+   GBDeferredState *st = state;
+   if (st.tile) {
+      MTLRenderPassDescriptor *rp = [MTLRenderPassDescriptor renderPassDescriptor];
+      id<MTLTexture> gs[4] = {st.g0, st.g1, st.g2, st.g3};
+      for (int i = 0; i < 4; i++) {
+         rp.colorAttachments[i].texture = gs[i];
+         rp.colorAttachments[i].loadAction = MTLLoadActionClear;
+         rp.colorAttachments[i].storeAction = MTLStoreActionDontCare;
+      }
+      if (st.msaa == 4u) {
+         rp.colorAttachments[4].texture = st.finalMs;
+         rp.colorAttachments[4].resolveTexture = st.finalTex;
+         rp.colorAttachments[4].loadAction = MTLLoadActionClear;
+         rp.colorAttachments[4].storeAction = MTLStoreActionMultisampleResolve;
+      } else {
+         rp.colorAttachments[4].texture = st.finalTex;
+         rp.colorAttachments[4].loadAction = MTLLoadActionClear;
+         rp.colorAttachments[4].storeAction = MTLStoreActionStore;
+      }
+      rp.depthAttachment.texture = st.depthTex;
+      rp.depthAttachment.loadAction = MTLLoadActionClear;
+      rp.depthAttachment.storeAction = MTLStoreActionDontCare;
+      rp.depthAttachment.clearDepth = 1.0;
+
+      id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
+      [e setRenderPipelineState:st.pGeom];
+      [e setDepthStencilState:st.dsLess];
+      [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:GB_DEFERRED_QUADS * 6u];
+      [e setRenderPipelineState:st.pLight];
+      [e setDepthStencilState:st.dsNone];
+      [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+      [e endEncoding];
+   } else {
+      MTLRenderPassDescriptor *rp1 = [MTLRenderPassDescriptor renderPassDescriptor];
+      id<MTLTexture> gs[4] = {st.g0, st.g1, st.g2, st.g3};
+      for (int i = 0; i < 4; i++) {
+         rp1.colorAttachments[i].texture = gs[i];
+         rp1.colorAttachments[i].loadAction = MTLLoadActionClear;
+         rp1.colorAttachments[i].storeAction = MTLStoreActionStore;
+      }
+      rp1.depthAttachment.texture = st.depthTex;
+      rp1.depthAttachment.loadAction = MTLLoadActionClear;
+      rp1.depthAttachment.storeAction = MTLStoreActionDontCare;
+      rp1.depthAttachment.clearDepth = 1.0;
+
+      id<MTLRenderCommandEncoder> e1 = [cb renderCommandEncoderWithDescriptor:rp1];
+      [e1 setRenderPipelineState:st.pGeom];
+      [e1 setDepthStencilState:st.dsLess];
+      [e1 drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:GB_DEFERRED_QUADS * 6u];
+      [e1 endEncoding];
+
+      MTLRenderPassDescriptor *rp2 = [MTLRenderPassDescriptor renderPassDescriptor];
+      rp2.colorAttachments[0].texture = st.finalTex;
+      rp2.colorAttachments[0].loadAction = MTLLoadActionClear;
+      rp2.colorAttachments[0].storeAction = MTLStoreActionStore;
+      id<MTLRenderCommandEncoder> e2 = [cb renderCommandEncoderWithDescriptor:rp2];
+      [e2 setRenderPipelineState:st.pLight];
+      [e2 setFragmentTexture:st.g0 atIndex:0];
+      [e2 setFragmentTexture:st.g1 atIndex:1];
+      [e2 setFragmentTexture:st.g2 atIndex:2];
+      [e2 setFragmentTexture:st.g3 atIndex:3];
+      [e2 drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+      [e2 endEncoding];
+   }
+}
+
+static void
+deferred_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   uint32_t w = 1920, h = 1080;
+   parse_res(gb_param(o, "res", "1080p"), &w, &h);
+   gb_derive_rate(r, "gpix_s", "Gpix/s", us, (double)w * h / 1e9 * 1e6);
+   gb_derive_rate(r, "fps", "fps", us, 1e6);
+}
+
+static void
+deferred_check(id state, struct gb_check *chk)
+{
+   GBDeferredState *st = state;
+   uint8_t *got = malloc((size_t)st.w * st.h * 4u);
+   mtl_tex_readback(st.finalTex, got, st.w, st.h, 4u);
+   gb_deferred_check_fb(got, st.w, st.h, chk);
+   free(got);
+}
+
+static const char *const deferred_params[] = {"mode", "res", "msaa", NULL};
+static const struct mtest t_render_deferred = {
+   .name = "render.deferred", .known = deferred_params, .depths = {1, 2}, .nd = 2,
+   .setup = deferred_setup, .encode = deferred_encode, .derive = deferred_derive, .check = deferred_check,
+};
+
+/* ---- 6. concurrent.sram ---- */
+
+static int
+run_concurrent_sram(const struct gb_opts *o)
+{
+   static const char *const known[] = {"res", "msaa", NULL};
+   if (!gb_check_params(o, known)) {
+      gb_result_simple(o, GB_MODE_QUEUES, 1, NULL, "fail", "unknown parameter");
+      return 1;
+   }
+   uint32_t w = 0, h = 0;
+   if (!parse_res(gb_param(o, "res", "1080p"), &w, &h)) {
+      gb_result_simple(o, GB_MODE_QUEUES, 1, NULL, "fail", "res must be 720p, 1080p, 1440p or 2160p");
+      return 1;
+   }
+   long msaa = gb_param_int(o, "msaa", 4);
+   if (msaa != 1 && msaa != 4) {
+      gb_result_simple(o, GB_MODE_QUEUES, 1, NULL, "fail", "msaa must be 1 or 4");
+      return 1;
+   }
+   ctx_init();
+   const int depth = GB_CR_DEPTH;
+   const uint64_t W = (uint64_t)o->warmup_ms * 1000000ull, R = (uint64_t)o->run_ms * 1000000ull;
+   GBUberState *ub = uber_make_state(GB_UBER_SRAM);
+   GBDeferredState *def = deferred_make_state(w, h, (uint32_t)msaa, true);
+   GBStream *sc = [[GBStream alloc] initWithQueue:new_queue(depth) depth:depth
+                                           encode:^(id<MTLCommandBuffer> cb, uint64_t k) { uber_encode(ub, cb, k); }
+                                             done:nil];
+   GBStream *sr = [[GBStream alloc] initWithQueue:new_queue(depth) depth:depth
+                                           encode:^(id<MTLCommandBuffer> cb, uint64_t k) { deferred_encode(def, cb, k); }
+                                             done:nil];
+   struct gb_pass ca = {0}, ra = {0};
+   stream_run(sc, false, gb_now_ns(), W, o->runs, R, &ca);
+   stream_run(sr, false, gb_now_ns(), W, o->runs, R, &ra);
+   uint64_t t0 = gb_now_ns() + 20000000ull;
+   struct cr_thr th[2] = {{.s = (__bridge void *)sc, .t0 = t0, .warm = W, .win = R, .nwin = o->runs},
+                          {.s = (__bridge void *)sr, .t0 = t0, .warm = W, .win = R, .nwin = o->runs}};
+   for (int i = 0; i < 2; i++) pthread_create(&th[i].th, NULL, cr_thr_main, &th[i]);
+   for (int i = 0; i < 2; i++) pthread_join(th[i].th, NULL);
+
+   struct gb_check chk = {0};
+   bool bad = ca.failed || ra.failed || th[0].pass.failed || th[1].pass.failed;
+   if (!bad)
+      uber_check(ub, &chk);
+
+   struct gb_result r;
+   const char *extra[3] = {"compute=uber.sram(16KB)", "render=deferred:tile", NULL};
+   gb_result_begin(&r, o, GB_MODE_QUEUES, 2 * depth, extra);
+   gb_result_run_info(&r, o->warmup_ms, o->runs, o->run_ms);
+   struct gb_samples s[4] = {0};
+   gb_pass_rate(&ca, &s[0]);
+   gb_pass_rate(&ra, &s[1]);
+   gb_pass_rate(&th[0].pass, &s[2]);
+   gb_pass_rate(&th[1].pass, &s[3]);
+   for (int i = 0; i < 4; i++) bad |= !s[i].n;
+   if (bad) {
+      gb_result_finish(&r, "fail", NULL, "command buffer error or no completions");
+   } else {
+      gb_result_metric(&r, "compute_alone_us", "us", true, &s[0], true);
+      gb_result_metric(&r, "render_alone_us", "us", true, &s[1], true);
+      gb_result_metric(&r, "compute_conc_us", "us", true, &s[2], true);
+      gb_result_metric(&r, "render_conc_us", "us", true, &s[3], true);
+      double ov = gb_median(&s[0]) / gb_median(&s[2]) + gb_median(&s[1]) / gb_median(&s[3]);
+      gb_result_metric1(&r, "overlap", "x", false, ov);
+      gb_result_end_metrics(&r);
+      gb_result_check(&r, &chk);
+      gb_result_finish(&r, chk.valid ? "ok" : "fail", "overlap",
+                       chk.valid ? NULL : "compute output corrupted under SRAM contention");
+   }
+   for (int i = 0; i < 4; i++) gb_samples_free(&s[i]);
+   gb_pass_free(&ca); gb_pass_free(&ra);
+   gb_pass_free(&th[0].pass); gb_pass_free(&th[1].pass);
+   return 0;
+}
+
+/* ---- 7. render.mdi (Metal ICB + bindless argument buffer) ---- */
+
+@interface GBMdiState : NSObject
+@property(nonatomic) uint32_t draws, bindless;
+@property(nonatomic, strong) id<MTLTexture> target;
+@property(nonatomic, strong) NSMutableArray<id<MTLTexture>> *texs;
+@property(nonatomic, strong) id<MTLBuffer> vb, ib, argBuf;
+@property(nonatomic, strong) id<MTLIndirectCommandBuffer> icb;
+@property(nonatomic, strong) id<MTLRenderPipelineState> rp;
+@property(nonatomic) const __unsafe_unretained id<MTLResource> *resPtrs;
+@property(nonatomic) uint32_t *ref;
+@property(nonatomic) uint32_t refCrc;
+@end
+@implementation GBMdiState
+- (void)dealloc { free((void *)_resPtrs); free(_ref); }
+@end
+
+static id
+mdi_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   long draws = gb_param_int(o, "draws", 4096);
+   long bindless = gb_param_int(o, "bindless", 1024);
+   if (draws < 1 || draws > (long)GB_MDI_MAX_DRAWS) {
+      snprintf(err, n, "draws must be 1..%u", GB_MDI_MAX_DRAWS);
+      return nil;
+   }
+   if (bindless < 1 || bindless > (long)GB_MDI_MAX_BINDLESS) {
+      snprintf(err, n, "bindless must be 1..%u", GB_MDI_MAX_BINDLESS);
+      return nil;
+   }
+   GBMdiState *st = [GBMdiState new];
+   st.draws = (uint32_t)draws;
+   st.bindless = (uint32_t)bindless;
+   st.target = tex_ex(GB_MDI_DIM, GB_MDI_DIM, MTLPixelFormatRGBA8Unorm, 1, MTLStorageModePrivate,
+                      MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead);
+
+   const float verts[8] = {0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f};
+   const uint16_t idxs[6] = {0, 1, 2, 0, 2, 3};
+   st.vb = buf(sizeof(verts), false);
+   st.ib = buf(sizeof(idxs), false);
+   mtl_buf_upload(st.vb, verts, sizeof(verts));
+   mtl_buf_upload(st.ib, idxs, sizeof(idxs));
+
+   st.texs = [NSMutableArray arrayWithCapacity:st.bindless];
+   __unsafe_unretained id<MTLResource> *ptrs = (__unsafe_unretained id<MTLResource> *)calloc(st.bindless, sizeof(id<MTLResource>));
+   size_t one_tex = GB_MDI_TEX_DIM * GB_MDI_TEX_DIM * sizeof(uint32_t);
+   id<MTLBuffer> stg = buf(st.bindless * one_tex, true);
+   id<MTLCommandQueue> q = [g_dev newCommandQueue];
+   id<MTLCommandBuffer> cb = [q commandBuffer];
+   id<MTLBlitCommandEncoder> bl = [cb blitCommandEncoder];
+   for (uint32_t t = 0; t < st.bindless; t++) {
+      id<MTLTexture> tx = tex_ex(GB_MDI_TEX_DIM, GB_MDI_TEX_DIM, MTLPixelFormatRGBA8Unorm, 1,
+                                 MTLStorageModePrivate, MTLTextureUsageShaderRead);
+      gb_mdi_fill_tex(t, (uint32_t *)((uint8_t *)stg.contents + t * one_tex));
+      [bl copyFromBuffer:stg sourceOffset:t * one_tex
+       sourceBytesPerRow:GB_MDI_TEX_DIM * 4 sourceBytesPerImage:one_tex
+              sourceSize:MTLSizeMake(GB_MDI_TEX_DIM, GB_MDI_TEX_DIM, 1)
+               toTexture:tx destinationSlice:0 destinationLevel:0 destinationOrigin:MTLOriginMake(0, 0, 0)];
+      [st.texs addObject:tx];
+      ptrs[t] = tx;
+   }
+   [bl endEncoding];
+   [cb commit];
+   [cb waitUntilCompleted];
+   st.resPtrs = ptrs;
+
+   id<MTLFunction> vf = [g_lib newFunctionWithName:@"mdi_vert"];
+   id<MTLFunction> ff = [g_lib newFunctionWithName:@"mdi_frag"];
+   id<MTLArgumentEncoder> ae = [ff newArgumentEncoderWithBufferIndex:0];
+   st.argBuf = buf(ae.encodedLength, true);
+   [ae setArgumentBuffer:st.argBuf offset:0];
+   for (uint32_t t = 0; t < st.bindless; t++)
+      [ae setTexture:st.texs[t] atIndex:t];
+
+   MTLVertexDescriptor *vd = [MTLVertexDescriptor vertexDescriptor];
+   vd.attributes[0].format = MTLVertexFormatFloat2;
+   vd.attributes[0].offset = 0;
+   vd.attributes[0].bufferIndex = 0;
+   vd.layouts[0].stride = 8;
+
+   MTLRenderPipelineDescriptor *rpd = [MTLRenderPipelineDescriptor new];
+   rpd.vertexFunction = vf;
+   rpd.fragmentFunction = ff;
+   rpd.vertexDescriptor = vd;
+   rpd.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+   rpd.supportIndirectCommandBuffers = YES;
+   NSError *merr = nil;
+   st.rp = [g_dev newRenderPipelineStateWithDescriptor:rpd error:&merr];
+   if (!st.rp)
+      gb_die("mdi pipeline failed: %s", merr.localizedDescription.UTF8String);
+
+   MTLIndirectCommandBufferDescriptor *icbd = [MTLIndirectCommandBufferDescriptor new];
+   icbd.commandTypes = MTLIndirectCommandTypeDrawIndexed;
+   icbd.inheritBuffers = YES;
+   icbd.inheritPipelineState = YES;
+   st.icb = [g_dev newIndirectCommandBufferWithDescriptor:icbd maxCommandCount:st.draws options:SHARED];
+   for (uint32_t d = 0; d < st.draws; d++) {
+      id<MTLIndirectRenderCommand> cmd = [st.icb indirectRenderCommandAtIndex:d];
+      [cmd drawIndexedPrimitives:MTLPrimitiveTypeTriangle
+                      indexCount:6
+                       indexType:MTLIndexTypeUInt16
+                     indexBuffer:st.ib
+               indexBufferOffset:0
+                   instanceCount:1
+                      baseVertex:0
+                    baseInstance:d];
+   }
+
+   st.ref = malloc((size_t)GB_MDI_DIM * GB_MDI_DIM * sizeof(uint32_t));
+   st.refCrc = gb_mdi_ref_fb(st.draws, st.bindless, st.ref);
+   return st;
+}
+
+static void
+mdi_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   (void)k;
+   GBMdiState *st = state;
+   MTLRenderPassDescriptor *rp = [MTLRenderPassDescriptor renderPassDescriptor];
+   rp.colorAttachments[0].texture = st.target;
+   rp.colorAttachments[0].loadAction = MTLLoadActionClear;
+   rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+   rp.colorAttachments[0].clearColor = MTLClearColorMake(0.0, 0.0, 0.0, 1.0);
+   id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
+   [e setRenderPipelineState:st.rp];
+   [e setVertexBuffer:st.vb offset:0 atIndex:0];
+   uint32_t bcnt = st.bindless;
+   [e setVertexBytes:&bcnt length:4 atIndex:1];
+   [e setFragmentBuffer:st.argBuf offset:0 atIndex:0];
+   [e useResource:st.ib usage:MTLResourceUsageRead stages:MTLRenderStageVertex];
+   [e useResources:st.resPtrs count:st.bindless usage:MTLResourceUsageRead stages:MTLRenderStageFragment];
+   [e executeCommandsInBuffer:st.icb withRange:NSMakeRange(0, st.draws)];
+   [e endEncoding];
+}
+
+static void
+mdi_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   long draws = gb_param_int(o, "draws", 4096);
+   gb_derive_rate(r, "mdraws_s", "Mdraws/s", us, (double)draws);
+}
+
+static void
+mdi_check(id state, struct gb_check *chk)
+{
+   GBMdiState *st = state;
+   size_t count = (size_t)GB_MDI_DIM * GB_MDI_DIM;
+   uint32_t *got = malloc(count * sizeof(uint32_t));
+   mtl_tex_readback(st.target, got, GB_MDI_DIM, GB_MDI_DIM, 4u);
+   gb_check_words(chk, got, st.ref, st.refCrc, count);
+   free(got);
+}
+
+static const char *const mdi_params[] = {"draws", "bindless", NULL};
+static const struct mtest t_render_mdi = {
+   .name = "render.mdi", .known = mdi_params, .depths = {1, 4}, .nd = 2,
+   .setup = mdi_setup, .encode = mdi_encode, .derive = mdi_derive, .check = mdi_check,
+};
+
+/* ---- 8. compile.pso ---- */
+
+static int
+run_compile_pso(const struct gb_opts *o)
+{
+   static const char *const known[] = {"kind", "count", "salt", NULL};
+   if (!gb_check_params(o, known)) {
+      gb_result_simple(o, GB_MODE_QUEUE, 1, NULL, "fail", "unknown parameter");
+      return 1;
+   }
+   const char *kind = gb_param(o, "kind", "uber");
+   bool is_comp = !strcmp(kind, "compute");
+   bool is_uber = !strcmp(kind, "uber");
+   bool is_gfx = !strcmp(kind, "graphics");
+   if (!is_comp && !is_uber && !is_gfx) {
+      gb_result_simple(o, GB_MODE_QUEUE, 1, NULL, "fail", "kind must be compute, graphics or uber");
+      return 1;
+   }
+   long count = gb_param_int(o, "count", (long)GB_PSO_DEFAULT_COUNT);
+   long salt = gb_param_int(o, "salt", 1);
+   if (count < 1 || count > 256 || (salt != 0 && salt != 1)) {
+      gb_result_simple(o, GB_MODE_QUEUE, 1, NULL, "fail", "count 1..256, salt 0|1");
+      return 1;
+   }
+   ctx_init();
+   uint32_t nonce = salt ? (uint32_t)((gb_now_ns() ^ ((uint64_t)getpid() << 16)) | 1u) : 0x51a71234u;
+
+   NSError *err = nil;
+   MTLBinaryArchiveDescriptor *ad = [MTLBinaryArchiveDescriptor new];
+   id<MTLBinaryArchive> ar = [g_dev newBinaryArchiveWithDescriptor:ad error:&err];
+   if (!ar)
+      gb_die("MTLBinaryArchive failed: %s", err.localizedDescription.UTF8String);
+
+   struct gb_samples cold_s = {0}, warm_s = {0};
+   double cold_total = 0, warm_total = 0;
+   id<MTLComputePipelineState> last_cp = nil;
+   id<MTLRenderPipelineState> last_rp = nil;
+
+   for (int phase = 0; phase < 2; phase++) {
+      uint64_t t_batch0 = gb_now_ns();
+      for (long i = 0; i < count; i++) {
+         @autoreleasepool {
+            uint32_t v0 = (uint32_t)(i + 1);
+            uint32_t v1 = (uint32_t)(is_gfx ? (4u + (uint32_t)(i & 7)) : (8u + (uint32_t)(i & 15)));
+            uint32_t v2 = (uint32_t)(is_uber ? 7u : 3u);
+            uint32_t v3 = nonce + (uint32_t)i * 2654435761u;
+            MTLFunctionConstantValues *fc = [MTLFunctionConstantValues new];
+            [fc setConstantValue:&v0 type:MTLDataTypeUInt atIndex:20];
+            [fc setConstantValue:&v1 type:MTLDataTypeUInt atIndex:21];
+            [fc setConstantValue:&v2 type:MTLDataTypeUInt atIndex:22];
+            [fc setConstantValue:&v3 type:MTLDataTypeUInt atIndex:23];
+
+            uint64_t t0 = gb_now_ns();
+            if (!is_gfx) {
+               id<MTLFunction> fn = [g_lib newFunctionWithName:(is_uber ? @"pso_uber_main" : @"pso_comp_main")
+                                                constantValues:fc error:&err];
+               if (!fn)
+                  gb_die("compile.pso compute function failed: %s", err.localizedDescription.UTF8String);
+               MTLComputePipelineDescriptor *cd = [MTLComputePipelineDescriptor new];
+               cd.computeFunction = fn;
+               if (phase == 0) {
+                  if (![ar addComputePipelineFunctionsWithDescriptor:cd error:&err])
+                     gb_die("compile.pso addComputePipeline failed: %s", err.localizedDescription.UTF8String);
+               } else {
+                  cd.binaryArchives = @[ar];
+                  last_cp = [g_dev newComputePipelineStateWithDescriptor:cd options:MTLPipelineOptionNone reflection:nil error:&err];
+                  if (!last_cp)
+                     gb_die("compile.pso warm compute pipeline failed: %s", err.localizedDescription.UTF8String);
+               }
+            } else {
+               id<MTLFunction> vf = [g_lib newFunctionWithName:@"pso_gfx_vert" constantValues:fc error:&err];
+               id<MTLFunction> ff = [g_lib newFunctionWithName:@"pso_gfx_frag" constantValues:fc error:&err];
+               if (!vf || !ff)
+                  gb_die("compile.pso graphics function failed: %s", err.localizedDescription.UTF8String);
+               MTLRenderPipelineDescriptor *rd = [MTLRenderPipelineDescriptor new];
+               rd.vertexFunction = vf;
+               rd.fragmentFunction = ff;
+               rd.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+               if (phase == 0) {
+                  if (![ar addRenderPipelineFunctionsWithDescriptor:rd error:&err])
+                     gb_die("compile.pso addRenderPipeline failed: %s", err.localizedDescription.UTF8String);
+               } else {
+                  rd.binaryArchives = @[ar];
+                  last_rp = [g_dev newRenderPipelineStateWithDescriptor:rd error:&err];
+                  if (!last_rp)
+                     gb_die("compile.pso warm render pipeline failed: %s", err.localizedDescription.UTF8String);
+               }
+            }
+            uint64_t t1 = gb_now_ns();
+            gb_samples_push(phase == 0 ? &cold_s : &warm_s, (double)(t1 - t0) / 1e6);
+         }
+      }
+      uint64_t t_batch1 = gb_now_ns();
+      if (phase == 0) cold_total = (double)(t_batch1 - t_batch0) / 1e6;
+      else warm_total = (double)(t_batch1 - t_batch0) / 1e6;
+   }
+
+   /* Smoke-execute the last compiled pipeline. */
+   id<MTLCommandQueue> q = [g_dev newCommandQueue];
+   id<MTLCommandBuffer> cb = [q commandBuffer];
+   if (!is_gfx && last_cp) {
+      id<MTLBuffer> ob = buf(4096, true);
+      id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+      [e setComputePipelineState:last_cp];
+      [e setBuffer:ob offset:0 atIndex:0];
+      [e dispatchThreadgroups:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(64, 1, 1)];
+      [e endEncoding];
+   } else if (is_gfx && last_rp) {
+      id<MTLTexture> ot = tex(64, 64, MTLTextureUsageRenderTarget);
+      id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:pass_desc(ot)];
+      [e setRenderPipelineState:last_rp];
+      [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+      [e endEncoding];
+   }
+   [cb commit];
+   [cb waitUntilCompleted];
+
+   struct gb_result r;
+   gb_result_begin(&r, o, GB_MODE_QUEUE, 1, NULL);
+   gb_result_metric(&r, "cold_per_pso_ms", "ms", true, &cold_s, true);
+   gb_result_metric1(&r, "cold_total_ms", "ms", true, cold_total);
+   gb_result_metric(&r, "warm_per_pso_ms", "ms", true, &warm_s, true);
+   gb_result_metric1(&r, "warm_total_ms", "ms", true, warm_total);
+   gb_result_metric1(&r, "cache_speedup", "x", false, warm_total > 0.0 ? cold_total / warm_total : 0.0);
+   gb_result_end_metrics(&r);
+   gb_json_obj_begin(&r.j, "counts");
+   gb_json_int(&r.j, "pipelines", count);
+   gb_json_obj_end(&r.j);
+   gb_result_finish(&r, "ok", "cold_per_pso_ms", NULL);
+
+   gb_samples_free(&cold_s);
+   gb_samples_free(&warm_s);
+   return 0;
+}
+
+/* ---- 9. compress.bw (mrt4 | rgba32f | msaa4 | array | storage) ---- */
+
+enum { MCMP_MRT4, MCMP_RGBA32F, MCMP_MSAA4, MCMP_ARRAY, MCMP_STORAGE };
+
+@interface GBCmpState : NSObject
+@property(nonatomic) int kind;
+@property(nonatomic) uint32_t w, h;
+@property(nonatomic, strong) id<MTLTexture> g0, g1, g2, g3, msaaTex, arrTex, finalTex;
+@property(nonatomic, strong) id<MTLRenderPipelineState> rpWrite, rpRead;
+@property(nonatomic, strong) id<MTLComputePipelineState> cpWrite;
+@end
+@implementation GBCmpState
+@end
+
+static id<MTLRenderPipelineState>
+cmp_rpipe(const char *fs, int n_att, const MTLPixelFormat *fmts, NSUInteger samples)
+{
+   MTLRenderPipelineDescriptor *d = [MTLRenderPipelineDescriptor new];
+   d.vertexFunction = [g_lib newFunctionWithName:@"fs_vert"];
+   d.fragmentFunction = [g_lib newFunctionWithName:[NSString stringWithUTF8String:fs]];
+   d.rasterSampleCount = samples;
+   for (int i = 0; i < n_att; i++)
+      d.colorAttachments[i].pixelFormat = fmts[i];
+   NSError *err = nil;
+   id<MTLRenderPipelineState> p = [g_dev newRenderPipelineStateWithDescriptor:d error:&err];
+   if (!p) gb_die("compress render pipeline %s: %s", fs, err.localizedDescription.UTF8String);
+   return p;
+}
+
+static id
+cmp_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   const char *kind = gb_param(o, "kind", "mrt4");
+   int k;
+   if (!strcmp(kind, "mrt4")) k = MCMP_MRT4;
+   else if (!strcmp(kind, "rgba32f")) k = MCMP_RGBA32F;
+   else if (!strcmp(kind, "msaa4")) k = MCMP_MSAA4;
+   else if (!strcmp(kind, "array")) k = MCMP_ARRAY;
+   else if (!strcmp(kind, "storage")) k = MCMP_STORAGE;
+   else { snprintf(err, n, "kind must be mrt4, rgba32f, msaa4, array or storage"); return nil; }
+
+   uint32_t w = 0, h = 0;
+   if (!parse_res(gb_param(o, "res", "1440p"), &w, &h)) {
+      snprintf(err, n, "res must be 720p, 1080p, 1440p or 2160p");
+      return nil;
+   }
+   GBCmpState *st = [GBCmpState new];
+   st.kind = k;
+   if (k == MCMP_ARRAY) { st.w = w >= 2560u ? 1024u : 512u; st.h = st.w; }
+   else { st.w = w; st.h = h; }
+
+   st.finalTex = tex_ex(st.w, st.h, MTLPixelFormatRGBA8Unorm, 1, MTLStorageModePrivate,
+                        MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead);
+   MTLPixelFormat rgba8 = MTLPixelFormatRGBA8Unorm;
+   MTLPixelFormat rgba32f = MTLPixelFormatRGBA32Float;
+   MTLPixelFormat mrt4[4] = {MTLPixelFormatRGBA8Unorm, MTLPixelFormatRGBA16Float,
+                             MTLPixelFormatRGBA8Unorm, MTLPixelFormatR32Float};
+   MTLTextureUsage rt_read = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+
+   if (k == MCMP_MRT4) {
+      st.g0 = tex_ex_opt(st.w, st.h, mrt4[0], 1, MTLStorageModePrivate, rt_read, true);
+      st.g1 = tex_ex_opt(st.w, st.h, mrt4[1], 1, MTLStorageModePrivate, rt_read, true);
+      st.g2 = tex_ex_opt(st.w, st.h, mrt4[2], 1, MTLStorageModePrivate, rt_read, true);
+      st.g3 = tex_ex_opt(st.w, st.h, mrt4[3], 1, MTLStorageModePrivate, rt_read, true);
+      st.rpWrite = cmp_rpipe("compress_mrt4_frag", 4, mrt4, 1);
+      st.rpRead = cmp_rpipe("compress_sample4_frag", 1, &rgba8, 1);
+   } else if (k == MCMP_RGBA32F) {
+      st.g0 = tex_ex_opt(st.w, st.h, rgba32f, 1, MTLStorageModePrivate, rt_read, true);
+      st.rpWrite = cmp_rpipe("compress_write1_frag", 1, &rgba32f, 1);
+      st.rpRead = cmp_rpipe("compress_sample1_frag", 1, &rgba8, 1);
+   } else if (k == MCMP_MSAA4) {
+      st.msaaTex = tex_ex(st.w, st.h, rgba8, 4, MTLStorageModeMemoryless, MTLTextureUsageRenderTarget);
+      st.g0 = tex_ex_opt(st.w, st.h, rgba8, 1, MTLStorageModePrivate, rt_read, true);
+      st.rpWrite = cmp_rpipe("compress_write1_frag", 1, &rgba8, 4);
+      st.rpRead = cmp_rpipe("compress_sample1_frag", 1, &rgba8, 1);
+   } else if (k == MCMP_ARRAY) {
+      MTLTextureDescriptor *ad = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:rgba8 width:st.w height:st.h mipmapped:NO];
+      ad.textureType = MTLTextureType2DArray;
+      ad.arrayLength = 6;
+      ad.storageMode = MTLStorageModePrivate;
+      ad.usage = rt_read;
+      ad.hazardTrackingMode = MTLHazardTrackingModeTracked;
+      st.arrTex = [g_dev newTextureWithDescriptor:ad];
+      if (!st.arrTex) gb_die("compress array texture failed");
+      st.rpWrite = cmp_rpipe("compress_write1_frag", 1, &rgba8, 1);
+      st.rpRead = cmp_rpipe("compress_array_frag", 1, &rgba8, 1);
+   } else {
+      st.g0 = tex_ex_opt(st.w, st.h, rgba8, 1, MTLStorageModePrivate,
+                         MTLTextureUsageShaderWrite | MTLTextureUsageShaderRead, true);
+      st.cpWrite = cpipe("compress_store_main");
+      st.rpRead = cmp_rpipe("compress_sample1_frag", 1, &rgba8, 1);
+   }
+   return st;
+}
+
+static void
+cmp_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   GBCmpState *st = state;
+   float kf = (float)(k & 15u) * 0.03125f;
+   if (st.kind == MCMP_MRT4) {
+      MTLRenderPassDescriptor *rp = [MTLRenderPassDescriptor renderPassDescriptor];
+      id<MTLTexture> gs[4] = {st.g0, st.g1, st.g2, st.g3};
+      for (int i = 0; i < 4; i++) {
+         rp.colorAttachments[i].texture = gs[i];
+         rp.colorAttachments[i].loadAction = MTLLoadActionDontCare;
+         rp.colorAttachments[i].storeAction = MTLStoreActionStore;
+      }
+      id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
+      float pc[4] = {kf, 0.25f, 0.5f, 0.0f};
+      [e setRenderPipelineState:st.rpWrite];
+      [e setFragmentBytes:pc length:16 atIndex:0];
+      [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+      [e endEncoding];
+   } else if (st.kind == MCMP_RGBA32F || st.kind == MCMP_MSAA4) {
+      MTLRenderPassDescriptor *rp = [MTLRenderPassDescriptor renderPassDescriptor];
+      if (st.kind == MCMP_MSAA4) {
+         rp.colorAttachments[0].texture = st.msaaTex;
+         rp.colorAttachments[0].resolveTexture = st.g0;
+         rp.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+         rp.colorAttachments[0].storeAction = MTLStoreActionMultisampleResolve;
+      } else {
+         rp.colorAttachments[0].texture = st.g0;
+         rp.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+         rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+      }
+      id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
+      float pc[4] = {kf, 0.25f, 0.5f, 0.0f};
+      [e setRenderPipelineState:st.rpWrite];
+      [e setFragmentBytes:pc length:16 atIndex:0];
+      [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+      [e endEncoding];
+   } else if (st.kind == MCMP_ARRAY) {
+      for (uint32_t l = 0; l < 6; l++) {
+         MTLRenderPassDescriptor *rp = [MTLRenderPassDescriptor renderPassDescriptor];
+         rp.colorAttachments[0].texture = st.arrTex;
+         rp.colorAttachments[0].slice = l;
+         rp.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+         rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+         id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
+         float pc[4] = {kf, (float)l * 0.125f, (float)l * 0.0625f, 0.0f};
+         [e setRenderPipelineState:st.rpWrite];
+         [e setFragmentBytes:pc length:16 atIndex:0];
+         [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+         [e endEncoding];
+      }
+   } else {
+      struct { int32_t w, h; float k, pad; } pc = {(int32_t)st.w, (int32_t)st.h, kf, 0.0f};
+      id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+      [e setComputePipelineState:st.cpWrite];
+      [e setTexture:st.g0 atIndex:0];
+      [e setBytes:&pc length:sizeof(pc) atIndex:0];
+      [e dispatchThreadgroups:MTLSizeMake((st.w + 15u) / 16u, (st.h + 15u) / 16u, 1)
+        threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
+      [e endEncoding];
+   }
+
+   MTLRenderPassDescriptor *rf = [MTLRenderPassDescriptor renderPassDescriptor];
+   rf.colorAttachments[0].texture = st.finalTex;
+   rf.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+   rf.colorAttachments[0].storeAction = MTLStoreActionStore;
+   id<MTLRenderCommandEncoder> ef = [cb renderCommandEncoderWithDescriptor:rf];
+   [ef setRenderPipelineState:st.rpRead];
+   if (st.kind == MCMP_MRT4) {
+      [ef setFragmentTexture:st.g0 atIndex:0];
+      [ef setFragmentTexture:st.g1 atIndex:1];
+      [ef setFragmentTexture:st.g2 atIndex:2];
+      [ef setFragmentTexture:st.g3 atIndex:3];
+   } else if (st.kind == MCMP_ARRAY) {
+      [ef setFragmentTexture:st.arrTex atIndex:0];
+   } else {
+      [ef setFragmentTexture:st.g0 atIndex:0];
+   }
+   [ef drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+   [ef endEncoding];
+}
+
+static void
+cmp_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   const char *kind = gb_param(o, "kind", "mrt4");
+   uint32_t w = 2560, h = 1440;
+   parse_res(gb_param(o, "res", "1440p"), &w, &h);
+   double b = 0;
+   if (!strcmp(kind, "mrt4")) b = 44.0 * w * h;
+   else if (!strcmp(kind, "rgba32f")) b = 36.0 * w * h;
+   else if (!strcmp(kind, "msaa4")) b = 28.0 * w * h;
+   else if (!strcmp(kind, "array")) { double d = w >= 2560u ? 1024.0 : 512.0; b = 52.0 * d * d; }
+   else b = 12.0 * w * h;
+   gb_derive_rate(r, "gbps", "GB/s", us, b / 1e9 * 1e6);
+}
+
+static void
+cmp_check(id state, struct gb_check *chk)
+{
+   GBCmpState *st = state;
+   size_t bytes = (size_t)st.w * st.h * 4u;
+   uint8_t *got = malloc(bytes);
+   mtl_tex_readback(st.finalTex, got, st.w, st.h, 4u);
+   chk->done = true;
+   chk->crc = gb_crc32(got, bytes);
+   chk->expected = chk->crc;
+   chk->valid = true;
+   uint32_t nonzero = 0;
+   for (uint32_t y = 0; y < st.h; y += st.h / 8u)
+      for (uint32_t x = 0; x < st.w; x += st.w / 8u) {
+         const uint8_t *px = got + ((size_t)y * st.w + x) * 4u;
+         if (px[3] != 255u) chk->valid = false;
+         if (px[0] || px[1] || px[2]) nonzero++;
+      }
+   if (nonzero < 32u) { chk->valid = false; chk->expected = 0u; }
+   free(got);
+}
+
+static const char *const cmp_params[] = {"kind", "res", NULL};
+static const struct mtest t_compress_bw = {
+   .name = "compress.bw", .known = cmp_params, .depths = {1, 4}, .nd = 2,
+   .setup = cmp_setup, .encode = cmp_encode, .derive = cmp_derive, .check = cmp_check,
+};
+
+/* ---- 10. overlap.passes ---- */
+
+static void
+ov_enc_comp(id<MTLComputePipelineState> cp, id<MTLBuffer> b, id<MTLComputeCommandEncoder> e)
+{
+   struct { uint32_t iters; float a, b; } pc = {GB_ALU_ITERS, GB_ALU_A, GB_ALU_B};
+   [e setComputePipelineState:cp];
+   [e setBuffer:b offset:0 atIndex:0];
+   [e setBytes:&pc length:sizeof(pc) atIndex:1];
+   [e dispatchThreadgroups:MTLSizeMake(GB_ALU_GROUPS / 2u, 1, 1) threadsPerThreadgroup:MTLSizeMake(GB_ALU_LOCAL, 1, 1)];
+}
+
+static void
+ov_enc_render(id<MTLRenderPipelineState> rp, id<MTLTexture> t, id<MTLCommandBuffer> cb, uint64_t k,
+              id<MTLFence> waitF, id<MTLFence> sigF)
+{
+   float color[4] = {(float)(k & 255u) / 255.0f, 0.5f, 0.25f, 0.5f};
+   id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:pass_desc(t)];
+   if (waitF) [e waitForFence:waitF beforeStages:MTLRenderStageVertex];
+   [e setRenderPipelineState:rp];
+   [e setFragmentBytes:color length:16 atIndex:0];
+   [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3 instanceCount:GB_FILL_LAYERS / 2u];
+   if (sigF) [e updateFence:sigF afterStages:MTLRenderStageFragment];
+   [e endEncoding];
+}
+
+static int
+run_overlap_passes(const struct gb_opts *o)
+{
+   static const char *const known[] = {"kind", NULL};
+   if (!gb_check_params(o, known)) {
+      gb_result_simple(o, GB_MODE_QUEUE, 1, NULL, "fail", "unknown parameter");
+      return 1;
+   }
+   const char *kind = gb_param(o, "kind", "comp_comp");
+   int k = !strcmp(kind, "comp_comp") ? 0 : !strcmp(kind, "comp_render") ? 1
+           : !strcmp(kind, "render_render") ? 2 : !strcmp(kind, "async_cr") ? 3 : -1;
+   if (k < 0) {
+      gb_result_simple(o, GB_MODE_QUEUE, 1, NULL, "fail", "kind must be comp_comp, comp_render, render_render or async_cr");
+      return 1;
+   }
+   ctx_init();
+   const uint64_t W = (uint64_t)o->warmup_ms * 1000000ull, R = (uint64_t)o->run_ms * 1000000ull;
+   id<MTLComputePipelineState> cp = cpipe("alu_main");
+   id<MTLRenderPipelineState> rp = rpipe("fs_vert", "color_frag", true);
+   size_t cbytes = (size_t)(GB_ALU_GROUPS / 2u) * GB_ALU_LOCAL * 4u;
+   id<MTLBuffer> ba = buf(cbytes, false), bb = buf(cbytes, false);
+   id<MTLTexture> ia = tex(1920, 1080, MTLTextureUsageRenderTarget);
+   id<MTLTexture> ib = tex(1920, 1080, MTLTextureUsageRenderTarget);
+   NSMutableArray<id<MTLFence>> *fences = [NSMutableArray arrayWithCapacity:8];
+   for (int i = 0; i < 8; i++)
+      [fences addObject:[g_dev newFence]];
+
+   struct gb_pass pa = {0}, pb = {0}, pnb = {0}, pbar = {0};
+   if (k == 3) {
+      const int depth = GB_CR_DEPTH;
+      GBStream *sa = [[GBStream alloc] initWithQueue:new_queue(depth) depth:depth
+                                              encode:^(id<MTLCommandBuffer> cb, uint64_t seq) {
+         id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+         ov_enc_comp(cp, ba, e); [e endEncoding];
+      } done:nil];
+      GBStream *sb = [[GBStream alloc] initWithQueue:new_queue(depth) depth:depth
+                                              encode:^(id<MTLCommandBuffer> cb, uint64_t seq) {
+         ov_enc_render(rp, ib, cb, seq, nil, nil);
+      } done:nil];
+      GBStream *sbar = [[GBStream alloc] initWithQueue:new_queue(depth) depth:depth
+                                                encode:^(id<MTLCommandBuffer> cb, uint64_t seq) {
+         id<MTLFence> f = fences[seq & 7];
+         id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+         ov_enc_comp(cp, ba, e); [e updateFence:f]; [e endEncoding];
+         ov_enc_render(rp, ib, cb, seq, f, nil);
+      } done:nil];
+      stream_run(sa, false, gb_now_ns(), W, o->runs, R, &pa);
+      stream_run(sb, false, gb_now_ns(), W, o->runs, R, &pb);
+      uint64_t t0 = gb_now_ns() + 20000000ull;
+      struct cr_thr th[2] = {{.s = (__bridge void *)sa, .t0 = t0, .warm = W, .win = R, .nwin = o->runs},
+                             {.s = (__bridge void *)sb, .t0 = t0, .warm = W, .win = R, .nwin = o->runs}};
+      for (int i = 0; i < 2; i++) pthread_create(&th[i].th, NULL, cr_thr_main, &th[i]);
+      for (int i = 0; i < 2; i++) pthread_join(th[i].th, NULL);
+      stream_run(sbar, false, gb_now_ns(), W, o->runs, R, &pbar);
+
+      struct gb_samples ra_s = {0}, rb_s = {0}, ca_s = {0}, cb_s = {0}, bar_s = {0};
+      gb_pass_rate(&pa, &ra_s); gb_pass_rate(&pb, &rb_s);
+      gb_pass_rate(&th[0].pass, &ca_s); gb_pass_rate(&th[1].pass, &cb_s);
+      gb_pass_rate(&pbar, &bar_s);
+      bool bad = pa.failed || pb.failed || th[0].pass.failed || th[1].pass.failed || pbar.failed ||
+                 !ra_s.n || !rb_s.n || !ca_s.n || !cb_s.n || !bar_s.n;
+      struct gb_result r;
+      gb_result_begin(&r, o, GB_MODE_QUEUES, 2 * depth, NULL);
+      gb_result_run_info(&r, o->warmup_ms, o->runs, o->run_ms);
+      if (bad) {
+         gb_result_finish(&r, "fail", NULL, "command buffer error or no completions");
+      } else {
+         double ma = gb_median(&ra_s), mb = gb_median(&rb_s);
+         double mca = gb_median(&ca_s), mcb = gb_median(&cb_s);
+         double mnb = 1.0 / ((1.0 / mca) * (ma / (ma + mb)) + (1.0 / mcb) * (mb / (ma + mb)));
+         double ov = ma / mca + mb / mcb;
+         double mbar = gb_median(&bar_s);
+         gb_result_metric(&r, "solo_a_us", "us", true, &ra_s, true);
+         gb_result_metric(&r, "solo_b_us", "us", true, &rb_s, true);
+         gb_result_metric(&r, "conc_a_us", "us", true, &ca_s, true);
+         gb_result_metric(&r, "conc_b_us", "us", true, &cb_s, true);
+         gb_result_metric1(&r, "nobarrier_us", "us", true, mnb);
+         gb_result_metric(&r, "barrier_us", "us", true, &bar_s, true);
+         gb_result_metric1(&r, "overlap_ratio", "x", false, ov);
+         gb_result_metric1(&r, "barrier_penalty_us", "us", true, mbar - mnb);
+         gb_result_metric1(&r, "serialization_gap", "x", false, mnb > 0.0 ? mbar / mnb : 0.0);
+         gb_result_finish(&r, "ok", "overlap_ratio", NULL);
+      }
+      gb_samples_free(&ra_s); gb_samples_free(&rb_s); gb_samples_free(&ca_s);
+      gb_samples_free(&cb_s); gb_samples_free(&bar_s);
+      gb_pass_free(&pa); gb_pass_free(&pb); gb_pass_free(&th[0].pass);
+      gb_pass_free(&th[1].pass); gb_pass_free(&pbar);
+      return 0;
+   }
+
+   __block int phase = 0;
+   GBStream *s = [[GBStream alloc] initWithQueue:new_queue(2) depth:2
+                                          encode:^(id<MTLCommandBuffer> cb, uint64_t seq) {
+      bool run_a = phase != 1, run_b = phase != 0, bar = phase == 3;
+      if (k == 0) {
+         id<MTLComputeCommandEncoder> e = [cb computeCommandEncoderWithDispatchType:(bar ? MTLDispatchTypeSerial : MTLDispatchTypeConcurrent)];
+         if (run_a) ov_enc_comp(cp, ba, e);
+         if (bar) [e memoryBarrierWithScope:MTLBarrierScopeBuffers];
+         if (run_b) ov_enc_comp(cp, bb, e);
+         [e endEncoding];
+      } else if (k == 1) {
+         id<MTLFence> f = bar ? fences[seq & 7] : nil;
+         if (run_a) {
+            id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+            ov_enc_comp(cp, ba, e);
+            if (f) [e updateFence:f];
+            [e endEncoding];
+         }
+         if (run_b) ov_enc_render(rp, ib, cb, seq, f, nil);
+      } else {
+         id<MTLFence> f = bar ? fences[seq & 7] : nil;
+         if (run_a) ov_enc_render(rp, ia, cb, seq, nil, f);
+         if (run_b) ov_enc_render(rp, ib, cb, seq + 1, f, nil);
+      }
+   } done:nil];
+   phase = 0; stream_run(s, false, gb_now_ns(), W, o->runs, R, &pa);
+   phase = 1; stream_run(s, false, gb_now_ns(), W, o->runs, R, &pb);
+   phase = 2; stream_run(s, false, gb_now_ns(), W, o->runs, R, &pnb);
+   phase = 3; stream_run(s, false, gb_now_ns(), W, o->runs, R, &pbar);
+
+   struct gb_samples sa_s = {0}, sb_s = {0}, snb_s = {0}, sbar_s = {0};
+   gb_pass_rate(&pa, &sa_s); gb_pass_rate(&pb, &sb_s);
+   gb_pass_rate(&pnb, &snb_s); gb_pass_rate(&pbar, &sbar_s);
+   bool bad = pa.failed || pb.failed || pnb.failed || pbar.failed || !sa_s.n || !sb_s.n || !snb_s.n || !sbar_s.n;
+
+   struct gb_result r;
+   gb_result_begin(&r, o, GB_MODE_QUEUE, 2, NULL);
+   gb_result_run_info(&r, o->warmup_ms, o->runs, o->run_ms);
+   if (bad) {
+      gb_result_finish(&r, "fail", NULL, "command buffer error or no completions");
+   } else {
+      double ma = gb_median(&sa_s), mb = gb_median(&sb_s);
+      double mnb = gb_median(&snb_s), mbar = gb_median(&sbar_s);
+      gb_result_metric(&r, "solo_a_us", "us", true, &sa_s, true);
+      gb_result_metric(&r, "solo_b_us", "us", true, &sb_s, true);
+      gb_result_metric(&r, "nobarrier_us", "us", true, &snb_s, true);
+      gb_result_metric(&r, "barrier_us", "us", true, &sbar_s, true);
+      gb_result_metric1(&r, "overlap_ratio", "x", false, mnb > 0.0 ? (ma + mb) / mnb : 0.0);
+      gb_result_metric1(&r, "barrier_penalty_us", "us", true, mbar - mnb);
+      gb_result_metric1(&r, "serialization_gap", "x", false, mnb > 0.0 ? mbar / mnb : 0.0);
+      gb_result_finish(&r, "ok", "overlap_ratio", NULL);
+   }
+   gb_samples_free(&sa_s); gb_samples_free(&sb_s); gb_samples_free(&snb_s); gb_samples_free(&sbar_s);
+   gb_pass_free(&pa); gb_pass_free(&pb); gb_pass_free(&pnb); gb_pass_free(&pbar);
+   return 0;
+}
+
+/* ======================= 90%-coverage Wave-2 benchmarks ======================= */
+
+static void
+mtl_set_crc_check(struct gb_check *chk, uint32_t got, uint32_t expected)
+{
+   chk->done = true;
+   chk->crc = got;
+   chk->expected = expected;
+   chk->valid = (got == expected);
+}
+
+/* ---- W2.1 render.shadow ---- */
+
+@interface GBShadowState : NSObject
+@property(nonatomic) bool alphaTest;
+@property(nonatomic) uint32_t res, inst;
+@property(nonatomic, strong) id<MTLTexture> depthTex, recvTex;
+@property(nonatomic, strong) id<MTLSamplerState> cmpSampler;
+@property(nonatomic, strong) id<MTLDepthStencilState> dsLess;
+@property(nonatomic, strong) id<MTLRenderPipelineState> pDepth, pRecv;
+@end
+@implementation GBShadowState @end
+
+static id
+shadow_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   const char *mode = gb_param(o, "mode", "depth_only");
+   bool alpha = !strcmp(mode, "alpha_test");
+   if (!alpha && strcmp(mode, "depth_only")) {
+      snprintf(err, n, "mode must be depth_only or alpha_test");
+      return nil;
+   }
+   const char *fmt_s = gb_param(o, "fmt", "d32f");
+   MTLPixelFormat dfmt;
+   if (!strcmp(fmt_s, "d32f")) dfmt = MTLPixelFormatDepth32Float;
+   else if (!strcmp(fmt_s, "d16")) dfmt = MTLPixelFormatDepth16Unorm;
+   else {
+      snprintf(err, n, "fmt must be d32f or d16");
+      return nil;
+   }
+   long res = gb_param_int(o, "res", 2048);
+   long inst = gb_param_int(o, "inst", GB_SHADOW_DEFAULT_INST);
+   if (res < 256 || res > 4096 || inst < 1024 || inst > 16384) {
+      snprintf(err, n, "res 256..4096, inst 1024..16384");
+      return nil;
+   }
+
+   GBShadowState *st = [GBShadowState new];
+   st.alphaTest = alpha;
+   st.res = (uint32_t)res;
+   st.inst = (uint32_t)inst;
+
+   MTLTextureDescriptor *dd = [MTLTextureDescriptor new];
+   dd.textureType = MTLTextureType2DArray;
+   dd.pixelFormat = dfmt;
+   dd.width = st.res;
+   dd.height = st.res;
+   dd.arrayLength = GB_SHADOW_CASCADES;
+   dd.storageMode = MTLStorageModePrivate;
+   dd.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+   dd.hazardTrackingMode = MTLHazardTrackingModeTracked;
+   st.depthTex = [g_dev newTextureWithDescriptor:dd];
+   if (!st.depthTex) gb_die("shadow depth array failed");
+
+   st.recvTex = tex_ex_opt(GB_SHADOW_RECV_DIM, GB_SHADOW_RECV_DIM, MTLPixelFormatRGBA8Unorm, 1,
+                           MTLStorageModePrivate, MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead, true);
+
+   MTLSamplerDescriptor *sd = [MTLSamplerDescriptor new];
+   sd.minFilter = MTLSamplerMinMagFilterLinear;
+   sd.magFilter = MTLSamplerMinMagFilterLinear;
+   sd.sAddressMode = MTLSamplerAddressModeClampToEdge;
+   sd.tAddressMode = MTLSamplerAddressModeClampToEdge;
+   sd.compareFunction = MTLCompareFunctionLess;
+   st.cmpSampler = [g_dev newSamplerStateWithDescriptor:sd];
+
+   MTLDepthStencilDescriptor *dsd = [MTLDepthStencilDescriptor new];
+   dsd.depthCompareFunction = MTLCompareFunctionLess;
+   dsd.depthWriteEnabled = YES;
+   st.dsLess = [g_dev newDepthStencilStateWithDescriptor:dsd];
+
+   NSError *merr = nil;
+   MTLRenderPipelineDescriptor *dp = [MTLRenderPipelineDescriptor new];
+   dp.vertexFunction = [g_lib newFunctionWithName:@"shadow_depth_vert"];
+   dp.fragmentFunction = alpha ? [g_lib newFunctionWithName:@"shadow_alpha_frag"] : nil;
+   dp.depthAttachmentPixelFormat = dfmt;
+   st.pDepth = [g_dev newRenderPipelineStateWithDescriptor:dp error:&merr];
+   if (!st.pDepth) gb_die("shadow depth pipe failed: %s", merr.localizedDescription.UTF8String);
+
+   MTLRenderPipelineDescriptor *rp = [MTLRenderPipelineDescriptor new];
+   rp.vertexFunction = [g_lib newFunctionWithName:@"fs_vert"];
+   rp.fragmentFunction = [g_lib newFunctionWithName:@"shadow_pcf_frag"];
+   rp.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+   st.pRecv = [g_dev newRenderPipelineStateWithDescriptor:rp error:&merr];
+   if (!st.pRecv) gb_die("shadow recv pipe failed: %s", merr.localizedDescription.UTF8String);
+   return st;
+}
+
+static void
+shadow_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   (void)k;
+   GBShadowState *st = state;
+   for (uint32_t c = 0; c < GB_SHADOW_CASCADES; c++) {
+      MTLRenderPassDescriptor *rp = [MTLRenderPassDescriptor renderPassDescriptor];
+      rp.depthAttachment.texture = st.depthTex;
+      rp.depthAttachment.slice = c;
+      rp.depthAttachment.loadAction = MTLLoadActionClear;
+      rp.depthAttachment.storeAction = MTLStoreActionStore;
+      rp.depthAttachment.clearDepth = 1.0;
+      id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
+      [e setRenderPipelineState:st.pDepth];
+      [e setDepthStencilState:st.dsLess];
+      uint32_t pc[2] = {c, st.res};
+      [e setVertexBytes:pc length:sizeof(pc) atIndex:0];
+      [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6 instanceCount:st.inst];
+      [e endEncoding];
+   }
+   MTLRenderPassDescriptor *rp = [MTLRenderPassDescriptor renderPassDescriptor];
+   rp.colorAttachments[0].texture = st.recvTex;
+   rp.colorAttachments[0].loadAction = MTLLoadActionClear;
+   rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+   rp.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+   id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
+   [e setRenderPipelineState:st.pRecv];
+   [e setFragmentTexture:st.depthTex atIndex:0];
+   [e setFragmentSamplerState:st.cmpSampler atIndex:0];
+   float inv_res = 1.0f / (float)st.res;
+   [e setFragmentBytes:&inv_res length:sizeof(inv_res) atIndex:0];
+   [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+   [e endEncoding];
+}
+
+static void
+shadow_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   long inst = gb_param_int(o, "inst", GB_SHADOW_DEFAULT_INST);
+   long res = gb_param_int(o, "res", 2048);
+   double tris = (double)GB_SHADOW_CASCADES * (double)inst * 2.0;
+   double pix = (double)GB_SHADOW_CASCADES * (double)res * (double)res +
+                (double)GB_SHADOW_RECV_DIM * (double)GB_SHADOW_RECV_DIM;
+   gb_derive_rate(r, "mtri_s", "Mtri/s", us, tris);
+   gb_derive_rate(r, "gpix_s", "Gpix/s", us, pix / 1e3);
+}
+
+static void
+shadow_check(id state, struct gb_check *chk)
+{
+   GBShadowState *st = state;
+   uint8_t *got = malloc((size_t)GB_SHADOW_RECV_DIM * GB_SHADOW_RECV_DIM * 4u);
+   mtl_tex_readback(st.recvTex, got, GB_SHADOW_RECV_DIM, GB_SHADOW_RECV_DIM, 4u);
+   gb_shadow_check_fb(got, GB_SHADOW_RECV_DIM, GB_SHADOW_RECV_DIM, st.alphaTest, chk);
+   free(got);
+}
+
+static const char *const shadow_params[] = {"mode", "fmt", "res", "inst", NULL};
+static const struct mtest t_render_shadow = {
+   .name = "render.shadow", .known = shadow_params, .depths = {1, 2}, .nd = 2,
+   .setup = shadow_setup, .encode = shadow_encode, .derive = shadow_derive, .check = shadow_check,
+};
+
+/* ---- W2.2 compute.cull_mdi ---- */
+
+@interface GBCullMdiState : NSObject
+@property(nonatomic) uint32_t objs, visiblePct, expectedVis, expectedCrc;
+@property(nonatomic, strong) id<MTLComputePipelineState> pCull;
+@property(nonatomic, strong) id<MTLRenderPipelineState> pDraw;
+@property(nonatomic, strong) id<MTLBuffer> objsBuf, icbArgBuf, rangeBuf, ibBuf;
+@property(nonatomic, strong) id<MTLIndirectCommandBuffer> icb;
+@property(nonatomic, strong) id<MTLTexture> fbTex;
+@end
+@implementation GBCullMdiState @end
+
+static id
+cull_mdi_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   long objs = gb_param_int(o, "objs", GB_CULL_MAX_OBJS);
+   long vis = gb_param_int(o, "visible", 25);
+   if (objs < 64 || objs > (long)GB_CULL_MAX_OBJS || vis < 0 || vis > 100) {
+      snprintf(err, n, "objs 64..16384, visible 0..100");
+      return nil;
+   }
+   GBCullMdiState *st = [GBCullMdiState new];
+   st.objs = (uint32_t)objs;
+   st.visiblePct = (uint32_t)vis;
+
+   struct gb_cull_obj *host = calloc(st.objs, sizeof(*host));
+   st.expectedVis = gb_cull_mdi_fill_objects(st.objs, st.visiblePct, host);
+   uint32_t *ref = malloc((size_t)GB_CULL_DIM * GB_CULL_DIM * 4u);
+   st.expectedCrc = gb_cull_mdi_ref_fb(host, st.objs, ref);
+   free(ref);
+
+   st.objsBuf = buf_tracked((size_t)st.objs * sizeof(struct gb_cull_obj), false);
+   mtl_buf_upload(st.objsBuf, host, (size_t)st.objs * sizeof(struct gb_cull_obj));
+   free(host);
+
+   static const uint16_t idx[6] = {0, 1, 2, 0, 2, 3};
+   st.ibBuf = buf_tracked(sizeof(idx), false);
+   mtl_buf_upload(st.ibBuf, idx, sizeof(idx));
+   st.rangeBuf = buf_tracked(16, false);
+
+   MTLIndirectCommandBufferDescriptor *idsc = [MTLIndirectCommandBufferDescriptor new];
+   idsc.commandTypes = MTLIndirectCommandTypeDrawIndexed;
+   idsc.inheritBuffers = YES;
+   idsc.inheritPipelineState = YES;
+   st.icb = [g_dev newIndirectCommandBufferWithDescriptor:idsc
+                                          maxCommandCount:st.objs
+                                                  options:MTLResourceStorageModePrivate | MTLResourceHazardTrackingModeTracked];
+   if (!st.icb) gb_die("cull_mdi ICB allocation failed");
+
+   id<MTLFunction> cf = [g_lib newFunctionWithName:@"cull_mdi_comp"];
+   if (!cf) gb_die("missing cull_mdi_comp");
+   NSError *merr = nil;
+   st.pCull = [g_dev newComputePipelineStateWithFunction:cf error:&merr];
+   if (!st.pCull) gb_die("cull_mdi compute pipe failed: %s", merr.localizedDescription.UTF8String);
+
+   id<MTLArgumentEncoder> ae = [cf newArgumentEncoderWithBufferIndex:1];
+   st.icbArgBuf = buf_tracked(ae.encodedLength, true);
+   [ae setArgumentBuffer:st.icbArgBuf offset:0];
+   [ae setIndirectCommandBuffer:st.icb atIndex:0];
+
+   MTLRenderPipelineDescriptor *rp = [MTLRenderPipelineDescriptor new];
+   rp.vertexFunction = [g_lib newFunctionWithName:@"cull_mdi_vert"];
+   rp.fragmentFunction = [g_lib newFunctionWithName:@"cull_mdi_frag"];
+   rp.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+   rp.supportIndirectCommandBuffers = YES;
+   st.pDraw = [g_dev newRenderPipelineStateWithDescriptor:rp error:&merr];
+   if (!st.pDraw) gb_die("cull_mdi render pipe failed: %s", merr.localizedDescription.UTF8String);
+
+   st.fbTex = tex_ex_opt(GB_CULL_DIM, GB_CULL_DIM, MTLPixelFormatRGBA8Unorm, 1,
+                         MTLStorageModePrivate, MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead, true);
+   return st;
+}
+
+static void
+cull_mdi_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   (void)k;
+   GBCullMdiState *st = state;
+   id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+   [b fillBuffer:st.rangeBuf range:NSMakeRange(0, 8) value:0];
+   [b resetCommandsInBuffer:st.icb withRange:NSMakeRange(0, st.objs)];
+   [b endEncoding];
+
+   id<MTLComputeCommandEncoder> ce = [cb computeCommandEncoder];
+   [ce setComputePipelineState:st.pCull];
+   [ce useResource:st.icb usage:MTLResourceUsageWrite];
+   [ce setBuffer:st.objsBuf offset:0 atIndex:0];
+   [ce setBuffer:st.icbArgBuf offset:0 atIndex:1];
+   [ce setBuffer:st.rangeBuf offset:0 atIndex:2];
+   [ce setBuffer:st.ibBuf offset:0 atIndex:3];
+   uint32_t n_objs = st.objs;
+   [ce setBytes:&n_objs length:4 atIndex:4];
+   [ce dispatchThreadgroups:MTLSizeMake((st.objs + GB_CULL_LOCAL - 1u) / GB_CULL_LOCAL, 1, 1)
+      threadsPerThreadgroup:MTLSizeMake(GB_CULL_LOCAL, 1, 1)];
+   [ce endEncoding];
+
+   MTLRenderPassDescriptor *rp = [MTLRenderPassDescriptor renderPassDescriptor];
+   rp.colorAttachments[0].texture = st.fbTex;
+   rp.colorAttachments[0].loadAction = MTLLoadActionClear;
+   rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+   rp.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+   id<MTLRenderCommandEncoder> re = [cb renderCommandEncoderWithDescriptor:rp];
+   [re setRenderPipelineState:st.pDraw];
+   [re setVertexBuffer:st.objsBuf offset:0 atIndex:0];
+   [re useResource:st.icb usage:MTLResourceUsageRead stages:MTLRenderStageVertex];
+   [re useResource:st.ibBuf usage:MTLResourceUsageRead stages:MTLRenderStageVertex];
+   [re executeCommandsInBuffer:st.icb indirectBuffer:st.rangeBuf indirectBufferOffset:0];
+   [re endEncoding];
+}
+
+static void
+cull_mdi_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   long objs = gb_param_int(o, "objs", GB_CULL_MAX_OBJS);
+   long vis = gb_param_int(o, "visible", 25);
+   gb_derive_rate(r, "mobjs_s", "Mobjs/s", us, (double)objs);
+   gb_derive_rate(r, "mdraws_s", "Mdraws/s", us, (double)objs * (double)vis / 100.0);
+}
+
+static void
+cull_mdi_check(id state, struct gb_check *chk)
+{
+   GBCullMdiState *st = state;
+   uint32_t rng[2] = {0, 0};
+   mtl_buf_readback(st.rangeBuf, rng, sizeof(rng));
+   uint8_t *fb = malloc((size_t)GB_CULL_DIM * GB_CULL_DIM * 4u);
+   mtl_tex_readback(st.fbTex, fb, GB_CULL_DIM, GB_CULL_DIM, 4u);
+   uint32_t got = gb_crc32(fb, (size_t)GB_CULL_DIM * GB_CULL_DIM * 4u);
+   free(fb);
+   mtl_set_crc_check(chk, got, st.expectedCrc);
+   if (rng[1] != st.expectedVis) {
+      chk->valid = false;
+      gb_log("compute.cull_mdi visible count mismatch: got=%u expected=%u", rng[1], st.expectedVis);
+   }
+}
+
+static const char *const cull_mdi_params[] = {"objs", "visible", NULL};
+static const struct mtest t_compute_cull_mdi = {
+   .name = "compute.cull_mdi", .known = cull_mdi_params, .depths = {1, 2}, .nd = 2,
+   .setup = cull_mdi_setup, .encode = cull_mdi_encode, .derive = cull_mdi_derive, .check = cull_mdi_check,
+};
+
+/* ---- W2.3 render.bindless_ubo ---- */
+
+@interface GBBuboState : NSObject
+@property(nonatomic) uint32_t draws, expectedCrc;
+@property(nonatomic, strong) id<MTLRenderPipelineState> pipe;
+@property(nonatomic, strong) NSArray<id<MTLBuffer>> *banks;
+@property(nonatomic, strong) id<MTLBuffer> argBuf;
+@property(nonatomic, strong) id<MTLHeap> aliasHeap;
+@property(nonatomic, strong) id<MTLTexture> rtAlias, rtFinal;
+@end
+@implementation GBBuboState @end
+
+static id
+bubo_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   const char *mode = gb_param(o, "mode", "ubo_vec4");
+   if (strcmp(mode, "ubo_vec4") && strcmp(mode, "desc_buf")) {
+      snprintf(err, n, "mode must be ubo_vec4 or desc_buf");
+      return nil;
+   }
+   long draws = gb_param_int(o, "draws", GB_BUBO_MAX_DRAWS);
+   if (draws < 1 || draws > (long)GB_BUBO_MAX_DRAWS) {
+      snprintf(err, n, "draws must be 1..2048");
+      return nil;
+   }
+   GBBuboState *st = [GBBuboState new];
+   st.draws = (uint32_t)draws;
+   uint32_t *ref = malloc((size_t)GB_BUBO_DIM * GB_BUBO_DIM * 4u);
+   st.expectedCrc = gb_bubo_ref_fb(st.draws, ref);
+   free(ref);
+
+   NSMutableArray<id<MTLBuffer>> *banks = [NSMutableArray arrayWithCapacity:GB_BUBO_BANKS];
+   float *tmp = malloc(GB_BUBO_ENTRIES * 4u * sizeof(float));
+   for (uint32_t b = 0; b < GB_BUBO_BANKS; b++) {
+      gb_bubo_fill_bank(b, tmp);
+      id<MTLBuffer> ub = buf_tracked(GB_BUBO_ENTRIES * 16u, false);
+      mtl_buf_upload(ub, tmp, GB_BUBO_ENTRIES * 16u);
+      [banks addObject:ub];
+   }
+   free(tmp);
+   st.banks = banks;
+
+   id<MTLFunction> ff = [g_lib newFunctionWithName:@"bubo_frag"];
+   id<MTLArgumentEncoder> ae = [ff newArgumentEncoderWithBufferIndex:0];
+   st.argBuf = buf_tracked(ae.encodedLength, true);
+   [ae setArgumentBuffer:st.argBuf offset:0];
+   for (uint32_t b = 0; b < GB_BUBO_BANKS; b++)
+      [ae setBuffer:banks[b] offset:0 atIndex:b];
+
+   MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                                                 width:GB_BUBO_DIM
+                                                                                height:GB_BUBO_DIM
+                                                                             mipmapped:NO];
+   td.storageMode = MTLStorageModePrivate;
+   td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+   td.hazardTrackingMode = MTLHazardTrackingModeTracked;
+   MTLSizeAndAlign sa = [g_dev heapTextureSizeAndAlignWithDescriptor:td];
+   MTLHeapDescriptor *hd = [MTLHeapDescriptor new];
+   hd.type = MTLHeapTypePlacement;
+   hd.size = sa.size + sa.align;
+   hd.storageMode = MTLStorageModePrivate;
+   hd.hazardTrackingMode = MTLHazardTrackingModeTracked;
+   st.aliasHeap = [g_dev newHeapWithDescriptor:hd];
+   if (!st.aliasHeap) gb_die("bubo alias heap failed");
+   st.rtAlias = [st.aliasHeap newTextureWithDescriptor:td offset:0];
+   st.rtFinal = [st.aliasHeap newTextureWithDescriptor:td offset:0];
+   if (!st.rtAlias || !st.rtFinal) gb_die("bubo aliased textures failed");
+
+   MTLRenderPipelineDescriptor *rp = [MTLRenderPipelineDescriptor new];
+   rp.vertexFunction = [g_lib newFunctionWithName:@"bubo_vert"];
+   rp.fragmentFunction = ff;
+   rp.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+   NSError *merr = nil;
+   st.pipe = [g_dev newRenderPipelineStateWithDescriptor:rp error:&merr];
+   if (!st.pipe) gb_die("bubo pipe failed: %s", merr.localizedDescription.UTF8String);
+   return st;
+}
+
+static void
+bubo_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   (void)k;
+   GBBuboState *st = state;
+   __unsafe_unretained id<MTLResource> res[GB_BUBO_BANKS];
+   for (uint32_t b = 0; b < GB_BUBO_BANKS; b++)
+      res[b] = st.banks[b];
+
+   MTLRenderPassDescriptor *rp1 = [MTLRenderPassDescriptor renderPassDescriptor];
+   rp1.colorAttachments[0].texture = st.rtAlias;
+   rp1.colorAttachments[0].loadAction = MTLLoadActionClear;
+   rp1.colorAttachments[0].storeAction = MTLStoreActionStore;
+   rp1.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+   id<MTLRenderCommandEncoder> e1 = [cb renderCommandEncoderWithDescriptor:rp1];
+   [e1 setRenderPipelineState:st.pipe];
+   [e1 setFragmentBuffer:st.argBuf offset:0 atIndex:0];
+   [e1 useResources:res count:GB_BUBO_BANKS usage:MTLResourceUsageRead stages:MTLRenderStageFragment];
+   uint32_t wdraws = st.draws > 64u ? 64u : st.draws;
+   for (uint32_t d = 0; d < wdraws; d++) {
+      [e1 setVertexBytes:&d length:4 atIndex:0];
+      [e1 drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
+   }
+   [e1 endEncoding];
+
+   MTLRenderPassDescriptor *rp2 = [MTLRenderPassDescriptor renderPassDescriptor];
+   rp2.colorAttachments[0].texture = st.rtFinal;
+   rp2.colorAttachments[0].loadAction = MTLLoadActionClear;
+   rp2.colorAttachments[0].storeAction = MTLStoreActionStore;
+   rp2.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+   id<MTLRenderCommandEncoder> e2 = [cb renderCommandEncoderWithDescriptor:rp2];
+   [e2 setRenderPipelineState:st.pipe];
+   [e2 setFragmentBuffer:st.argBuf offset:0 atIndex:0];
+   [e2 useResources:res count:GB_BUBO_BANKS usage:MTLResourceUsageRead stages:MTLRenderStageFragment];
+   for (uint32_t d = 0; d < st.draws; d++) {
+      [e2 setVertexBytes:&d length:4 atIndex:0];
+      [e2 drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
+   }
+   [e2 endEncoding];
+}
+
+static void
+bubo_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   long draws = gb_param_int(o, "draws", GB_BUBO_MAX_DRAWS);
+   gb_derive_rate(r, "kdraws_s", "kdraws/s", us, (double)draws * 1e3);
+}
+
+static void
+bubo_check(id state, struct gb_check *chk)
+{
+   GBBuboState *st = state;
+   uint8_t *fb = malloc((size_t)GB_BUBO_DIM * GB_BUBO_DIM * 4u);
+   mtl_tex_readback(st.rtFinal, fb, GB_BUBO_DIM, GB_BUBO_DIM, 4u);
+   uint32_t got = gb_crc32(fb, (size_t)GB_BUBO_DIM * GB_BUBO_DIM * 4u);
+   free(fb);
+   mtl_set_crc_check(chk, got, st.expectedCrc);
+}
+
+static const char *const bubo_params[] = {"mode", "draws", NULL};
+static const struct mtest t_render_bindless_ubo = {
+   .name = "render.bindless_ubo", .known = bubo_params, .depths = {1, 2}, .nd = 2,
+   .setup = bubo_setup, .encode = bubo_encode, .derive = bubo_derive, .check = bubo_check,
+};
+
+/* ---- W2.4 compute.fp16 ---- */
+
+@interface GBFp16State : NSObject
+@property(nonatomic) bool gemv;
+@property(nonatomic) uint32_t expectedCrc;
+@property(nonatomic, strong) id<MTLComputePipelineState> cp;
+@property(nonatomic, strong) id<MTLBuffer> wBuf, xBuf, outBuf;
+@end
+@implementation GBFp16State @end
+
+static id
+fp16_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   const char *mode = gb_param(o, "mode", "gemv");
+   bool gemv = !strcmp(mode, "gemv");
+   if (!gemv && strcmp(mode, "alu_mix")) {
+      snprintf(err, n, "mode must be gemv or alu_mix");
+      return nil;
+   }
+   GBFp16State *st = [GBFp16State new];
+   st.gemv = gemv;
+   if (gemv) {
+      size_t wb = (size_t)GB_FP16_GEMV_M * GB_FP16_GEMV_K;
+      size_t xb = (size_t)GB_FP16_GEMV_K * 2u;
+      size_t yb = (size_t)GB_FP16_GEMV_M * sizeof(float);
+      uint32_t *wh = malloc(wb), *xh = malloc(xb);
+      float *yref = malloc(yb);
+      gb_fp16_gemv_fill(wh, xh);
+      st.expectedCrc = gb_fp16_gemv_ref(wh, xh, yref);
+      free(yref);
+      st.wBuf = buf(wb, false);
+      st.xBuf = buf(xb, false);
+      st.outBuf = buf(yb, false);
+      mtl_buf_upload(st.wBuf, wh, wb);
+      mtl_buf_upload(st.xBuf, xh, xb);
+      free(wh); free(xh);
+      st.cp = cpipe("fp16_gemv_main");
+   } else {
+      uint32_t nthr = GB_FP16_ALUMIX_GROUPS * GB_FP16_ALUMIX_LOCAL;
+      float *ref = malloc((size_t)nthr * sizeof(float));
+      st.expectedCrc = gb_fp16_alumix_ref(nthr, GB_FP16_ALUMIX_ITERS, -1.0f, 0.25f, ref);
+      free(ref);
+      st.outBuf = buf((size_t)nthr * sizeof(float), false);
+      st.cp = cpipe("fp16_alumix_main");
+   }
+   return st;
+}
+
+static void
+fp16_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   (void)k;
+   GBFp16State *st = state;
+   id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+   [e setComputePipelineState:st.cp];
+   if (st.gemv) {
+      [e setBuffer:st.wBuf offset:0 atIndex:0];
+      [e setBuffer:st.xBuf offset:0 atIndex:1];
+      [e setBuffer:st.outBuf offset:0 atIndex:2];
+      [e dispatchThreadgroups:MTLSizeMake(GB_FP16_GEMV_M / 4u, 1, 1)
+        threadsPerThreadgroup:MTLSizeMake(GB_FP16_GEMV_LOCAL, 1, 1)];
+   } else {
+      struct { uint32_t iters; float a, b; } pc = {GB_FP16_ALUMIX_ITERS, -1.0f, 0.25f};
+      [e setBuffer:st.outBuf offset:0 atIndex:0];
+      [e setBytes:&pc length:sizeof(pc) atIndex:1];
+      [e dispatchThreadgroups:MTLSizeMake(GB_FP16_ALUMIX_GROUPS, 1, 1)
+        threadsPerThreadgroup:MTLSizeMake(GB_FP16_ALUMIX_LOCAL, 1, 1)];
+   }
+   [e endEncoding];
+}
+
+static void
+fp16_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   if (!strcmp(gb_param(o, "mode", "gemv"), "gemv")) {
+      double bytes = (double)GB_FP16_GEMV_M * GB_FP16_GEMV_K + (double)GB_FP16_GEMV_K * 2.0 +
+                     (double)GB_FP16_GEMV_M * 4.0;
+      double flops = 2.0 * (double)GB_FP16_GEMV_M * (double)GB_FP16_GEMV_K;
+      gb_derive_rate(r, "gbps", "GB/s", us, bytes / 1e3);
+      gb_derive_rate(r, "gflops", "GFLOP/s", us, flops / 1e3);
+   } else {
+      gb_derive_rate(r, "gflops", "GFLOP/s", us, GB_FP16_ALUMIX_FLOP / 1e3);
+   }
+}
+
+static void
+fp16_check(id state, struct gb_check *chk)
+{
+   GBFp16State *st = state;
+   size_t bytes = st.gemv ? (size_t)GB_FP16_GEMV_M * sizeof(float)
+                          : (size_t)GB_FP16_ALUMIX_GROUPS * GB_FP16_ALUMIX_LOCAL * sizeof(float);
+   void *got = malloc(bytes);
+   mtl_buf_readback(st.outBuf, got, bytes);
+   mtl_set_crc_check(chk, gb_crc32(got, bytes), st.expectedCrc);
+   free(got);
+}
+
+static const char *const fp16_params[] = {"mode", NULL};
+static const struct mtest t_compute_fp16 = {
+   .name = "compute.fp16", .known = fp16_params, .depths = {1, 4}, .nd = 2,
+   .setup = fp16_setup, .encode = fp16_encode, .derive = fp16_derive, .check = fp16_check,
+};
+
+/* ---- W2.5 transfer.ops ---- */
+
+@interface GBXferState : NSObject
+@property(nonatomic) int kind;
+@property(nonatomic) uint32_t w, h, mips, expectedCrc;
+@property(nonatomic, strong) id<MTLBuffer> staging;
+@property(nonatomic, strong) id<MTLTexture> tex;
+@end
+@implementation GBXferState @end
+
+static id
+xfer_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   const char *k = gb_param(o, "kind", "clear_4m");
+   GBXferState *st = [GBXferState new];
+   if (!strcmp(k, "clear_4m")) {
+      st.kind = 0; st.w = GB_XFER_4M_DIM; st.h = GB_XFER_4M_DIM; st.mips = 1;
+      st.expectedCrc = gb_transfer_clear_ref_crc(st.w, st.h);
+   } else if (!strcmp(k, "clear_16m")) {
+      st.kind = 1; st.w = GB_XFER_16M_DIM; st.h = GB_XFER_16M_DIM; st.mips = 1;
+      st.expectedCrc = gb_transfer_clear_ref_crc(st.w, st.h);
+   } else if (!strcmp(k, "copy_b2i")) {
+      st.kind = 2; st.w = GB_XFER_16M_DIM; st.h = GB_XFER_16M_DIM; st.mips = 1;
+      size_t bytes = (size_t)st.w * st.h * 4u;
+      st.staging = buf_tracked(bytes, true);
+      gb_transfer_fill_rgba(st.w, st.h, st.staging.contents);
+      st.expectedCrc = gb_crc32(st.staging.contents, bytes);
+   } else if (!strcmp(k, "mipchain")) {
+      st.kind = 3; st.w = GB_XFER_MIP_W; st.h = GB_XFER_MIP_H; st.mips = GB_XFER_MIP_LEVELS;
+   } else {
+      snprintf(err, n, "kind must be clear_4m, clear_16m, copy_b2i or mipchain");
+      return nil;
+   }
+   MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                                                 width:st.w
+                                                                                height:st.h
+                                                                             mipmapped:(st.mips > 1)];
+   td.mipmapLevelCount = st.mips;
+   td.storageMode = MTLStorageModePrivate;
+   td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+   td.hazardTrackingMode = MTLHazardTrackingModeTracked;
+   st.tex = [g_dev newTextureWithDescriptor:td];
+   if (!st.tex) gb_die("transfer.ops texture failed");
+   if (st.kind == 3) {
+      size_t bytes = (size_t)st.w * st.h * 4u;
+      id<MTLBuffer> up = buf_tracked(bytes, true);
+      gb_transfer_fill_mip0(st.w, st.h, up.contents);
+      id<MTLCommandQueue> q = new_queue(2);
+      id<MTLCommandBuffer> cb = [q commandBuffer];
+      id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+      [b copyFromBuffer:up sourceOffset:0 sourceBytesPerRow:(size_t)st.w * 4u
+       sourceBytesPerImage:bytes sourceSize:MTLSizeMake(st.w, st.h, 1)
+                 toTexture:st.tex destinationSlice:0 destinationLevel:0 destinationOrigin:MTLOriginMake(0, 0, 0)];
+      [b endEncoding];
+      [cb commit];
+      [cb waitUntilCompleted];
+   }
+   return st;
+}
+
+static void
+xfer_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   (void)k;
+   GBXferState *st = state;
+   if (st.kind <= 1) {
+      MTLRenderPassDescriptor *rp = [MTLRenderPassDescriptor renderPassDescriptor];
+      rp.colorAttachments[0].texture = st.tex;
+      rp.colorAttachments[0].loadAction = MTLLoadActionClear;
+      rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+      rp.colorAttachments[0].clearColor = MTLClearColorMake(192.0 / 255.0, 128.0 / 255.0, 64.0 / 255.0, 1.0);
+      id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
+      [e endEncoding];
+   } else if (st.kind == 2) {
+      id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+      size_t row = (size_t)st.w * 4u;
+      [b copyFromBuffer:st.staging sourceOffset:0 sourceBytesPerRow:row
+       sourceBytesPerImage:row * st.h sourceSize:MTLSizeMake(st.w, st.h, 1)
+                 toTexture:st.tex destinationSlice:0 destinationLevel:0 destinationOrigin:MTLOriginMake(0, 0, 0)];
+      [b endEncoding];
+   } else {
+      id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+      [b generateMipmapsForTexture:st.tex];
+      [b endEncoding];
+   }
+}
+
+static void
+xfer_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   const char *k = gb_param(o, "kind", "clear_4m");
+   double bytes = 0.0;
+   if (!strcmp(k, "clear_4m")) bytes = (double)GB_XFER_4M_DIM * GB_XFER_4M_DIM * 4.0;
+   else if (!strcmp(k, "clear_16m") || !strcmp(k, "copy_b2i"))
+      bytes = (double)GB_XFER_16M_DIM * GB_XFER_16M_DIM * 4.0;
+   else {
+      uint32_t mw = GB_XFER_MIP_W, mh = GB_XFER_MIP_H;
+      for (uint32_t i = 1; i < GB_XFER_MIP_LEVELS; i++) {
+         uint32_t nw = mw > 1 ? mw / 2 : 1, nh = mh > 1 ? mh / 2 : 1;
+         bytes += ((double)mw * mh + (double)nw * nh) * 4.0;
+         mw = nw; mh = nh;
+      }
+   }
+   gb_derive_rate(r, "gbps", "GB/s", us, bytes / 1e3);
+}
+
+static void
+xfer_check(id state, struct gb_check *chk)
+{
+   GBXferState *st = state;
+   if (st.kind != 3) {
+      size_t bytes = (size_t)st.w * st.h * 4u;
+      uint8_t *got = malloc(bytes);
+      mtl_tex_readback(st.tex, got, st.w, st.h, 4u);
+      mtl_set_crc_check(chk, gb_crc32(got, bytes), st.expectedCrc);
+      free(got);
+   } else {
+      uint32_t m4w = st.w >> 4, m4h = st.h >> 4;
+      size_t b4_bytes = (size_t)m4w * m4h * 4u;
+      id<MTLBuffer> b4 = buf_tracked(b4_bytes, true);
+      id<MTLBuffer> bl = buf_tracked(16, true);
+      id<MTLCommandQueue> q = new_queue(2);
+      id<MTLCommandBuffer> cb = [q commandBuffer];
+      id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+      [b copyFromTexture:st.tex sourceSlice:0 sourceLevel:4 sourceOrigin:MTLOriginMake(0, 0, 0)
+              sourceSize:MTLSizeMake(m4w, m4h, 1) toBuffer:b4 destinationOffset:0
+       destinationBytesPerRow:(size_t)m4w * 4u destinationBytesPerImage:b4_bytes];
+      [b copyFromTexture:st.tex sourceSlice:0 sourceLevel:(st.mips - 1u) sourceOrigin:MTLOriginMake(0, 0, 0)
+              sourceSize:MTLSizeMake(1, 1, 1) toBuffer:bl destinationOffset:0
+       destinationBytesPerRow:4 destinationBytesPerImage:4];
+      [b endEncoding];
+      [cb commit];
+      [cb waitUntilCompleted];
+      gb_transfer_check_mipchain(b4.contents, m4w, m4h, bl.contents, chk);
+   }
+}
+
+static const char *const xfer_params[] = {"kind", NULL};
+static const struct mtest t_transfer_ops = {
+   .name = "transfer.ops", .known = xfer_params, .depths = {1, 4}, .nd = 2,
+   .setup = xfer_setup, .encode = xfer_encode, .derive = xfer_derive, .check = xfer_check,
+};
+
+/* ---- W2.6 render.postfx ---- */
+
+@interface GBPostfxState : NSObject
+@property(nonatomic) uint32_t w, h, msaa;
+@property(nonatomic, strong) id<MTLTexture> hdrMs, hdrRes, depthMs, finalTex;
+@property(nonatomic, strong) NSArray<id<MTLTexture>> *bloom;
+@property(nonatomic, strong) id<MTLSamplerState> linSampler;
+@property(nonatomic, strong) id<MTLDepthStencilState> dsLess;
+@property(nonatomic, strong) id<MTLRenderPipelineState> pScene, pDown, pUp, pTone;
+@end
+@implementation GBPostfxState @end
+
+static id
+postfx_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   uint32_t w = 0, h = 0;
+   if (!parse_res(gb_param(o, "res", "1440p"), &w, &h)) {
+      snprintf(err, n, "res must be 720p, 1080p, 1440p or 2160p");
+      return nil;
+   }
+   long msaa = gb_param_int(o, "msaa", 4);
+   if (msaa != 1 && msaa != 4) {
+      snprintf(err, n, "msaa must be 1 or 4");
+      return nil;
+   }
+   GBPostfxState *st = [GBPostfxState new];
+   st.w = w; st.h = h; st.msaa = (uint32_t)msaa;
+   if (msaa == 4)
+      st.hdrMs = tex_ex_opt(w, h, MTLPixelFormatRGBA16Float, 4, MTLStorageModeMemoryless, MTLTextureUsageRenderTarget, false);
+   st.hdrRes = tex_ex_opt(w, h, MTLPixelFormatRGBA16Float, 1,
+                          MTLStorageModePrivate, MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead, true);
+   st.depthMs = tex_ex_opt(w, h, MTLPixelFormatDepth32Float, (uint32_t)msaa, MTLStorageModeMemoryless, MTLTextureUsageRenderTarget, false);
+   NSMutableArray<id<MTLTexture>> *bloom = [NSMutableArray arrayWithCapacity:GB_POSTFX_BLOOM_MIPS];
+   uint32_t bw = w, bh = h;
+   for (uint32_t i = 0; i < GB_POSTFX_BLOOM_MIPS; i++) {
+      bw = bw > 1 ? bw / 2 : 1;
+      bh = bh > 1 ? bh / 2 : 1;
+      [bloom addObject:tex_ex_opt(bw, bh, MTLPixelFormatRGBA16Float, 1,
+                                  MTLStorageModePrivate, MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead, true)];
+   }
+   st.bloom = bloom;
+   st.finalTex = tex_ex_opt(w, h, MTLPixelFormatRGBA8Unorm, 1,
+                            MTLStorageModePrivate, MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead, true);
+
+   MTLSamplerDescriptor *sd = [MTLSamplerDescriptor new];
+   sd.minFilter = MTLSamplerMinMagFilterLinear;
+   sd.magFilter = MTLSamplerMinMagFilterLinear;
+   sd.sAddressMode = MTLSamplerAddressModeClampToEdge;
+   sd.tAddressMode = MTLSamplerAddressModeClampToEdge;
+   st.linSampler = [g_dev newSamplerStateWithDescriptor:sd];
+
+   MTLDepthStencilDescriptor *dsd = [MTLDepthStencilDescriptor new];
+   dsd.depthCompareFunction = MTLCompareFunctionLess;
+   dsd.depthWriteEnabled = YES;
+   st.dsLess = [g_dev newDepthStencilStateWithDescriptor:dsd];
+
+   NSError *merr = nil;
+   MTLRenderPipelineDescriptor *sp = [MTLRenderPipelineDescriptor new];
+   sp.vertexFunction = [g_lib newFunctionWithName:@"postfx_scene_vert"];
+   sp.fragmentFunction = [g_lib newFunctionWithName:@"postfx_scene_frag"];
+   sp.rasterSampleCount = st.msaa;
+   sp.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA16Float;
+   sp.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
+   st.pScene = [g_dev newRenderPipelineStateWithDescriptor:sp error:&merr];
+   if (!st.pScene) gb_die("postfx scene pipe failed: %s", merr.localizedDescription.UTF8String);
+
+   MTLRenderPipelineDescriptor *dp = [MTLRenderPipelineDescriptor new];
+   dp.vertexFunction = [g_lib newFunctionWithName:@"fs_vert"];
+   dp.fragmentFunction = [g_lib newFunctionWithName:@"postfx_down_frag"];
+   dp.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA16Float;
+   st.pDown = [g_dev newRenderPipelineStateWithDescriptor:dp error:&merr];
+   if (!st.pDown) gb_die("postfx down pipe failed: %s", merr.localizedDescription.UTF8String);
+
+   MTLRenderPipelineDescriptor *up = [MTLRenderPipelineDescriptor new];
+   up.vertexFunction = [g_lib newFunctionWithName:@"fs_vert"];
+   up.fragmentFunction = [g_lib newFunctionWithName:@"postfx_up_frag"];
+   up.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA16Float;
+   up.colorAttachments[0].blendingEnabled = YES;
+   up.colorAttachments[0].sourceRGBBlendFactor = MTLBlendFactorOne;
+   up.colorAttachments[0].destinationRGBBlendFactor = MTLBlendFactorOne;
+   up.colorAttachments[0].rgbBlendOperation = MTLBlendOperationAdd;
+   up.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorOne;
+   up.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorZero;
+   up.colorAttachments[0].alphaBlendOperation = MTLBlendOperationAdd;
+   st.pUp = [g_dev newRenderPipelineStateWithDescriptor:up error:&merr];
+   if (!st.pUp) gb_die("postfx up pipe failed: %s", merr.localizedDescription.UTF8String);
+
+   MTLRenderPipelineDescriptor *tp = [MTLRenderPipelineDescriptor new];
+   tp.vertexFunction = [g_lib newFunctionWithName:@"fs_vert"];
+   tp.fragmentFunction = [g_lib newFunctionWithName:@"postfx_tonemap_frag"];
+   tp.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+   st.pTone = [g_dev newRenderPipelineStateWithDescriptor:tp error:&merr];
+   if (!st.pTone) gb_die("postfx tone pipe failed: %s", merr.localizedDescription.UTF8String);
+   return st;
+}
+
+static void
+postfx_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   (void)k;
+   GBPostfxState *st = state;
+   MTLRenderPassDescriptor *rp = [MTLRenderPassDescriptor renderPassDescriptor];
+   if (st.msaa == 4u) {
+      rp.colorAttachments[0].texture = st.hdrMs;
+      rp.colorAttachments[0].resolveTexture = st.hdrRes;
+      rp.colorAttachments[0].storeAction = MTLStoreActionMultisampleResolve;
+   } else {
+      rp.colorAttachments[0].texture = st.hdrRes;
+      rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+   }
+   rp.colorAttachments[0].loadAction = MTLLoadActionClear;
+   rp.colorAttachments[0].clearColor = MTLClearColorMake(0.04, 0.05, 0.08, 1.0);
+   rp.depthAttachment.texture = st.depthMs;
+   rp.depthAttachment.loadAction = MTLLoadActionClear;
+   rp.depthAttachment.storeAction = MTLStoreActionDontCare;
+   rp.depthAttachment.clearDepth = 1.0;
+   id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
+   [e setRenderPipelineState:st.pScene];
+   [e setDepthStencilState:st.dsLess];
+   [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:GB_POSTFX_QUADS * 6u];
+   [e endEncoding];
+
+   for (uint32_t i = 0; i < GB_POSTFX_BLOOM_MIPS; i++) {
+      id<MTLTexture> dst = st.bloom[i];
+      id<MTLTexture> src = (i == 0) ? st.hdrRes : st.bloom[i - 1u];
+      MTLRenderPassDescriptor *drp = [MTLRenderPassDescriptor renderPassDescriptor];
+      drp.colorAttachments[0].texture = dst;
+      drp.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+      drp.colorAttachments[0].storeAction = MTLStoreActionStore;
+      id<MTLRenderCommandEncoder> de = [cb renderCommandEncoderWithDescriptor:drp];
+      [de setRenderPipelineState:st.pDown];
+      [de setFragmentTexture:src atIndex:0];
+      [de setFragmentSamplerState:st.linSampler atIndex:0];
+      struct { float iw, ih, siw, sih; uint32_t bp; } pc = {
+         1.0f / (float)dst.width, 1.0f / (float)dst.height,
+         1.0f / (float)src.width, 1.0f / (float)src.height, i == 0 ? 1u : 0u
+      };
+      [de setFragmentBytes:&pc length:sizeof(pc) atIndex:0];
+      [de drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+      [de endEncoding];
+   }
+
+   for (int i = (int)GB_POSTFX_BLOOM_MIPS - 2; i >= 0; i--) {
+      id<MTLTexture> dst = st.bloom[i];
+      id<MTLTexture> src = st.bloom[i + 1];
+      MTLRenderPassDescriptor *urp = [MTLRenderPassDescriptor renderPassDescriptor];
+      urp.colorAttachments[0].texture = dst;
+      urp.colorAttachments[0].loadAction = MTLLoadActionLoad;
+      urp.colorAttachments[0].storeAction = MTLStoreActionStore;
+      id<MTLRenderCommandEncoder> ue = [cb renderCommandEncoderWithDescriptor:urp];
+      [ue setRenderPipelineState:st.pUp];
+      [ue setFragmentTexture:src atIndex:0];
+      [ue setFragmentSamplerState:st.linSampler atIndex:0];
+      float pc[4] = {1.0f / (float)dst.width, 1.0f / (float)dst.height,
+                     1.0f / (float)src.width, 1.0f / (float)src.height};
+      [ue setFragmentBytes:pc length:sizeof(pc) atIndex:0];
+      [ue drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+      [ue endEncoding];
+   }
+
+   MTLRenderPassDescriptor *trp = [MTLRenderPassDescriptor renderPassDescriptor];
+   trp.colorAttachments[0].texture = st.finalTex;
+   trp.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+   trp.colorAttachments[0].storeAction = MTLStoreActionStore;
+   id<MTLRenderCommandEncoder> te = [cb renderCommandEncoderWithDescriptor:trp];
+   [te setRenderPipelineState:st.pTone];
+   [te setFragmentTexture:st.hdrRes atIndex:0];
+   [te setFragmentTexture:st.bloom[0] atIndex:1];
+   [te setFragmentSamplerState:st.linSampler atIndex:0];
+   float tpc[2] = {1.0f / (float)st.w, 1.0f / (float)st.h};
+   [te setFragmentBytes:tpc length:sizeof(tpc) atIndex:0];
+   [te drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+   [te endEncoding];
+}
+
+static void
+postfx_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   uint32_t w = 2560, h = 1440;
+   parse_res(gb_param(o, "res", "1440p"), &w, &h);
+   gb_derive_rate(r, "fps", "fps", us, 1e6);
+   gb_derive_rate(r, "gpix_s", "Gpix/s", us, (double)w * h / 1e3);
+}
+
+static void
+postfx_check(id state, struct gb_check *chk)
+{
+   GBPostfxState *st = state;
+   uint8_t *got = malloc((size_t)st.w * st.h * 4u);
+   mtl_tex_readback(st.finalTex, got, st.w, st.h, 4u);
+   gb_postfx_check_fb(got, st.w, st.h, chk);
+   free(got);
+}
+
+static const char *const postfx_params[] = {"res", "msaa", NULL};
+static const struct mtest t_render_postfx = {
+   .name = "render.postfx", .known = postfx_params, .depths = {1, 2}, .nd = 2,
+   .setup = postfx_setup, .encode = postfx_encode, .derive = postfx_derive, .check = postfx_check,
+};
+
+/* ---- render.pass_chain ---- */
+
+@interface GBPassChainState : NSObject
+@property(nonatomic) uint32_t kind, w, h, passes;
+@property(nonatomic, strong) id<MTLTexture> initTex;
+@property(nonatomic, strong) NSArray<id<MTLTexture>> *imgs;
+@property(nonatomic, strong) id<MTLSamplerState> nearSampler;
+@property(nonatomic, strong) id<MTLRenderPipelineState> pipe;
+@property(nonatomic, strong) id<MTLBuffer> visBuf;
+@property(nonatomic) uint32_t refCrc;
+@end
+@implementation GBPassChainState @end
+
+static bool
+parse_pass_chain_res_m(const char *s, uint32_t *w, uint32_t *h)
+{
+   if (!strcmp(s, "tiny")) *w = 60, *h = 33;
+   else if (!strcmp(s, "small")) *w = 320, *h = 180;
+   else if (!strcmp(s, "half")) *w = 960, *h = 540;
+   else if (!strcmp(s, "1080p")) *w = 1920, *h = 1080;
+   else return false;
+   return true;
+}
+
+static uint16_t
+pc_f32_to_f16_m(float f)
+{
+   uint32_t u;
+   memcpy(&u, &f, sizeof(u));
+   uint32_t sign = (u >> 16) & 0x8000u;
+   int32_t exp = (int32_t)((u >> 23) & 0xffu) - 127 + 15;
+   uint32_t mant = (u >> 13) & 0x3ffu;
+   if (exp <= 0) return (uint16_t)sign;
+   if (exp >= 31) return (uint16_t)(sign | 0x7c00u);
+   return (uint16_t)(sign | ((uint32_t)exp << 10) | mant);
+}
+
+static id
+pass_chain_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   const char *kind_s = gb_param(o, "kind", "all_bar");
+   uint32_t kind = 0;
+   if (!strcmp(kind_s, "all_bar")) kind = 0;
+   else if (!strcmp(kind_s, "frag_bar")) kind = 1;
+   else if (!strcmp(kind_s, "indep")) kind = 2;
+   else if (!strcmp(kind_s, "oq_bar")) kind = 3;
+   else {
+      snprintf(err, n, "kind must be all_bar, frag_bar, indep or oq_bar");
+      return nil;
+   }
+   uint32_t w = 0, h = 0;
+   if (!parse_pass_chain_res_m(gb_param(o, "res", "tiny"), &w, &h)) {
+      snprintf(err, n, "res must be tiny, small, half or 1080p");
+      return nil;
+   }
+   long passes = gb_param_int(o, "passes", 14);
+   if (passes < 2 || passes > 64) {
+      snprintf(err, n, "passes must be 2..64");
+      return nil;
+   }
+
+   GBPassChainState *st = [GBPassChainState new];
+   st.kind = kind; st.w = w; st.h = h; st.passes = (uint32_t)passes;
+   st.initTex = tex_ex_opt(w, h, MTLPixelFormatRGBA16Float, 1, MTLStorageModePrivate,
+                           MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead, false);
+   uint32_t nimgs = (kind == 2u) ? st.passes : 2u;
+   NSMutableArray<id<MTLTexture>> *imgs = [NSMutableArray arrayWithCapacity:nimgs];
+   MTLTextureUsage u = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+   bool tracked = (kind != 2u);
+   for (uint32_t i = 0; i < nimgs; i++)
+      [imgs addObject:tex_ex_opt(w, h, MTLPixelFormatRGBA16Float, 1, MTLStorageModePrivate, u, tracked)];
+   st.imgs = imgs;
+
+   id<MTLCommandQueue> q = new_queue(2);
+   id<MTLCommandBuffer> cb = [q commandBuffer];
+   MTLRenderPassDescriptor *crp = [MTLRenderPassDescriptor renderPassDescriptor];
+   crp.colorAttachments[0].texture = st.initTex;
+   crp.colorAttachments[0].loadAction = MTLLoadActionClear;
+   crp.colorAttachments[0].storeAction = MTLStoreActionStore;
+   crp.colorAttachments[0].clearColor = MTLClearColorMake(0.0, 0.0, 0.0, 1.0);
+   id<MTLRenderCommandEncoder> ce = [cb renderCommandEncoderWithDescriptor:crp];
+   [ce endEncoding];
+   [cb commit];
+   [cb waitUntilCompleted];
+
+   MTLSamplerDescriptor *sd = [MTLSamplerDescriptor new];
+   sd.minFilter = MTLSamplerMinMagFilterNearest;
+   sd.magFilter = MTLSamplerMinMagFilterNearest;
+   sd.sAddressMode = MTLSamplerAddressModeClampToEdge;
+   sd.tAddressMode = MTLSamplerAddressModeClampToEdge;
+   st.nearSampler = [g_dev newSamplerStateWithDescriptor:sd];
+
+   NSError *merr = nil;
+   MTLRenderPipelineDescriptor *rp = [MTLRenderPipelineDescriptor new];
+   rp.vertexFunction = [g_lib newFunctionWithName:@"fs_vert"];
+   rp.fragmentFunction = [g_lib newFunctionWithName:@"pass_chain_frag"];
+   rp.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA16Float;
+   st.pipe = [g_dev newRenderPipelineStateWithDescriptor:rp error:&merr];
+   if (!st.pipe) gb_die("pass_chain pipe failed: %s", merr.localizedDescription.UTF8String);
+
+   if (kind == 3u)
+      st.visBuf = [g_dev newBufferWithLength:(size_t)st.passes * 8u options:MTLResourceStorageModePrivate];
+
+   size_t npix = (size_t)w * h;
+   uint16_t *ref = malloc(npix * 8u);
+   uint16_t rgb_h = pc_f32_to_f16_m((float)st.passes / 64.0f);
+   for (size_t i = 0; i < npix; i++) {
+      ref[i * 4u + 0u] = rgb_h;
+      ref[i * 4u + 1u] = rgb_h;
+      ref[i * 4u + 2u] = rgb_h;
+      ref[i * 4u + 3u] = 0x3c00u;
+   }
+   st.refCrc = gb_crc32(ref, npix * 8u);
+   free(ref);
+   return st;
+}
+
+static void
+pass_chain_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   (void)k;
+   GBPassChainState *st = state;
+   bool indep = (st.kind == 2u);
+   bool oq = (st.kind == 3u);
+   for (uint32_t pass = 0; pass < st.passes; pass++) {
+      id<MTLTexture> dst = indep ? st.imgs[pass] : st.imgs[pass & 1u];
+      id<MTLTexture> src = (indep || pass == 0u) ? st.initTex : st.imgs[(pass - 1u) & 1u];
+      MTLRenderPassDescriptor *rp = [MTLRenderPassDescriptor renderPassDescriptor];
+      rp.colorAttachments[0].texture = dst;
+      rp.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+      rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+      if (oq)
+         rp.visibilityResultBuffer = st.visBuf;
+      id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:rp];
+      [e setRenderPipelineState:st.pipe];
+      [e setFragmentTexture:src atIndex:0];
+      [e setFragmentSamplerState:st.nearSampler atIndex:0];
+      float pc[4] = {1.0f / (float)st.w, 1.0f / (float)st.h,
+                     1.0f, indep ? ((float)(pass + 1u) / 64.0f) : (1.0f / 64.0f)};
+      [e setFragmentBytes:pc length:sizeof(pc) atIndex:0];
+      if (oq)
+         [e setVisibilityResultMode:MTLVisibilityResultModeBoolean offset:(NSUInteger)pass * 8u];
+      [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+      if (oq)
+         [e setVisibilityResultMode:MTLVisibilityResultModeDisabled offset:0];
+      [e endEncoding];
+   }
+}
+
+static void
+pass_chain_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   long passes = gb_param_int(o, "passes", 14);
+   gb_derive_rate(r, "kpass_s", "kpass/s", us, (double)passes * 1e3);
+   struct gb_samples upp = {0};
+   for (size_t i = 0; i < us->n; i++)
+      gb_samples_push(&upp, us->v[i] / (double)passes);
+   gb_result_metric(r, "us_per_pass", "us", true, &upp, false);
+   gb_samples_free(&upp);
+}
+
+static void
+pass_chain_check(id state, struct gb_check *chk)
+{
+   GBPassChainState *st = state;
+   id<MTLTexture> finalTex = (st.kind == 2u) ? st.imgs[st.passes - 1u] : st.imgs[(st.passes - 1u) & 1u];
+   size_t bytes = (size_t)st.w * st.h * 8u;
+   uint8_t *got = malloc(bytes);
+   mtl_tex_readback(finalTex, got, st.w, st.h, 8u);
+   mtl_set_crc_check(chk, gb_crc32(got, bytes), st.refCrc);
+   free(got);
+}
+
+static const char *const pass_chain_params[] = {"kind", "passes", "res", NULL};
+static const struct mtest t_render_pass_chain = {
+   .name = "render.pass_chain", .known = pass_chain_params, .depths = {1, 4}, .nd = 2,
+   .setup = pass_chain_setup, .encode = pass_chain_encode, .derive = pass_chain_derive, .check = pass_chain_check,
+};
+
 /* ======================= table ======================= */
 
 static int st_empty(const struct gb_opts *o) { return run_stream_test(o, &t_submit_empty); }
@@ -1559,6 +4140,20 @@ static int st_copy(const struct gb_opts *o) { return run_stream_test(o, &t_copy_
 static int st_diag_fill(const struct gb_opts *o) { return run_stream_test(o, &t_diag_fill); }
 static int st_mem_buffer(const struct gb_opts *o) { return run_mem(o, false); }
 static int st_mem_image(const struct gb_opts *o) { return run_mem(o, true); }
+static int st_uber(const struct gb_opts *o) { return run_stream_test(o, &t_compute_uber); }
+static int st_conv2d(const struct gb_opts *o) { return run_stream_test(o, &t_compute_conv2d); }
+static int st_stereo(const struct gb_opts *o) { return run_stream_test(o, &t_compute_stereo); }
+static int st_edge(const struct gb_opts *o) { return run_stream_test(o, &t_compute_edge); }
+static int st_deferred(const struct gb_opts *o) { return run_stream_test(o, &t_render_deferred); }
+static int st_mdi(const struct gb_opts *o) { return run_stream_test(o, &t_render_mdi); }
+static int st_cmp(const struct gb_opts *o) { return run_stream_test(o, &t_compress_bw); }
+static int st_shadow(const struct gb_opts *o) { return run_stream_test(o, &t_render_shadow); }
+static int st_cull_mdi(const struct gb_opts *o) { return run_stream_test(o, &t_compute_cull_mdi); }
+static int st_bubo(const struct gb_opts *o) { return run_stream_test(o, &t_render_bindless_ubo); }
+static int st_fp16(const struct gb_opts *o) { return run_stream_test(o, &t_compute_fp16); }
+static int st_xfer(const struct gb_opts *o) { return run_stream_test(o, &t_transfer_ops); }
+static int st_postfx(const struct gb_opts *o) { return run_stream_test(o, &t_render_postfx); }
+static int st_pass_chain(const struct gb_opts *o) { return run_stream_test(o, &t_render_pass_chain); }
 
 static const struct {
    const char *name;
@@ -1578,6 +4173,25 @@ static const struct {
    {"concurrent.cr", run_concurrent},
    {"query", run_query},
    {"idle.wake", run_idle},
+   /* 90%-coverage Wave-1 benchmarks */
+   {"compute.uber", st_uber},
+   {"compute.conv2d", st_conv2d},
+   {"compute.stereo", st_stereo},
+   {"compute.edge", st_edge},
+   {"render.deferred", st_deferred},
+   {"concurrent.sram", run_concurrent_sram},
+   {"render.mdi", st_mdi},
+   {"compile.pso", run_compile_pso},
+   {"compress.bw", st_cmp},
+   {"overlap.passes", run_overlap_passes},
+   /* 90%-coverage Wave-2 heavy-game / AAA benchmarks */
+   {"render.shadow", st_shadow},
+   {"compute.cull_mdi", st_cull_mdi},
+   {"render.bindless_ubo", st_bubo},
+   {"compute.fp16", st_fp16},
+   {"transfer.ops", st_xfer},
+   {"render.postfx", st_postfx},
+   {"render.pass_chain", st_pass_chain},
    {NULL, NULL},
 };
 
