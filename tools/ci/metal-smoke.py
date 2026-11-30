@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Run every Metal suite case once at depth 1 with --verify.
+
+Fails when a case crashes, fails to build its shaders, or reports a failed
+output check. A case the runner's GPU cannot run may skip."""
+import json
+import subprocess
+import sys
+
+exe = sys.argv[1]
+tests = subprocess.run([exe, "--list"], capture_output=True, text=True, check=True).stdout.split()
+bad = []
+for test in tests:
+    cmd = [exe, "--test", test, "--verify", "--depths", "1", "--runs", "1", "--run-ms", "20", "--warmup-ms", "5"]
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    rows = []
+    for line in p.stdout.splitlines():
+        try:
+            rows.append(json.loads(line))
+        except ValueError:
+            pass
+    for r in rows:
+        check = r.get("check") or {}
+        print(f"{test} {r.get('params')} {r.get('status')} check={check} {r.get('reason', '')}")
+        if check.get("valid") is False:
+            bad.append(f"{test}: output check failed")
+        elif r.get("status") == "fail":
+            bad.append(f"{test}: {r.get('reason', 'failed')}")
+    if p.returncode != 0 and not rows:
+        bad.append(f"{test}: exit {p.returncode}")
+    if p.returncode != 0 or not rows:
+        print(p.stderr[-2000:], file=sys.stderr)
+print(f"{len(tests)} cases")
+if bad:
+    print("FAILED:\n  " + "\n  ".join(bad))
+    sys.exit(1)
