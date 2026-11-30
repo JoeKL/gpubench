@@ -171,10 +171,6 @@ function scopedEntries(device = state.comparisonDevice) {
     entry.api.id === state.api && (device === "all" || entry.device.id === device));
 }
 
-function defaultResult(device) {
-  return device === "all" && scopedEntries(device).some((entry) => entry.ratio != null) ? "matched" : "all";
-}
-
 function renderNavigation() {
   const params = new URLSearchParams();
   if (state.comparisonDevice !== "all") params.set("chip", state.comparisonDevice);
@@ -204,9 +200,7 @@ function renderDevices() {
 
 function chooseDevice(id) {
   if (state.comparisonDevice === id) return;
-  const usingDefault = comparisonResult.value === defaultResult(state.comparisonDevice);
   state.comparisonDevice = id;
-  if (usingDefault) comparisonResult.value = defaultResult(id);
   if (id !== "all") state.device = id;
   state.hidden.clear();
   state.pinned.clear();
@@ -353,7 +347,7 @@ function buildGroupSection(group, entries, scope) {
   headingText.id = `${section.id}-title`;
   const chartCases = selectChartCases(group, entries);
   title.append(headingText, node("p", chartCases.length
-    ? "Selected cases · Metal = 1×" : "Measurement coverage"));
+    ? "Selected verified cases · Metal = 1×" : "Measurement coverage"));
   heading.append(title);
 
   const matched = scope.filter((entry) => entry.ratio != null);
@@ -377,7 +371,8 @@ function buildGroupSection(group, entries, scope) {
   const details = node("details", null, "group-measurements");
   details.open = state.openGroups.has(group.id);
   const summary = node("summary", "Measurements");
-  summary.append(node("span", `${number.format(entries.length)} results`, "technical"));
+  const unscored = entries.filter((entry) => entry.ratio == null).length;
+  summary.append(node("span", `${number.format(entries.length)} results · ${number.format(unscored)} unscored`, "technical"));
   const table = byId("group-table").content.firstElementChild.cloneNode(true);
   table.setAttribute("aria-label", `${group.title} measurements`);
   const extent = axisRange(entries);
@@ -598,10 +593,10 @@ function renderComparison() {
   const empty = byId("comparison-empty");
   empty.hidden = Boolean(visible.length);
   empty.textContent = result === "matched" && counts.unmatched
-    ? "No Metal matches for these filters. Switch Results to Unmatched to see the available measurements."
+    ? "No scored comparisons for these filters. Choose All results to see the available measurements."
     : "No results for these filters.";
   byId("comparison-status").textContent =
-    `${groupCount} groups · ${number.format(visible.length)} shown · ${number.format(matched)} matched · ${number.format(counts.unmatched)} unmatched`;
+    `${groupCount} groups · ${number.format(visible.length)} shown · ${number.format(matched)} scored · ${number.format(counts.unmatched)} unscored`;
 }
 
 function renderComparisonRow(entry, extent) {
@@ -1067,8 +1062,8 @@ function restoreQuery() {
   state.openGroups = new Set(BENCHMARK_GROUPS.filter(({ id }) => openGroups.includes(id)).map(({ id }) => id));
 
   comparisonSearch.value = params.get("q") ?? "";
-  setFilter(comparisonResult, params.get("results"), defaultResult(state.comparisonDevice));
-  setFilter(comparisonSort, params.get("sort"), "linux");
+  setFilter(comparisonResult, params.get("results"), "all");
+  setFilter(comparisonSort, params.get("sort"), "workload");
   inspector.open = params.has("workload");
   setFilter(viewSelect, params.get("view"), "raw");
   const hidden = (params.get("hide") ?? "").split(",");
@@ -1091,8 +1086,8 @@ function writeQuery(method = "pushState") {
     chip: state.comparisonDevice === "all" ? "" : state.comparisonDevice,
     q: comparisonSearch.value.trim(),
     api: state.api === "vulkan" ? "" : state.api,
-    results: comparisonResult.value === defaultResult(state.comparisonDevice) ? "" : comparisonResult.value,
-    sort: comparisonSort.value === "linux" ? "" : comparisonSort.value,
+    results: comparisonResult.value === "all" ? "" : comparisonResult.value,
+    sort: comparisonSort.value === "workload" ? "" : comparisonSort.value,
     tables: [...state.openGroups].join(","),
     "inspect-chip": inspector.open && state.device !== state.comparisonDevice ? state.device : "",
     workload: inspector.open ? workloadSelect.value : "",

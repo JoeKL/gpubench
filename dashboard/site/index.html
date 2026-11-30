@@ -8,7 +8,7 @@
   <title>GPU Benchmarks · Aurora Silicon</title>
   <link rel="icon" href="./aurora-silicon-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css?v=14">
-  <script src="./app.js?v=20" type="module"></script>
+  <script src="./app.js?v=21" type="module"></script>
 </head>
 <body>
   <header class="masthead">
@@ -118,19 +118,19 @@
           <label>Search<input id="comparison-search" type="search" placeholder="Workload or chip"></label>
           <label>Results
             <select id="comparison-result">
-              <option value="matched">Matched</option>
+              <option value="all">All results</option>
+              <option value="matched">Scored comparisons</option>
               <option value="linux">Linux leads</option>
               <option value="metal">Metal leads</option>
               <option value="tied">Exact ties</option>
-              <option value="unmatched">Unmatched</option>
-              <option value="all">All results</option>
+              <option value="unmatched">Unscored results</option>
             </select>
           </label>
           <label>Sort
             <select id="comparison-sort">
+              <option value="workload">Workload</option>
               <option value="linux">Linux lead first</option>
               <option value="metal">Metal lead first</option>
-              <option value="workload">Workload</option>
             </select>
           </label>
         </div>
@@ -167,8 +167,8 @@
 
       <details id="methodology" class="methodology">
         <summary>How comparisons are calculated</summary>
-        <p>Each comparison pairs one Linux API with Metal on the same chip, workload, parameters, mode, depth and primary metric. Both results need a passing recorded output check. Unverified values remain available under Unmatched. The <a href="./data/verification-audit.csv">row-by-row verification audit</a> distinguishes captures without a recorded check from rows whose source could not be established.</p>
-        <p>The table uses the newest run per API and configuration with a recorded, clean suite revision. Failed, skipped, ambiguous and incompatible results appear under Unmatched. The Metal executor records Vulkan-only ray-tracing pipeline scenes as unsupported.</p>
+        <p>Each comparison pairs one Linux API with Metal on the same chip, workload, parameters, mode, depth and primary metric. Both results need a passing recorded output check to earn a score. The <a href="./data/verification-audit.csv">row-by-row verification audit</a> distinguishes captures without a recorded check from rows whose source could not be established.</p>
+        <p>All results appear by default. The table uses the newest run per API and configuration with a recorded, clean suite revision. Unverified, failed, skipped, ambiguous and incompatible results stay visible as unscored. The Metal executor records Vulkan-only ray-tracing pipeline scenes as unsupported.</p>
         <p>Direct3D 11 and Direct3D 12 measurements use DXVK and vkd3d-proton on Linux. Matched ratios include the Linux translation layer and use native Metal on the same Mac as the baseline. Translation can change the amount of API work performed.</p>
         <p>Ratios above 1× favor Linux. For metrics such as latency, the ratio is Metal time divided by Linux time. Bars use a logarithmic scale centered at 1×. Reciprocal ratios such as 0.5× and 2× extend the same distance in opposite directions.</p>
         <p>Pass overlap is informational because its normalized ratio depends on the cost of submitting each pass alone. The workload inspector shows the original ratio and elapsed times.</p>
