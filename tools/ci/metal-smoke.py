@@ -10,9 +10,14 @@ import sys
 
 exe = sys.argv[1]
 tests = subprocess.run([exe, "--list"], capture_output=True, text=True, check=True).stdout.split()
+probe = subprocess.run([exe, "--test", tests[0], "--verify", "--depths", "1", "--runs", "1", "--run-ms", "1"],
+                       capture_output=True, text=True, timeout=600)
+verify = ["--verify"] if "unknown argument --verify" not in probe.stderr else []
+if not verify:
+    print("this executor has no --verify; running without output checks")
 bad = []
 for test in tests:
-    cmd = [exe, "--test", test, "--verify", "--depths", "1", "--runs", "1", "--run-ms", "20", "--warmup-ms", "5"]
+    cmd = [exe, "--test", test, *verify, "--depths", "1", "--runs", "1", "--run-ms", "20", "--warmup-ms", "5"]
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     rows = []
     for line in p.stdout.splitlines():
@@ -26,6 +31,7 @@ for test in tests:
         if check.get("valid") is False:
             bad.append(f"{test}: output check failed")
         elif r.get("status") == "fail":
+            print("  " + json.dumps(r)[:1500])
             bad.append(f"{test}: {r.get('reason', 'failed')}")
     if p.returncode != 0 and not rows:
         bad.append(f"{test}: exit {p.returncode}")
