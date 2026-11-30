@@ -486,16 +486,22 @@ function buildDirect3DHighlights(matches) {
 function renderOverview(entries) {
   const root = byId("api-overview");
   const matched = entries.filter((entry) => entry.ratio != null);
+  const usable = entries.filter((entry) => entry.linuxMetric);
+  const rays = usable.filter((entry) => entry.row.lane === "rt");
+  const coverage = `${number.format(matched.length)} of ${number.format(usable.length)} measured Linux cases scored`;
+  const rayCoverage = rays.length
+    ? `${number.format(rays.filter((entry) => entry.ratio != null).length)} of ${number.format(rays.length)} measured RT cases scored`
+    : "";
   if (!matched.length) {
-    const usable = entries.filter((entry) => entry.linuxMetric);
     const devices = new Set(usable.map(({ device }) => device.id));
     const card = node("div", null, "overview-story");
-    const coverage = d3dView() ? `${devices.size} ${devices.size === 1 ? "device" : "devices"} tested`
+    const emptyScore = d3dView() ? `${devices.size} ${devices.size === 1 ? "device" : "devices"} tested`
       : usable.every(({ linux }) => !canCompare(linux.run)) ? "The recorded suite revision does not qualify for Metal comparisons."
       : "No verified Linux and Metal pairs for this selection.";
     card.append(node("span", usable.length ? number.format(usable.length) : "—", "overview-number"),
       node("h3", usable.length ? "Measured cases" : "No measurements in this view"),
-      node("p", usable.length ? coverage : "Choose another device or API."));
+      node("p", usable.length ? emptyScore : "Choose another device or API."));
+    if (rayCoverage) card.append(node("p", rayCoverage));
     const samples = node("div", null, "overview-panel panel");
     if (usable.length) {
       samples.append(node("h3", "Selected workloads"));
@@ -530,9 +536,15 @@ function renderOverview(entries) {
   const lead = scores[0];
   const story = node("div", null, "overview-story");
   const label = lead.ratio >= 1 ? "Faster than Metal" : "Below Metal";
-  story.append(node("span", percent.format(Math.abs(lead.ratio - 1)), `overview-number ${lead.ratio >= 1 ? "linux-lead" : "metal-lead"}`),
-    node("h3", `${lead.device.name} · ${lead.ratio === 1 ? "Metal parity" : label}`),
-    node("p", `Geometric mean · ${lead.matches.length} matched cases. Linux leads in ${lead.wins}.`));
+  if (state.comparisonDevice === "all") {
+    story.append(node("span", number.format(matched.length), "overview-number"),
+      node("h3", "Verified comparisons"));
+  } else {
+    story.append(node("span", percent.format(Math.abs(lead.ratio - 1)), `overview-number ${lead.ratio >= 1 ? "linux-lead" : "metal-lead"}`),
+      node("h3", `${lead.ratio === 1 ? "Metal parity" : label} on verified cases`));
+  }
+  story.append(node("p", coverage));
+  if (rayCoverage) story.append(node("p", rayCoverage));
   if (d3dView() && scores.length === 1) {
     const highlights = buildDirect3DHighlights(lead.matches);
     if (highlights) {
@@ -541,10 +553,10 @@ function renderOverview(entries) {
     }
   }
   const detail = node("div", null, "overview-panel panel");
-  detail.append(node("h3", "Performance by device"));
+  detail.append(node("h3", "Performance on verified cases"));
   const ahead = scores.filter(({ ratio }) => ratio > 1).length;
   const axis = node("p", state.comparisonDevice === "all"
-    ? `${ahead} of ${scores.length} devices ahead · Metal = 1.00×` : "Metal = 1.00× · geometric mean", "overview-axis");
+    ? `${ahead} of ${scores.length} scored devices ahead · Metal = 1.00×` : "Metal = 1.00× · geometric mean", "overview-axis");
   const extent = axisRange(scores);
   detail.append(axis, ...scores.slice(0, 4).map((score) => buildDeviceScore(score, extent)));
   if (scores.length > 4) {
