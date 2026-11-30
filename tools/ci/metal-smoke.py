@@ -32,11 +32,30 @@ for test in tests:
             bad.append(f"{test}: output check failed")
         elif r.get("status") == "fail":
             print("  " + json.dumps(r)[:1500])
-            bad.append(f"{test}: {r.get('reason', 'failed')}")
+            bad.append(f"{test}: {r.get('error') or r.get('reason') or 'failed'}")
     if p.returncode != 0 and not rows:
         bad.append(f"{test}: exit {p.returncode}")
     if p.returncode != 0 or not rows or any(r.get("status") == "fail" for r in rows):
         print("  " + p.stderr[-1500:].replace("\n", "\n  "))
+import os
+rt = os.path.join(os.path.dirname(exe), "gpubench-rt-mtl")
+if os.path.exists(rt):
+    # Short ray-tracing lines; rt.scene records its output check on every row.
+    for args in (["rt.scene", "--param", "preset=light"], ["rt.scene", "--param", "preset=medium"],
+                 ["rt.asbuild", "--param", "kind=blas", "--param", "tris=65536"]):
+        p = subprocess.run([rt, "--test", *args, "--warmup-ms", "200", "--runs", "1", "--run-ms", "500"],
+                           capture_output=True, text=True, timeout=600)
+        rows = [json.loads(l) for l in p.stdout.splitlines() if l.startswith("{")]
+        for r in rows:
+            check = r.get("check") or {}
+            print(f"rt {' '.join(args)} {r.get('status')} check={check} {r.get('error', '')}")
+            if check.get("valid") is False:
+                bad.append(f"rt {args[0]}: output check failed")
+            elif r.get("status") == "fail":
+                bad.append(f"rt {args[0]}: {r.get('error', 'failed')}")
+        if not rows:
+            print("  " + p.stderr[-1500:].replace("\n", "\n  "))
+            bad.append(f"rt {args[0]}: exit {p.returncode}")
 print(f"{len(tests)} cases")
 if bad:
     print("FAILED:\n  " + "\n  ".join(bad))
