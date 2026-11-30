@@ -20,6 +20,8 @@ METRIC_FIELDS = ("unit", "better", "median", "p5", "p95", "n")
 def verification(row):
     check = row.get("check")
     if isinstance(check, dict):
+        if check.get("exempt") is True:
+            return "exempt"
         if check.get("valid") is False:
             return "failed"
         if check.get("valid") is True and re.fullmatch(r"[0-9a-fA-F]{8}", str(check.get("crc"))):
