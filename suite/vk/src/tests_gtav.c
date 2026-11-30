@@ -4,6 +4,7 @@
  *   render.aliased_heap_pipeline (VK_IMAGE_CREATE_ALIAS_BIT placed targets + layout decay + ALL_COMMANDS)
  *   compute.tile_reduce          (ordered per-tile min/max/sum through shared memory) */
 #define _GNU_SOURCE
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -11,6 +12,31 @@
 #include "gb_vk.h"
 #include "shaders.h"
 #include "tests.h"
+
+/* Compares RGBA8 pixels, allowing `tol` per channel for unorm rounding.
+ * crc is the observed image, expected is the CPU reference. */
+static void
+check_rgba8(struct gb_check *chk, const uint8_t *got, const uint8_t *want, size_t pixels, int tol)
+{
+   chk->done = true;
+   chk->crc = gb_crc32(got, 4 * pixels);
+   chk->expected = gb_crc32(want, 4 * pixels);
+   chk->valid = true;
+   for (size_t i = 0; i < 4 * pixels; i++) {
+      if (abs((int)got[i] - (int)want[i]) > tol) {
+         gb_log("output mismatch at pixel %zu channel %zu: got %u, want %u", i / 4, i % 4, got[i], want[i]);
+         chk->valid = false;
+         return;
+      }
+   }
+}
+
+static uint8_t
+unorm8(float v)
+{
+   v = v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v;
+   return (uint8_t)(v * 255.0f + 0.5f);
+}
 
 static bool
 parse_gtav_res(const char *s, uint32_t *w, uint32_t *h)
@@ -39,6 +65,7 @@ find_mem_type(struct gb_vk *vk, uint32_t type_bits, VkMemoryPropertyFlags want)
 
 struct meta_discard_state {
    uint32_t w, h, passes;
+   uint64_t last_k; /* k of the newest recorded submission */
    VkImage img;
    VkDeviceMemory mem;
    VkImageView view;
@@ -168,6 +195,7 @@ static void
 meta_discard_record(void *user, VkCommandBuffer cb, uint64_t k)
 {
    struct meta_discard_state *st = user;
+   st->last_k = k;
    vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, st->pipe.pipe);
    vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, st->pipe.layout,
                            0, 1, &st->pipe.set, 0, NULL);
@@ -207,6 +235,36 @@ meta_discard_derive(const struct gb_opts *o, struct gb_result *r, const struct g
    gb_samples_free(&per);
 }
 
+/* The last pass of the newest submission fully overwrites the image, and its
+ * pattern depends on k, so output left by an older submission does not match. */
+static void
+meta_discard_check(struct gb_vk *vk, void *user, struct gb_check *chk)
+{
+   struct meta_discard_state *st = user;
+   size_t pixels = (size_t)st->w * st->h;
+   uint8_t *got = malloc(8 * pixels);
+   if (!got)
+      gb_die("output check allocation failed");
+   uint8_t *want = got + 4 * pixels;
+   float k = (float)((st->last_k + st->passes - 1) & 15u) * 0.0625f;
+   for (uint32_t y = 0; y < st->h; y++) {
+      for (uint32_t x = 0; x < st->w; x++) {
+         float qx = floorf((float)x * 0.0625f) * 0.015625f;
+         float qy = floorf((float)y * 0.0625f) * 0.015625f;
+         uint8_t *px = want + 4 * ((size_t)y * st->w + x);
+         px[0] = unorm8(qx + k - floorf(qx + k));
+         px[1] = unorm8(qy + 0.25f - floorf(qy + 0.25f));
+         px[2] = unorm8(qx + qy - floorf(qx + qy));
+         px[3] = 255;
+      }
+   }
+   struct gb_img im = {.img = st->img, .mem = st->mem, .view = st->view, .w = st->w, .h = st->h,
+                       .fmt = VK_FORMAT_R8G8B8A8_UNORM};
+   gb_img_readback(vk, &im, VK_IMAGE_LAYOUT_GENERAL, got, 4);
+   check_rgba8(chk, got, want, pixels, 1);
+   free(got);
+}
+
 static const char *const meta_discard_params[] = {"res", "passes", NULL};
 static const struct gb_stream_test t_storage_meta_discard = {
    .name = "render.storage_meta_discard",
@@ -217,6 +275,7 @@ static const struct gb_stream_test t_storage_meta_discard = {
    .teardown = meta_discard_teardown,
    .record = meta_discard_record,
    .derive = meta_discard_derive,
+   .check = meta_discard_check,
 };
 
 static int
@@ -243,6 +302,7 @@ gb_run_render_storage_meta_discard(const struct gb_opts *o)
 
 struct aliased_heap_state {
    uint32_t w, h, passes;
+   uint64_t last_k; /* k of the newest recorded submission */
    VkDeviceMemory heap;
    VkImage imgs[2];
    VkImageView views[2];
@@ -327,6 +387,7 @@ static void
 aliased_heap_record(void *user, VkCommandBuffer cb, uint64_t k)
 {
    struct aliased_heap_state *st = user;
+   st->last_k = k;
    VkViewport vp = {0, 0, (float)st->w, (float)st->h, 0.0f, 1.0f};
    VkRect2D sc = {{0, 0}, {st->w, st->h}};
    for (uint32_t p = 0; p < st->passes; p++) {
@@ -393,6 +454,43 @@ aliased_heap_derive(const struct gb_opts *o, struct gb_result *r, const struct g
    gb_samples_free(&per);
 }
 
+/* Each submission clears both targets in its first two passes, then blends
+ * passes p, p + 2, ... into target p & 1, so the result depends only on the
+ * newest submission's k. Blending rounds to unorm8 after every pass. */
+static void
+aliased_heap_check(struct gb_vk *vk, void *user, struct gb_check *chk)
+{
+   struct aliased_heap_state *st = user;
+   size_t pixels = (size_t)st->w * st->h;
+   uint8_t *got = malloc(8 * pixels);
+   if (!got)
+      gb_die("output check allocation failed");
+   uint8_t *want = got + 4 * pixels;
+   chk->done = true;
+   chk->valid = true;
+   for (uint32_t idx = 0; idx < 2 && chk->valid; idx++) {
+      uint8_t d[4] = {0, 0, 0, 0};
+      for (uint32_t p = idx; p < st->passes; p += 2) {
+         float s[4] = {(float)((st->last_k + p) & 7u) * 0.1f, 0.25f, 0.5f, 0.5f};
+         for (int c = 0; c < 3; c++)
+            d[c] = unorm8(s[c] * s[3] + (float)d[c] / 255.0f * (1.0f - s[3]));
+         d[3] = unorm8(s[3] + (float)d[3] / 255.0f * (1.0f - s[3]));
+      }
+      for (size_t i = 0; i < pixels; i++)
+         memcpy(want + 4 * i, d, 4);
+      struct gb_img im = {.img = st->imgs[idx], .view = st->views[idx], .w = st->w, .h = st->h,
+                          .fmt = VK_FORMAT_R8G8B8A8_UNORM};
+      gb_img_readback(vk, &im, VK_IMAGE_LAYOUT_GENERAL, got, 4);
+      struct gb_check one = {0};
+      /* Rounding may differ by one step per pass; the error halves each pass. */
+      check_rgba8(&one, got, want, pixels, 2);
+      chk->crc = idx ? chk->crc ^ one.crc : one.crc;
+      chk->expected = idx ? chk->expected ^ one.expected : one.expected;
+      chk->valid = one.valid;
+   }
+   free(got);
+}
+
 static const char *const aliased_heap_params[] = {"res", "passes", NULL};
 static const struct gb_stream_test t_aliased_heap_pipeline = {
    .name = "render.aliased_heap_pipeline",
@@ -403,6 +501,7 @@ static const struct gb_stream_test t_aliased_heap_pipeline = {
    .teardown = aliased_heap_teardown,
    .record = aliased_heap_record,
    .derive = aliased_heap_derive,
+   .check = aliased_heap_check,
 };
 
 int
