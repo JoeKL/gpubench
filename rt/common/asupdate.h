@@ -45,6 +45,8 @@ typedef struct rt_asu {
 
 typedef struct rt_asu_check {
    uint32_t rays, checked, hits, expected_hits, mismatches;
+   /* CRC-32 of each pose's reference (which checked rays should hit); 0 until checked */
+   uint32_t pose_crc[2];
 } rt_asu_check;
 
 /* Generates `count` structures. Returns 0, or -1 when count is out of range. */
@@ -55,4 +57,6 @@ void rt_asu_compare(const rt_asu *a, int pose, const float *t, rt_asu_check *c);
 /* Add the comparison for one completed pose to the row's totals. */
 void rt_asu_check_pose(const rt_asu *a, int pose, const float *t, rt_asu_check *total);
 /* Number of 32-bit words in `w` that differ from RT_ASU_GUARD_WORD. */
+/* The row's reference CRC: the same for every run of the same parameters. */
+uint32_t rt_asu_check_crc(const rt_asu_check *c);
 uint32_t rt_asu_guard_errors(const uint32_t *w, size_t nwords);

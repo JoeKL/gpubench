@@ -538,6 +538,9 @@ static int run_one(vk_ctx *c, const rt_params *p, const rt_run *r, uint32_t dept
    rt_json_int(&j, "expected_hits", chk.expected_hits);
    rt_json_int(&j, "mismatches", chk.mismatches);
    rt_json_int(&j, "guard_words_changed", guard_bad);
+   char crc_hex[9];
+   snprintf(crc_hex, sizeof(crc_hex), "%08x", rt_asu_check_crc(&chk));
+   rt_json_str(&j, "crc", crc_hex);
    rt_json_bool(&j, "valid", valid);
    rt_json_end(&j);
    rt_json_obj(&j, "info");

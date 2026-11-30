@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "asupdate.h"
+#include "util.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -152,6 +153,8 @@ void rt_asu_compare(const rt_asu *a, int pose, const float *t, rt_asu_check *c)
       c->expected_hits += want_hit;
       int valid = want_hit ? isfinite(t[i]) && fabsf(t[i] - want) <= 1e-3f * (1.0f + want) : t[i] == -1.0f;
       c->mismatches += !valid;
+      uint32_t ref[2] = {i, (uint32_t)want_hit};
+      c->pose_crc[pose & 1] = rt_crc32(c->pose_crc[pose & 1], ref, sizeof(ref));
    }
 }
 
@@ -164,6 +167,12 @@ void rt_asu_check_pose(const rt_asu *a, int pose, const float *t, rt_asu_check *
    total->hits += c.hits;
    total->expected_hits += c.expected_hits;
    total->mismatches += c.mismatches;
+   total->pose_crc[pose & 1] = c.pose_crc[pose & 1];
+}
+
+uint32_t rt_asu_check_crc(const rt_asu_check *c)
+{
+   return rt_crc32(0, c->pose_crc, sizeof(c->pose_crc));
 }
 
 uint32_t rt_asu_guard_errors(const uint32_t *w, size_t nwords)
