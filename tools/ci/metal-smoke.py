@@ -29,8 +29,8 @@ for test in tests:
             bad.append(f"{test}: {r.get('reason', 'failed')}")
     if p.returncode != 0 and not rows:
         bad.append(f"{test}: exit {p.returncode}")
-    if p.returncode != 0 or not rows:
-        print(p.stderr[-2000:], file=sys.stderr)
+    if p.returncode != 0 or not rows or any(r.get("status") == "fail" for r in rows):
+        print("  " + p.stderr[-1500:].replace("\n", "\n  "))
 print(f"{len(tests)} cases")
 if bad:
     print("FAILED:\n  " + "\n  ".join(bad))
