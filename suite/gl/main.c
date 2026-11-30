@@ -194,18 +194,45 @@ record(const struct gb_gl_work *w, const struct assets *a, uint64_t k)
    }
 }
 
-/* Verification happens outside all timing windows. */
+static size_t
+output_bytes(const struct gb_gl_work *w)
+{
+   return w->kind == GB_GL_LIGHT ? 4096 : w->kind == GB_GL_ALU ? GB_ALU_GROUPS * GB_ALU_LOCAL * 4 : GB_BW_BYTES;
+}
+
+/* --verify overwrites the checked output before each pass, so a pass that
+ * leaves it unwritten fails the check. */
+static void
+poison(const struct gb_gl_work *w, const struct assets *a)
+{
+   if (w->compute) {
+      size_t size = output_bytes(w);
+      void *data = malloc(size);
+      if (!data) gb_die("poison allocation failed");
+      memset(data, 0xa5, size);
+      glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
+      glBindBuffer(GL_SHADER_STORAGE_BUFFER, a->buffers[w->kind == GB_GL_BW ? 1 : 0]);
+      glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, size, data);
+      free(data);
+   } else {
+      glClearColor(1.0f, 0.0f, 1.0f, 0.0f);
+      glClear(GL_COLOR_BUFFER_BIT);
+   }
+   glFinish();
+   check_gl();
+}
+
+/* Checks the output of the drained pass whose last submission was `k`,
+ * outside all timing windows. */
 static struct gb_check
-verify(const struct gb_gl_work *w, const struct assets *a)
+verify(const struct gb_gl_work *w, const struct assets *a, uint64_t k)
 {
    struct gb_check check = {.done = true, .valid = true};
-   record(w, a, 255);
    if (w->compute) glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
    glFinish();
    if (w->compute) {
       glBindBuffer(GL_SHADER_STORAGE_BUFFER, a->buffers[w->kind == GB_GL_BW ? 1 : 0]);
-      size_t size = w->kind == GB_GL_LIGHT ? GB_LIGHT_LOCAL * 4 :
-                    w->kind == GB_GL_ALU ? GB_ALU_GROUPS * GB_ALU_LOCAL * 4 : GB_BW_BYTES;
+      size_t size = w->kind == GB_GL_LIGHT ? GB_LIGHT_LOCAL * 4 : output_bytes(w);
       size_t stride = w->kind == GB_GL_ALU ? GB_ALU_LOCAL - 1 : 1;
       size_t count = (size / 4 + stride - 1) / stride;
       uint32_t *expected = malloc(count * sizeof(*expected));
@@ -214,16 +241,20 @@ verify(const struct gb_gl_work *w, const struct assets *a)
       if (!data || !expected || (stride > 1 && !sample))
          gb_die("verification allocation or map failed");
       for (size_t i = 0, j = 0; i < size / 4; i += stride, j++) {
+         bool match;
          if (w->kind == GB_GL_LIGHT) {
-            expected[j] = 255 + i;
-            if (((const uint32_t *)data)[i] != expected[j]) gb_die("compute.light readback mismatch");
+            expected[j] = (uint32_t)k + (uint32_t)i;
+            match = ((const uint32_t *)data)[i] == expected[j];
          } else {
             float reference = w->kind == GB_GL_ALU ? gb_alu_reference((uint32_t)i) : (float)(i & 255);
             float actual = ((const float *)data)[i];
-            if (!isfinite(actual) || fabsf(actual - reference) > 0.001f)
-               gb_die("compute readback mismatch at %zu", i);
+            match = isfinite(actual) && fabsf(actual - reference) <= 0.001f;
             memcpy(&expected[j], &reference, sizeof(reference));
             if (sample) memcpy(&sample[j], &actual, sizeof(actual));
+         }
+         if (!match && check.valid) {
+            gb_log("compute output mismatch at word %zu", i);
+            check.valid = false;
          }
       }
       check.crc = gb_crc32(sample ? (const void *)sample : data, count * sizeof(*expected));
@@ -232,20 +263,39 @@ verify(const struct gb_gl_work *w, const struct assets *a)
       free(expected);
       if (!glUnmapBuffer(GL_SHADER_STORAGE_BUFFER)) gb_die("verification map invalidated");
    } else {
-      unsigned char pixel[4], reference[4];
-      /* Bottom-left sample is covered by the geometry grid's first triangle. */
-      glReadPixels(w->kind == GB_GL_TEXTURE ? 13 : 0, w->kind == GB_GL_TEXTURE ? 29 : 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
-      const float clear[] = {0.1f, 0.2f, 0.3f, 1.0f}, color[] = {1, 0.5f, 0.25f, 0.5f};
-      for (int i = 0; i < 4; i++) {
-         float expected = w->kind == GB_GL_CLEAR ? clear[i] : color[i];
-         if (w->kind == GB_GL_TEXTURE && i < 3) expected = (i == 0 ? 13.0f : i == 1 ? 29.0f : (13 ^ 29)) / 255.0f * color[i];
-         if (w->kind == GB_GL_FILL || w->kind == GB_GL_TEXTURE)
-            expected = i == 3 ? 1 : expected + (clear[i] - expected) / 65536.0f;
-         reference[i] = lroundf(expected * 255);
-         if (abs((int)pixel[i] - reference[i]) > 2) gb_die("render readback mismatch channel %d: %u", i, pixel[i]);
+      /* Rows from the bottom, matching gl_FragCoord. The geometry grid's
+       * first triangle covers the bottom-left pixel; the other workloads
+       * cover the whole target. */
+      size_t pixels = w->kind == GB_GL_GEOM ? 1 : (size_t)w->w * w->h;
+      unsigned char *got = malloc((size_t)4 * w->w * w->h), *want = malloc(4 * pixels);
+      if (!got || !want) gb_die("verification allocation failed");
+      glPixelStorei(GL_PACK_ALIGNMENT, 1);
+      glReadPixels(0, 0, w->w, w->h, GL_RGBA, GL_UNSIGNED_BYTE, got);
+      const float clear[] = {0.1f, 0.2f, 0.3f, 1.0f};
+      for (size_t p = 0; p < pixels; p++) {
+         float color[] = {(float)(k & 255) / 255.0f, 0.5f, 0.25f, 0.5f};
+         if (w->kind == GB_GL_TEXTURE) {
+            unsigned x = (p % w->w) % GB_TEX_DIM, y = (p / w->w) % GB_TEX_DIM;
+            color[0] *= x / 255.0f;
+            color[1] *= y / 255.0f;
+            color[2] *= (x ^ y) / 255.0f;
+         }
+         for (int i = 0; i < 4; i++) {
+            float expected = w->kind == GB_GL_CLEAR ? clear[i] : color[i];
+            if (w->kind == GB_GL_FILL || w->kind == GB_GL_TEXTURE)
+               expected = i == 3 ? 1 : expected + (clear[i] - expected) / 65536.0f;
+            want[4 * p + i] = lroundf(expected * 255);
+            if (abs((int)got[4 * p + i] - want[4 * p + i]) > 2 && check.valid) {
+               gb_log("render output mismatch at pixel %zu channel %d: %u, want %u", p, i, got[4 * p + i],
+                      want[4 * p + i]);
+               check.valid = false;
+            }
+         }
       }
-      check.crc = gb_crc32(pixel, sizeof(pixel));
-      check.expected = gb_crc32(reference, sizeof(reference));
+      check.crc = gb_crc32(got, 4 * pixels);
+      check.expected = gb_crc32(want, 4 * pixels);
+      free(want);
+      free(got);
    }
    check_gl();
    return check;
@@ -276,7 +326,7 @@ query(const struct context *c, GLuint q)
 
 static void
 run_pass(const struct context *c, const struct gb_gl_work *w, const struct assets *a,
-         int depth, bool timed, int warm_ms, int runs, int run_ms, struct gb_pass *p)
+         int depth, bool timed, int warm_ms, int runs, int run_ms, struct gb_pass *p, uint64_t *last)
 {
    struct slot { GLsync fence; uint64_t submit; GLuint q[2]; } slots[64] = {0};
    memset(p, 0, sizeof(*p));
@@ -348,6 +398,7 @@ run_pass(const struct context *c, const struct gb_gl_work *w, const struct asset
    }
    if (glGetError() != GL_NO_ERROR) p->failed = true;
    for (int i = 0; i < runs; i++) p->submits += p->win_count[i];
+   *last = sent;
 }
 
 static void
@@ -424,8 +475,7 @@ main(int argc, char **argv)
          skip = "matched compute local size exceeds device limits";
    }
    struct assets a = {0};
-   struct gb_check check = {0};
-   if (!skip) { setup(&c, &w, &a); if (do_verify) check = verify(&w, &a); }
+   if (!skip) setup(&c, &w, &a);
    int rc = 0;
    for (int i = 0; i < count; i++) {
       int depth = depths[i];
@@ -438,9 +488,16 @@ main(int argc, char **argv)
       bool timed = o.timestamps && c.timer && o.timed_runs > 0;
       if (o.timestamps && !c.timer) gb_json_str(&r.j, "timed_pass_skip", "64-bit timestamp queries unavailable");
       struct gb_pass u = {0}, t = {0};
-      run_pass(&c, &w, &a, depth, false, o.warmup_ms, o.runs, o.run_ms, &u);
-      if (timed && !u.failed) run_pass(&c, &w, &a, depth, true,
-                                     o.warmup_ms < 100 ? o.warmup_ms : 100, o.timed_runs, o.run_ms, &t);
+      struct gb_check check = {0}, pass_check;
+      uint64_t last = 0;
+      if (do_verify) poison(&w, &a);
+      run_pass(&c, &w, &a, depth, false, o.warmup_ms, o.runs, o.run_ms, &u, &last);
+      if (do_verify && !u.failed && last) { pass_check = verify(&w, &a, last); gb_check_then(&check, &pass_check); }
+      if (timed && !u.failed) {
+         if (do_verify) poison(&w, &a);
+         run_pass(&c, &w, &a, depth, true, o.warmup_ms < 100 ? o.warmup_ms : 100, o.timed_runs, o.run_ms, &t, &last);
+         if (do_verify && !t.failed && last) { pass_check = verify(&w, &a, last); gb_check_then(&check, &pass_check); }
+      }
       if (u.failed || t.failed || !u.submits || (timed && !t.submits)) {
          gb_result_finish(&r, "fail", NULL, "GPU wait/error, disjoint timer or no measured completions"); rc = 1;
       } else {
@@ -452,7 +509,9 @@ main(int argc, char **argv)
          gb_result_end_metrics(&r);
          gb_json_obj_begin(&r.j, "counts"); gb_json_int(&r.j, "submits", u.submits); gb_json_obj_end(&r.j);
          if (check.done) gb_result_check(&r, &check);
-         gb_result_finish(&r, "ok", "us_per_submit", NULL);
+         if (check.done && !check.valid) {
+            gb_result_finish(&r, "fail", NULL, "output does not match the reference"); rc = 1;
+         } else gb_result_finish(&r, "ok", "us_per_submit", NULL);
       }
       gb_pass_free(&u); gb_pass_free(&t);
    }

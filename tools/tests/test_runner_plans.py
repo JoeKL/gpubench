@@ -260,3 +260,21 @@ def test_suite_runner_maps_a_lane_named_after_the_api_to_its_executor(tmp_path, 
     )
 
     assert result.stdout.strip() == f"{executor} --test render.draws --depths 1 --verify"
+
+
+@pytest.mark.parametrize("setting,flag", [(None, True), ("1", True), ("0", False)])
+def test_gl_pair_runner_verifies_every_row_by_default(tmp_path, monkeypatch, setting, flag):
+    if setting is None:
+        monkeypatch.delenv("GB_VERIFY", raising=False)
+    else:
+        monkeypatch.setenv("GB_VERIFY", setting)
+    calls = tmp_path / "calls.txt"
+    executor = tmp_path / "gpubench-gl"
+    executor.write_text(f"#!/bin/sh\necho \"$*\" >> '{calls}'\n")
+    executor.chmod(0o755)
+    monkeypatch.setenv("GB_GL_BIN", str(executor))
+    subprocess.run(["sh", str(TOOLS / "run-gl-pair.sh"), str(tmp_path / "out")],
+                   check=True, capture_output=True, text=True, timeout=10)
+    runs = [line.split() for line in calls.read_text().splitlines() if "--test" in line.split()]
+    assert len(runs) == 18  # nine workloads, native GL and Zink
+    assert all(("--verify" in run) == flag for run in runs)

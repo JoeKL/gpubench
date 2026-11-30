@@ -230,7 +230,14 @@ struct gb_stream_test {
    void (*derive)(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us_per_submit);
    bool no_timed; /* never run the timed pass (the test has no GPU work to time) */
    /* Optional: compare the output of the submissions just run with the
-    * test's reference. Called with the queue idle, once per result. */
+    * test's reference. Called with the queue idle, once per result, or with
+    * --verify after every pass. */
    void (*check)(struct gb_vk *vk, void *state, struct gb_check *chk);
+   /* Optional, --verify only: overwrite the checked output with a value the
+    * workload never produces, before each pass. Called with the queue idle. */
+   void (*poison)(struct gb_vk *vk, void *state);
+   /* With --verify, a workload with no output records this exemption reason
+    * instead of a check. */
+   const char *check_exempt;
 };
 int gb_run_stream_test(const struct gb_opts *o, const struct gb_stream_test *t);

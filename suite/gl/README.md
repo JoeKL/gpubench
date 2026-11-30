@@ -57,7 +57,9 @@ Missing compute, FMA, or matched local-size support produces `status=skip`.
 One EGL default device and one context are supported. `--mode queues` and
 `procs`, and depths outside 1..64, produce explicit skips. Nonzero `--device`
 is rejected; use the platform's EGL device selection environment when needed.
-`--verify` checks deterministic render/compute readback before timing.
+`--verify` poisons the output before each pass and checks the drained pass's
+full render target or compute output (the geometry workload: one covered pixel;
+ALU: sampled lanes). A mismatch reports `status=fail` with `check.valid=false`.
 
 ## Timing and comparison limits
 

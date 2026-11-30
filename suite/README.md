@@ -78,19 +78,22 @@ Recorded standard Vulkan and GL runs request `--verify` by default.
 `GB_VERIFY=0` runs diagnostic captures without the opt-in checks.
 A timing with no passing recorded output check remains unverified.
 
-The Vulkan flag checks the final output after draining classic
-`compute.light`, `compute.heavy`, `render.light`, `render.heavy` and
-`copy.bw` streams in `mode=queue`. It also checks the resulting work
-in `concurrent.cr` and `sync.signal`. The checker compares sampled ALU
-lanes and a covered geometry pixel, and reads the full tested output for
-the other supported cases. A mismatch fails the row. The flag initializes
-copy and bandwidth inputs and orders reuse of shared destinations, so use
-fresh matched baselines for comparisons. Classic shared multi-queue and
-process modes report a skip with this flag. Runs with existing per-test
-oracles continue to report those checks.
+With `--verify`, the classic Vulkan tests poison their output before each
+pass and check it against a CPU reference after the pass drains, in every
+mode. `mode=queues` gives each queue its own output; `mode=procs` children
+send their checks to the parent, which combines them. ALU checks sample
+lanes, the geometry check samples a covered pixel, and render.tvb allows
+either colour within 1/8 pixel of a sliver edge; the other tests read their
+full output. query, mem.buffer and mem.image check the drawn target, the
+occlusion count, and an untimed allocate-use cycle. A mismatch fails the row
+with `check.valid=false`. `submit.empty` has no output; its rows carry
+`"check": {"exempt": true, "reason": "submissions have no output"}`.
+The flag initializes copy and bandwidth inputs and orders reuse of shared
+destinations, so use fresh matched baselines for comparisons. Runs with
+existing per-test oracles continue to report those checks.
 
-The GL classic suite reports the CRC of its untimed `--verify` output
-probe and its reference alongside successful rows from that run.
+The GL classic suite poisons and checks the drained output of each pass in
+the same way (`sync.finish` too); `compile.pso` rows are exempt.
 
 - **Warm-up:** `--warmup-ms` (default 300) of the same stream, discarded.
 - **Runs:** `--runs` (default 5) consecutive windows of `--run-ms` (default
