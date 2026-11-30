@@ -28,7 +28,14 @@ export function geometricMeanRatio(ratios) {
 }
 
 export function canCompare(run, row) {
-  return Boolean(run?.suite && !run.suite.includes("+dirty") && !run.comparisonIssue && !row?.comparisonIssue);
+  return Boolean(run?.suite && !run.suite.includes("+dirty") && !run.comparisonIssue &&
+    (!row || (!row.comparisonIssue && row.verification === "verified")));
+}
+
+export function verificationIssue(row) {
+  if (row?.verification === "failed") return "Output check failed";
+  if (row?.status === "ok" && row.verification !== "verified") return "Unverified";
+  return null;
 }
 
 function indexResults(runs) {
@@ -79,6 +86,7 @@ function compareSources(linuxSources, metalSources) {
   else if (linux.row.status !== "ok" || metal.row.status !== "ok") reason = "Failed or skipped";
   else if (!linuxSources.eligible || !metalSources.eligible) reason = "Suite revision unavailable";
   else if (linux.row.primary !== metal.row.primary) reason = "Different primary metrics";
+  else if (verificationIssue(linux.row) || verificationIssue(metal.row)) reason = "Output verification required";
   else if (linuxMetric && metalMetric) ratio = relative(linuxMetric, metalMetric);
   return { linux, metal, linuxMetric, metalMetric, reason: ratio == null ? reason ?? "Incompatible measurements" : null, ratio };
 }

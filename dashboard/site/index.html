@@ -8,7 +8,7 @@
   <title>GPU Benchmarks · Aurora Silicon</title>
   <link rel="icon" href="./aurora-silicon-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css?v=14">
-  <script src="./app.js?v=16" type="module"></script>
+  <script src="./app.js?v=17" type="module"></script>
 </head>
 <body>
   <header class="masthead">
@@ -167,7 +167,8 @@
 
       <details id="methodology" class="methodology">
         <summary>How comparisons are calculated</summary>
-        <p>Each comparison pairs one Linux API with Metal on the same chip, workload, parameters, mode, depth and primary metric. The table uses the newest run per API and configuration with a recorded, clean suite revision. Failed, skipped, ambiguous and incompatible results appear under Unmatched. The Metal executor records Vulkan-only ray-tracing pipeline scenes as unsupported.</p>
+        <p>Each comparison pairs one Linux API with Metal on the same chip, workload, parameters, mode, depth and primary metric. Both results need a passing recorded output check. Unverified values remain available under Unmatched. The <a href="./data/verification-audit.csv">row-by-row verification audit</a> distinguishes captures without a recorded check from rows whose source could not be established.</p>
+        <p>The table uses the newest run per API and configuration with a recorded, clean suite revision. Failed, skipped, ambiguous and incompatible results appear under Unmatched. The Metal executor records Vulkan-only ray-tracing pipeline scenes as unsupported.</p>
         <p>Direct3D 11 and Direct3D 12 measurements use DXVK and vkd3d-proton on Linux. Matched ratios include the Linux translation layer and use native Metal on the same Mac as the baseline. Translation can change the amount of API work performed.</p>
         <p>Ratios above 1× favor Linux. For metrics such as latency, the ratio is Metal time divided by Linux time. Bars use a logarithmic scale centered at 1×. Reciprocal ratios such as 0.5× and 2× extend the same distance in opposite directions.</p>
         <p>Average speed is the geometric mean of the ratios for all matched results in the group. Wins, losses and ties all contribute, and each depth counts separately. Counts use the reported medians. Look at the percentiles and sample counts in the workload inspector to judge how repeatable a lead may be. Driver builds, suite revisions, operating systems and run conditions vary.</p>
