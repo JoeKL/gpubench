@@ -17,6 +17,16 @@ APIS = {"vulkan", "metal", "gl-native", "gl-zink", "d3d11", "d3d12"}
 METRIC_FIELDS = ("unit", "better", "median", "p5", "p95", "n")
 
 
+def verification(row):
+    check = row.get("check")
+    if isinstance(check, dict):
+        if check.get("valid") is False:
+            return "failed"
+        if check.get("valid") is True and re.fullmatch(r"[0-9a-fA-F]{8}", str(check.get("crc"))):
+            return "verified"
+    return "unchecked"
+
+
 def project_row(row, line):
     if row["schema"] != "gpubench-result/1":
         raise ValueError(f"unsupported result schema on line {line}")
@@ -25,6 +35,7 @@ def project_row(row, line):
     if row["status"] not in ("ok", "skip", "fail"):
         raise ValueError(f"invalid status on line {line}")
     result = {key: row[key] for key in ("lane", "test", "params", "mode", "depth", "status")}
+    result["verification"] = verification(row)
     if row["status"] == "ok":
         metrics = {}
         for key, value in row["metrics"].items():

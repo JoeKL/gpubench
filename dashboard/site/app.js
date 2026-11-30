@@ -1,4 +1,4 @@
-import { buildComparisons, canCompare, compatible, geometricMeanRatio, metalPipelineUnsupported, relative, workloadKey } from "./comparison.js?v=10";
+import { buildComparisons, canCompare, compatible, geometricMeanRatio, informational, metalPipelineUnsupported, relative, verificationIssue, workloadKey } from "./comparison.js?v=12";
 import { BENCHMARK_GROUPS, benchmarkGroup, selectChartCases } from "./groups.js?v=9";
 
 const DEVICES = [
@@ -492,7 +492,7 @@ function renderOverview(entries) {
     const card = node("div", null, "overview-story");
     const coverage = d3dView() ? `${devices.size} ${devices.size === 1 ? "device" : "devices"} tested`
       : usable.every(({ linux }) => !canCompare(linux.run)) ? "The recorded suite revision does not qualify for Metal comparisons."
-      : "No matched Metal cases for this selection.";
+      : "No verified Linux and Metal pairs for this selection.";
     card.append(node("span", usable.length ? number.format(usable.length) : "—", "overview-number"),
       node("h3", usable.length ? "Measured cases" : "No measurements in this view"),
       node("p", usable.length ? coverage : "Choose another device or API."));
@@ -512,7 +512,8 @@ function renderOverview(entries) {
         const label = devices.size > 1 ? `${name} · ${entry.device.name}` : name;
         const term = node("dt", label);
         term.append(node("small", entry.configuration));
-        list.append(term, node("dd", displayValue(value.median, value.unit)));
+        const status = verificationIssue(entry.linux.row);
+        list.append(term, node("dd", [displayValue(value.median, value.unit), status].filter(Boolean).join(" · ")));
       }
       samples.append(list);
       root.replaceChildren(card, samples);
@@ -604,8 +605,10 @@ function renderComparisonRow(entry, extent) {
 
   const stack = node("td", null, "comparison-stack");
   stack.append(node("span", api.name), node("span", device.name, "comparison-chip"));
-  const linuxValue = linuxMetric ? displayValue(linuxMetric.median, linuxMetric.unit) : "—";
-  const metalValue = metalMetric ? displayValue(metalMetric.median, metalMetric.unit) : "—";
+  const measured = (metric, source) => metric
+    ? [displayValue(metric.median, metric.unit), verificationIssue(source.row)].filter(Boolean).join(" · ") : "—";
+  const linuxValue = measured(linuxMetric, linux);
+  const metalValue = measured(metalMetric, metal);
   const mobileValues = node("span", null, "comparison-mobile technical");
   mobileValues.append(node("span", `L ${linuxValue}`), node("span", `M ${metalValue}`));
   workload.append(mobileValues);
@@ -792,10 +795,10 @@ function renderMeasurements(series) {
       const cells = [
         record.name,
         row.depth,
-        value ? displayValue(value.median, value.unit) : status,
+        value ? [displayValue(value.median, value.unit), verificationIssue(row)].filter(Boolean).join(" · ") : status,
         value ? `${number.format(value.p5)}–${number.format(value.p95)} ${unitName(value.unit)}` : "—",
         value ? number.format(value.n) : "—",
-        row.comparisonIssue ?? (duplicate ? "Duplicate key"
+        row.comparisonIssue ?? (informational(row) ? "Informational" : duplicate ? "Duplicate key"
           : point?.ratio == null || record.id === "metal" ? "—" : `${axisNumber.format(point.ratio)}×`),
       ];
       const tr = node("tr");

@@ -28,7 +28,18 @@ export function geometricMeanRatio(ratios) {
 }
 
 export function canCompare(run, row) {
-  return Boolean(run?.suite && !run.suite.includes("+dirty") && !run.comparisonIssue && !row?.comparisonIssue);
+  return Boolean(run?.suite && !run.suite.includes("+dirty") && !run.comparisonIssue &&
+    (!row || (!row.comparisonIssue && !informational(row) && row.verification === "verified")));
+}
+
+export function informational(row) {
+  return row?.test === "overlap.passes";
+}
+
+export function verificationIssue(row) {
+  if (row?.verification === "failed") return "Output check failed";
+  if (row?.status === "ok" && row.verification !== "verified") return "Unverified";
+  return null;
 }
 
 function indexResults(runs) {
@@ -71,6 +82,8 @@ function compareSources(linuxSources, metalSources) {
   const metalMetric = metricFor(metal);
   let reason = linux?.run.comparisonIssue ?? metal?.run.comparisonIssue ??
     linux?.row.comparisonIssue ?? metal?.row.comparisonIssue;
+  if (!reason && (informational(linux?.row) || informational(metal?.row)))
+    reason = "Informational · includes solo submission overhead";
   let ratio = null;
   if (reason) return { linux, metal, linuxMetric, metalMetric, reason, ratio };
   if (!linux || !metal) reason = linux ? "Metal missing" : "Linux missing";
@@ -79,6 +92,7 @@ function compareSources(linuxSources, metalSources) {
   else if (linux.row.status !== "ok" || metal.row.status !== "ok") reason = "Failed or skipped";
   else if (!linuxSources.eligible || !metalSources.eligible) reason = "Suite revision unavailable";
   else if (linux.row.primary !== metal.row.primary) reason = "Different primary metrics";
+  else if (verificationIssue(linux.row) || verificationIssue(metal.row)) reason = "Output verification required";
   else if (linuxMetric && metalMetric) ratio = relative(linuxMetric, metalMetric);
   return { linux, metal, linuxMetric, metalMetric, reason: ratio == null ? reason ?? "Incompatible measurements" : null, ratio };
 }

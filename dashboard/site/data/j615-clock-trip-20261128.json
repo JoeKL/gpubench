@@ -127,5 +127,69 @@
         }
       }
     }
+  },
+  "saved_confirmation": {
+    "date": "2026-11-29",
+    "kernel": "7.3.0-aurora-edge",
+    "kernel_source": "933f822675e4d6d7197084f833d4aec3aecaa574",
+    "stage2_sha256_prefix": "c5d7ef6ceb95",
+    "source": "https://github.com/aurora-silicon/linux/pull/3189#issuecomment-7255609541",
+    "soc_die_trips": [
+      "passive",
+      "hot"
+    ],
+    "busy_effective_state_samples": {
+      "S8": 67
+    },
+    "workloads": {
+      "compute-d2": {
+        "test": "compute.heavy",
+        "params": {
+          "kind": "alu"
+        },
+        "depth": 2,
+        "wall_us_per_submit": 796.8127,
+        "gpu_interval_us": 612.458
+      },
+      "fill-1080p-d1": {
+        "test": "render.heavy",
+        "params": {
+          "kind": "fill",
+          "res": "1080p"
+        },
+        "depth": 1,
+        "wall_us_per_submit": 782.2686,
+        "gpu_interval_us": 454.583
+      },
+      "fill-1080p-d2": {
+        "test": "render.heavy",
+        "params": {
+          "kind": "fill",
+          "res": "1080p"
+        },
+        "depth": 2,
+        "wall_us_per_submit": 447.4273
+      },
+      "fill-2160p-d1": {
+        "test": "render.heavy",
+        "params": {
+          "kind": "fill",
+          "res": "2160p"
+        },
+        "depth": 1,
+        "wall_us_per_submit": 2135.2313,
+        "gpu_interval_us": 1787.875
+      },
+      "fill-720p-d1": {
+        "test": "render.heavy",
+        "params": {
+          "kind": "fill",
+          "res": "720p"
+        },
+        "depth": 1,
+        "wall_us_per_submit": 512.8205,
+        "gpu_interval_us": 211.625
+      }
+    }
   }
 }
