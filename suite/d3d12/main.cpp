@@ -19,8 +19,12 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#define VK_NO_PROTOTYPES
+#include <vulkan/vulkan_core.h>
+#include <dlfcn.h>
 #include <vkd3d_windows.h>
 #include <vkd3d_d3d12.h>
+#include <vkd3d_device_vkd3d_ext.h>
 #undef min
 #undef max
 #endif
@@ -76,6 +80,7 @@ struct d3d12_ctx {
    UINT rtv_inc = 0, dsv_inc = 0, cbv_srv_uav_inc = 0;
    char adapter_name[256] = "vkd3d-proton";
    uint32_t vendor_id = 0, device_id = 0;
+   char driver_info[256] = "";
    uint32_t shader_model = 0x60;
 #ifdef _WIN32
    HANDLE fence_ev = nullptr;
@@ -106,6 +111,33 @@ gpu_idle(d3d12_ctx &c)
       gb_die("D3D12 GPU idle wait failed");
 }
 
+#ifndef _WIN32
+/* Name the Vulkan device vkd3d-proton picked, so the record describes the GPU
+ * this run used. Without DXGI, that device is the only source for it. */
+static void
+describe_vk_device(d3d12_ctx &c)
+{
+   ComPtr<ID3D12DeviceExt> ext;
+   VkInstance inst; VkPhysicalDevice pdev; VkDevice vdev;
+   if (FAILED(c.dev->QueryInterface(IID_ID3D12DeviceExt, (void **)ext.put())) ||
+       FAILED(ext->GetVulkanHandles(&inst, &pdev, &vdev)))
+      return;
+   void *lib = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_NOLOAD); /* vkd3d-proton loaded it */
+   auto gipa = lib ? (PFN_vkGetInstanceProcAddr)dlsym(lib, "vkGetInstanceProcAddr") : nullptr;
+   auto props2 = gipa ? (PFN_vkGetPhysicalDeviceProperties2)gipa(inst, "vkGetPhysicalDeviceProperties2") : nullptr;
+   if (props2) {
+      VkPhysicalDeviceDriverProperties drv = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES};
+      VkPhysicalDeviceProperties2 p = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &drv};
+      props2(pdev, &p);
+      snprintf(c.adapter_name, sizeof(c.adapter_name), "%s", p.properties.deviceName);
+      snprintf(c.driver_info, sizeof(c.driver_info), "%s", drv.driverInfo);
+      c.vendor_id = p.properties.vendorID;
+      c.device_id = p.properties.deviceID;
+   }
+   if (lib) dlclose(lib);
+}
+#endif
+
 static void
 d3d12_init(d3d12_ctx &c, int dev_idx)
 {
@@ -130,8 +162,7 @@ d3d12_init(d3d12_ctx &c, int dev_idx)
    (void)dev_idx;
    hr_check(D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_12_0, IID_ID3D12Device, (void **)c.dev.put()),
             "D3D12CreateDevice");
-   const char *flt = getenv("VKD3D_FILTER_DEVICE_NAME");
-   if (flt && *flt) snprintf(c.adapter_name, sizeof(c.adapter_name), "%s", flt);
+   describe_vk_device(c);
 #endif
 
    D3D12_COMMAND_QUEUE_DESC qd = {};
@@ -160,6 +191,7 @@ emit_identity(struct gb_json *j, const d3d12_ctx &c)
    gb_json_str(j, "adapter", c.adapter_name);
    gb_json_int(j, "vendor_id", c.vendor_id);
    gb_json_int(j, "device_id", c.device_id);
+   if (c.driver_info[0]) gb_json_str(j, "driver_info", c.driver_info);
    gb_json_int(j, "timestamp_freq_hz", (int64_t)c.ts_freq);
    char smbuf[16];
    snprintf(smbuf, sizeof(smbuf), "%u_%u", (c.shader_model >> 4) & 0xf, c.shader_model & 0xf);

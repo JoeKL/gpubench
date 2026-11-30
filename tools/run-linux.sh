@@ -62,10 +62,20 @@ INFO=$("$EXE" --info 2>/dev/null) || { echo "gpubench-$API --info failed" >&2; e
 KREL=$(uname -r)
 MESA=$(printf '%s' "$INFO" | grep -o 'git-[0-9a-f]*' | head -1 | cut -c5-11)
 [ -n "$MESA" ] || MESA=$(printf '%s' "$INFO" | grep -o 'Mesa [0-9][^ ,)"]*' | head -1 | cut -d' ' -f2)
-# D3D runs on the Vulkan driver; only gpubench-vk reports its device and Mesa version.
-VK_INFO=""
-case "$API" in d3d*) VK_INFO=$("$BIN/gpubench-vk" --info 2>/dev/null)
-  [ -n "$MESA" ] || MESA=$(printf '%s' "$VK_INFO" | grep -o 'git-[0-9a-f]*' | head -1 | cut -c5-11);; esac
+# D3D runs on a Vulkan driver. gpubench-d3d12 names the driver it used; for
+# gpubench-d3d11, take the Mesa revision from gpubench-vk only when that probe
+# reports the adapter's vendor and device IDs, so it describes the same GPU.
+info_id() { printf '%s' "$1" | sed -n "s/.*\"$2\":\"\{0,1\}\([0-9a-fA-Fx]*\).*/\1/p"; }
+same_gpu() {
+  local v1 d1 v2 d2
+  v1=$(info_id "$1" vendor_id); d1=$(info_id "$1" device_id)
+  v2=$(info_id "$2" vendor_id); d2=$(info_id "$2" device_id)
+  [ -n "$v1$d1" ] && [ -n "$v2$d2" ] && [ $((v1)) -ne 0 ] && [ $((v1)) -eq $((v2)) ] && [ $((d1)) -eq $((d2)) ]
+}
+case "$API" in d3d*) if [ -z "$MESA" ]; then
+  VK_INFO=$("$BIN/gpubench-vk" --info 2>/dev/null) || VK_INFO=""
+  same_gpu "$INFO" "$VK_INFO" && MESA=$(printf '%s' "$VK_INFO" | grep -o 'git-[0-9a-f]*' | head -1 | cut -c5-11)
+fi;; esac
 DATE=$(date -u +%Y%m%d)
 REC=$(pick_record_dir "$OUTROOT/$DEVICE/linux/$DATE-$KREL-${MESA:-unknown}")
 mkdir -p "$REC"
@@ -160,8 +170,8 @@ done
 STATE_AFTER=$(state_json)
 FW=$(journalctl -k -b --no-pager -q 2>/dev/null | grep -iE '(aurora|asahi).*(firmware|fw).*version|firmware version' | tail -1 | sed 's/.*\(irmware\|fw\)[^0-9]*//I' | cut -c1-40)
 OSV=$(. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-linux}")
-GPU_NAME=$(printf '%s' "${VK_INFO:-$INFO}" | sed -n 's/.*"device_name":"\([^"]*\)".*/\1/p')
-[ -n "$GPU_NAME" ] || GPU_NAME=$(printf '%s' "$INFO" | sed -n 's/.*"\(renderer\|adapter\)":"\([^"]*\)".*/\2/p') # gl, or d3d without gpubench-vk
+GPU_NAME=$(printf '%s' "$INFO" | sed -n 's/.*"device_name":"\([^"]*\)".*/\1/p')
+[ -n "$GPU_NAME" ] || GPU_NAME=$(printf '%s' "$INFO" | sed -n 's/.*"\(renderer\|adapter\)":"\([^"]*\)".*/\2/p') # gl and d3d
 SUITE_SHA=$(cat "$BIN/SUITE_SHA" 2>/dev/null || git -C "$ROOT" describe --always --dirty=+dirty --abbrev=7 2>/dev/null || echo unknown)
 HEALTH=$(jobj gpu_log_lines "$(jstr "$(gpu_log)")" gpu_other_lines "$(jstr "$(gpu_notes)")" desktop_alive "$(desktop_alive)" stopped "$(jstr_or_null "$STOPPED")")
 jobj schema '"gpubench-record/1"' device "$(jstr "$DEVICE")" os '"linux"' os_version "$(jstr "$OSV")" \
