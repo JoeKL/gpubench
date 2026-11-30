@@ -40,6 +40,18 @@ test("both sides need recorded output verification before a ratio is shown", () 
   }
 });
 
+test("pass overlap remains available as measured data and never counts toward scores", () => {
+  const linux = result(200, { test: "overlap.passes" });
+  const metal = result(100, { test: "overlap.passes" });
+  const capture = run("vulkan", [linux]);
+  const [pair] = buildComparisons([capture, run("metal", [metal])]);
+  assert.equal(canCompare(capture, linux), false);
+  assert.equal(pair.ratio, null);
+  assert.match(pair.reason, /solo submission overhead/);
+  assert.equal(pair.linuxMetric.median, 200);
+  assert.equal(pair.metalMetric.median, 100);
+});
+
 test("a case matches only within its device, workload, mode, parameters, depth and metric", () => {
   const metal = run("metal", [result(100, { params: { size: 32, kind: "draw" } })]);
   const linux = run("vulkan", [

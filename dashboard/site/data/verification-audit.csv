@@ -16621,3 +16621,547 @@ neo/vulkan/2026-11-28T15:50:17Z,neo,vulkan,2026-11-28T15:50:17Z,206,rt,rt.scene,
 neo/vulkan/2026-11-28T15:50:17Z,neo,vulkan,2026-11-28T15:50:17Z,207,rt,rt.scene,"{""preset"":""medium"",""res"":""1920x1080"",""mesh-tris"":20000,""meshes"":10,""instances"":256,""water-tris"":32768,""seed"":1234,""tmax"":400,""alpha"":true,""blas"":""refit"",""dyn-patches"":4,""tlas"":""rebuild"",""moving"":0.25,""reflective"":0.5,""rpp"":1,""bounces"":1,""shadows"":true,""trace"":""query"",""camera"":""fixed""}",queue,2,ok,no recorded output check
 neo/vulkan/2026-11-28T15:50:17Z,neo,vulkan,2026-11-28T15:50:17Z,208,rt,rt.scene,"{""preset"":""medium"",""res"":""1920x1080"",""mesh-tris"":20000,""meshes"":10,""instances"":256,""water-tris"":32768,""seed"":1234,""tmax"":400,""alpha"":true,""blas"":""refit"",""dyn-patches"":4,""tlas"":""rebuild"",""moving"":0.5,""reflective"":0.5,""rpp"":1,""bounces"":1,""shadows"":true,""trace"":""query"",""camera"":""fixed""}",queue,2,ok,no recorded output check
 neo/vulkan/2026-11-28T15:50:17Z,neo,vulkan,2026-11-28T15:50:17Z,209,rt,rt.scene,"{""preset"":""medium"",""res"":""1920x1080"",""mesh-tris"":20000,""meshes"":10,""instances"":256,""water-tris"":32768,""seed"":1234,""tmax"":400,""alpha"":true,""blas"":""refit"",""dyn-patches"":4,""tlas"":""rebuild"",""moving"":1,""reflective"":0.5,""rpp"":1,""bounces"":1,""shadows"":true,""trace"":""query"",""camera"":""fixed""}",queue,2,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,1,suite,render.light,"{""kind"":""tri""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,2,suite,render.light,"{""kind"":""tri""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,3,suite,render.light,"{""kind"":""tri""}",queue,16,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,4,suite,render.light,"{""kind"":""clear""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,5,suite,render.light,"{""kind"":""clear""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,6,suite,render.light,"{""kind"":""clear""}",queue,16,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,7,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,8,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,9,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,16,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,10,suite,render.heavy,"{""kind"":""opaque"",""res"":""1080p""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,11,suite,render.heavy,"{""kind"":""opaque"",""res"":""1080p""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,12,suite,render.heavy,"{""kind"":""opaque"",""res"":""1080p""}",queue,16,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,13,suite,render.heavy,"{""kind"":""texture"",""res"":""1080p""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,14,suite,render.heavy,"{""kind"":""texture"",""res"":""1080p""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,15,suite,render.heavy,"{""kind"":""texture"",""res"":""1080p""}",queue,16,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,16,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,17,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,18,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,16,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,19,suite,compute.light,{},queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,20,suite,compute.light,{},queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,21,suite,compute.light,{},queue,16,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,22,suite,compute.heavy,"{""kind"":""alu""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,23,suite,compute.heavy,"{""kind"":""alu""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,24,suite,compute.heavy,"{""kind"":""alu""}",queue,16,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,25,suite,compute.heavy,"{""kind"":""bw""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,26,suite,compute.heavy,"{""kind"":""bw""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,27,suite,compute.heavy,"{""kind"":""bw""}",queue,16,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,28,suite,compress.bw,"{""kind"":""mrt4"",""res"":""1440p""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,29,suite,compress.bw,"{""kind"":""mrt4"",""res"":""1440p""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,30,suite,compress.bw,"{""kind"":""rgba32f"",""res"":""1440p""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,31,suite,compress.bw,"{""kind"":""rgba32f"",""res"":""1440p""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,32,suite,compress.bw,"{""kind"":""msaa4"",""res"":""1440p""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,33,suite,compress.bw,"{""kind"":""msaa4"",""res"":""1440p""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,34,suite,compress.bw,"{""kind"":""storage"",""res"":""1440p""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,35,suite,compress.bw,"{""kind"":""storage"",""res"":""1440p""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,36,suite,render.draws,"{""draws"":""1024"",""mode"":""direct""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,37,suite,render.draws,"{""draws"":""1024"",""mode"":""direct""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,38,suite,render.draws,"{""draws"":""1024"",""mode"":""mdi""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,39,suite,render.draws,"{""draws"":""1024"",""mode"":""mdi""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,40,suite,render.draws,"{""draws"":""4096"",""mode"":""direct""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,41,suite,render.draws,"{""draws"":""4096"",""mode"":""direct""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,42,suite,render.draws,"{""draws"":""4096"",""mode"":""mdi""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,43,suite,render.draws,"{""draws"":""4096"",""mode"":""mdi""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,44,suite,compute.uber,"{""kind"":""divergent""}",queue,1,ok,checked
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,45,suite,compute.uber,"{""kind"":""divergent""}",queue,4,ok,checked
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,46,suite,compute.uber,"{""kind"":""uniform""}",queue,1,ok,checked
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,47,suite,compute.uber,"{""kind"":""uniform""}",queue,4,ok,checked
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,48,suite,compute.image,"{""res"":""1080p""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,49,suite,compute.image,"{""res"":""1080p""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,50,suite,compile.pso,"{""kind"":""compute"",""count"":""32""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,51,suite,compile.pso,"{""kind"":""graphics"",""count"":""32""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,52,suite,compile.pso,"{""kind"":""uber"",""count"":""32""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,53,suite,sync.finish,"{""kind"":""fence""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,54,suite,sync.finish,"{""kind"":""finish""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,55,suite,render.shadow,"{""mode"":""depth_only"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,56,suite,render.shadow,"{""mode"":""depth_only"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,2,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,57,suite,render.shadow,"{""mode"":""alpha_test"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,58,suite,render.shadow,"{""mode"":""alpha_test"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,2,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,59,suite,transfer.ops,"{""kind"":""clear_4m""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,60,suite,transfer.ops,"{""kind"":""clear_4m""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,61,suite,transfer.ops,"{""kind"":""clear_16m""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,62,suite,transfer.ops,"{""kind"":""clear_16m""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,63,suite,transfer.ops,"{""kind"":""copy_b2i""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,64,suite,transfer.ops,"{""kind"":""copy_b2i""}",queue,4,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,65,suite,transfer.ops,"{""kind"":""mipchain""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,66,suite,transfer.ops,"{""kind"":""mipchain""}",queue,2,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,67,suite,render.postfx,"{""res"":""1080p"",""msaa"":""4""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,68,suite,render.postfx,"{""res"":""1080p"",""msaa"":""4""}",queue,2,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,69,suite,render.postfx,"{""res"":""1440p"",""msaa"":""4""}",queue,1,ok,no recorded output check
+m5-pro/gl-native/2026-11-30T10:04:49Z,m5-pro,gl-native,2026-11-30T10:04:49Z,70,suite,render.postfx,"{""res"":""1440p"",""msaa"":""4""}",queue,2,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,1,suite,render.light,"{""kind"":""tri""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,2,suite,render.light,"{""kind"":""tri""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,3,suite,render.light,"{""kind"":""tri""}",queue,16,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,4,suite,render.light,"{""kind"":""clear""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,5,suite,render.light,"{""kind"":""clear""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,6,suite,render.light,"{""kind"":""clear""}",queue,16,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,7,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,8,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,9,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,16,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,10,suite,render.heavy,"{""kind"":""opaque"",""res"":""1080p""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,11,suite,render.heavy,"{""kind"":""opaque"",""res"":""1080p""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,12,suite,render.heavy,"{""kind"":""opaque"",""res"":""1080p""}",queue,16,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,13,suite,render.heavy,"{""kind"":""texture"",""res"":""1080p""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,14,suite,render.heavy,"{""kind"":""texture"",""res"":""1080p""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,15,suite,render.heavy,"{""kind"":""texture"",""res"":""1080p""}",queue,16,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,16,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,17,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,18,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,16,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,19,suite,compute.light,{},queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,20,suite,compute.light,{},queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,21,suite,compute.light,{},queue,16,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,22,suite,compute.heavy,"{""kind"":""alu""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,23,suite,compute.heavy,"{""kind"":""alu""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,24,suite,compute.heavy,"{""kind"":""alu""}",queue,16,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,25,suite,compute.heavy,"{""kind"":""bw""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,26,suite,compute.heavy,"{""kind"":""bw""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,27,suite,compute.heavy,"{""kind"":""bw""}",queue,16,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,28,suite,compress.bw,"{""kind"":""mrt4"",""res"":""1440p""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,29,suite,compress.bw,"{""kind"":""mrt4"",""res"":""1440p""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,30,suite,compress.bw,"{""kind"":""rgba32f"",""res"":""1440p""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,31,suite,compress.bw,"{""kind"":""rgba32f"",""res"":""1440p""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,32,suite,compress.bw,"{""kind"":""msaa4"",""res"":""1440p""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,33,suite,compress.bw,"{""kind"":""msaa4"",""res"":""1440p""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,34,suite,compress.bw,"{""kind"":""storage"",""res"":""1440p""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,35,suite,compress.bw,"{""kind"":""storage"",""res"":""1440p""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,36,suite,render.draws,"{""draws"":""1024"",""mode"":""direct""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,37,suite,render.draws,"{""draws"":""1024"",""mode"":""direct""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,38,suite,render.draws,"{""draws"":""1024"",""mode"":""mdi""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,39,suite,render.draws,"{""draws"":""1024"",""mode"":""mdi""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,40,suite,render.draws,"{""draws"":""4096"",""mode"":""direct""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,41,suite,render.draws,"{""draws"":""4096"",""mode"":""direct""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,42,suite,render.draws,"{""draws"":""4096"",""mode"":""mdi""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,43,suite,render.draws,"{""draws"":""4096"",""mode"":""mdi""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,44,suite,compute.uber,"{""kind"":""divergent""}",queue,1,ok,checked
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,45,suite,compute.uber,"{""kind"":""divergent""}",queue,4,ok,checked
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,46,suite,compute.uber,"{""kind"":""uniform""}",queue,1,ok,checked
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,47,suite,compute.uber,"{""kind"":""uniform""}",queue,4,ok,checked
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,48,suite,compute.image,"{""res"":""1080p""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,49,suite,compute.image,"{""res"":""1080p""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,50,suite,compile.pso,"{""kind"":""compute"",""count"":""32""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,51,suite,compile.pso,"{""kind"":""graphics"",""count"":""32""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,52,suite,compile.pso,"{""kind"":""uber"",""count"":""32""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,53,suite,sync.finish,"{""kind"":""fence""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,54,suite,sync.finish,"{""kind"":""finish""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,55,suite,render.shadow,"{""mode"":""depth_only"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,56,suite,render.shadow,"{""mode"":""depth_only"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,2,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,57,suite,render.shadow,"{""mode"":""alpha_test"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,58,suite,render.shadow,"{""mode"":""alpha_test"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,2,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,59,suite,transfer.ops,"{""kind"":""clear_4m""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,60,suite,transfer.ops,"{""kind"":""clear_4m""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,61,suite,transfer.ops,"{""kind"":""clear_16m""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,62,suite,transfer.ops,"{""kind"":""clear_16m""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,63,suite,transfer.ops,"{""kind"":""copy_b2i""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,64,suite,transfer.ops,"{""kind"":""copy_b2i""}",queue,4,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,65,suite,transfer.ops,"{""kind"":""mipchain""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,66,suite,transfer.ops,"{""kind"":""mipchain""}",queue,2,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,67,suite,render.postfx,"{""res"":""1080p"",""msaa"":""4""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,68,suite,render.postfx,"{""res"":""1080p"",""msaa"":""4""}",queue,2,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,69,suite,render.postfx,"{""res"":""1440p"",""msaa"":""4""}",queue,1,ok,no recorded output check
+m5-pro/gl-zink/2026-11-30T10:06:58Z,m5-pro,gl-zink,2026-11-30T10:06:58Z,70,suite,render.postfx,"{""res"":""1440p"",""msaa"":""4""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,1,suite,submit.empty,{},queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,2,suite,submit.empty,{},queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,3,suite,submit.empty,{},queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,4,suite,submit.empty,{},queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,5,suite,submit.empty,{},queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,6,suite,submit.empty,{},queue,32,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,7,suite,submit.empty,{},queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,8,suite,compute.light,{},queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,9,suite,compute.light,{},queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,10,suite,compute.light,{},queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,11,suite,compute.light,{},queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,12,suite,compute.light,{},queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,13,suite,compute.light,{},queue,32,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,14,suite,compute.light,{},queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,15,suite,render.light,"{""kind"":""tri""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,16,suite,render.light,"{""kind"":""tri""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,17,suite,render.light,"{""kind"":""tri""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,18,suite,render.light,"{""kind"":""tri""}",queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,19,suite,render.light,"{""kind"":""tri""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,20,suite,render.light,"{""kind"":""tri""}",queue,32,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,21,suite,render.light,"{""kind"":""tri""}",queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,22,suite,render.light,"{""kind"":""clear""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,23,suite,render.light,"{""kind"":""clear""}",queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,24,suite,compute.heavy,"{""kind"":""alu""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,25,suite,compute.heavy,"{""kind"":""alu""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,26,suite,compute.heavy,"{""kind"":""alu""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,27,suite,compute.heavy,"{""kind"":""alu""}",queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,28,suite,compute.heavy,"{""kind"":""alu""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,29,suite,compute.heavy,"{""kind"":""alu""}",queue,32,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,30,suite,compute.heavy,"{""kind"":""alu""}",queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,31,suite,compute.heavy,"{""kind"":""bw""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,32,suite,compute.heavy,"{""kind"":""bw""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,33,suite,compute.heavy,"{""kind"":""bw""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,34,suite,compute.heavy,"{""kind"":""bw""}",queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,35,suite,compute.heavy,"{""kind"":""bw""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,36,suite,compute.heavy,"{""kind"":""bw""}",queue,32,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,37,suite,compute.heavy,"{""kind"":""bw""}",queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,38,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,39,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,40,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,41,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,42,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,43,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,32,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,44,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,45,suite,render.heavy,"{""kind"":""fill"",""res"":""720p""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,46,suite,render.heavy,"{""kind"":""fill"",""res"":""720p""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,47,suite,render.heavy,"{""kind"":""fill"",""res"":""720p""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,48,suite,render.heavy,"{""kind"":""fill"",""res"":""720p""}",queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,49,suite,render.heavy,"{""kind"":""fill"",""res"":""2160p""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,50,suite,render.heavy,"{""kind"":""fill"",""res"":""2160p""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,51,suite,render.heavy,"{""kind"":""fill"",""res"":""2160p""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,52,suite,render.heavy,"{""kind"":""fill"",""res"":""2160p""}",queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,53,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,54,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,55,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,56,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,57,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,58,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,32,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,59,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,60,suite,compute.light,{},queues,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,61,suite,compute.light,{},queues,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,62,suite,compute.light,{},queues,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,63,suite,render.light,"{""kind"":""tri""}",queues,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,64,suite,render.light,"{""kind"":""tri""}",queues,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,65,suite,render.light,"{""kind"":""tri""}",queues,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,66,suite,compute.heavy,"{""kind"":""alu""}",queues,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,67,suite,compute.heavy,"{""kind"":""alu""}",queues,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,68,suite,compute.heavy,"{""kind"":""alu""}",queues,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,69,suite,compute.light,{},procs,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,70,suite,compute.light,{},procs,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,71,suite,compute.light,{},procs,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,72,suite,compute.light,{},procs,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,73,suite,render.light,"{""kind"":""tri""}",procs,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,74,suite,render.light,"{""kind"":""tri""}",procs,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,75,suite,render.light,"{""kind"":""tri""}",procs,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,76,suite,render.light,"{""kind"":""tri""}",procs,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,77,suite,compute.heavy,"{""kind"":""alu""}",procs,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,78,suite,compute.heavy,"{""kind"":""alu""}",procs,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,79,suite,compute.heavy,"{""kind"":""alu""}",procs,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,80,suite,sync.signal,"{""kind"":""host"",""work"":""compute.light""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,81,suite,sync.signal,"{""kind"":""queue"",""sema"":""timeline"",""work"":""compute.light""}",queues,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,82,suite,sync.signal,"{""kind"":""queue"",""sema"":""binary"",""work"":""compute.light""}",queues,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,83,suite,copy.bw,"{""kind"":""buf2buf""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,84,suite,copy.bw,"{""kind"":""buf2buf""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,85,suite,copy.bw,"{""kind"":""buf2img""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,86,suite,copy.bw,"{""kind"":""buf2img""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,87,suite,copy.bw,"{""kind"":""fill""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,88,suite,copy.bw,"{""kind"":""fill""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,89,suite,concurrent.cr,"{""mode"":""queues"",""compute"":""compute.heavy:alu"",""render"":""render.heavy:fill:1080p""}",queues,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,90,suite,concurrent.cr,"{""mode"":""interleave"",""compute"":""compute.light"",""render"":""render.light:tri""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,91,suite,query,"{""kind"":""timestamp""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,92,suite,query,"{""kind"":""timestamp""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,93,suite,query,"{""kind"":""occlusion""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,94,suite,query,"{""kind"":""occlusion""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,95,suite,idle.wake,"{""gap_ms"":""2"",""work"":""compute.light""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,96,suite,idle.wake,"{""gap_ms"":""20"",""work"":""compute.light""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,97,suite,idle.wake,"{""gap_ms"":""200"",""work"":""compute.light""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,98,suite,mem.buffer,"{""size"":""4096""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,99,suite,mem.buffer,"{""size"":""65536""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,100,suite,mem.buffer,"{""size"":""1048576""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,101,suite,mem.buffer,"{""size"":""16777216""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,102,suite,mem.buffer,"{""size"":""67108864""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,103,suite,mem.image,"{""dim"":""256""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,104,suite,mem.image,"{""dim"":""1024""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,105,suite,mem.image,"{""dim"":""4096""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,106,suite,render.tvb,"{""tris"":""8192""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,107,suite,render.tvb,"{""tris"":""8192""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,108,suite,render.tvb,"{""tris"":""32768""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,109,suite,render.tvb,"{""tris"":""32768""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,110,suite,render.tvb,"{""tris"":""131072""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,111,suite,render.tvb,"{""tris"":""131072""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,112,suite,compute.uber,"{""kind"":""divergent""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,113,suite,compute.uber,"{""kind"":""divergent""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,114,suite,compute.uber,"{""kind"":""uniform""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,115,suite,compute.uber,"{""kind"":""uniform""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,116,suite,compute.uber,"{""kind"":""ilp""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,117,suite,compute.uber,"{""kind"":""ilp""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,118,suite,concurrent.sram,"{""res"":""720p"",""msaa"":""4"",""compute"":""uber.sram(16KB)"",""render"":""deferred:tile""}",queues,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,119,suite,concurrent.sram,"{""res"":""1080p"",""msaa"":""4"",""compute"":""uber.sram(16KB)"",""render"":""deferred:tile""}",queues,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,120,suite,compute.conv2d,"{""kind"":""gaussian"",""res"":""1080p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,121,suite,compute.conv2d,"{""kind"":""gaussian"",""res"":""1080p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,122,suite,compute.conv2d,"{""kind"":""bilateral"",""res"":""1080p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,123,suite,compute.conv2d,"{""kind"":""bilateral"",""res"":""1080p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,124,suite,compute.stereo,"{""disp"":""32""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,125,suite,compute.stereo,"{""disp"":""32""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,126,suite,compute.stereo,"{""disp"":""64""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,127,suite,compute.stereo,"{""disp"":""64""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,128,suite,compute.edge,"{""kind"":""sobel"",""res"":""1080p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,129,suite,compute.edge,"{""kind"":""sobel"",""res"":""1080p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,130,suite,compute.edge,"{""kind"":""harris"",""res"":""1080p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,131,suite,compute.edge,"{""kind"":""harris"",""res"":""1080p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,132,suite,render.deferred,"{""mode"":""tile"",""res"":""1080p"",""msaa"":""1""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,133,suite,render.deferred,"{""mode"":""tile"",""res"":""1080p"",""msaa"":""1""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,134,suite,render.deferred,"{""mode"":""dram"",""res"":""1080p"",""msaa"":""1""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,135,suite,render.deferred,"{""mode"":""dram"",""res"":""1080p"",""msaa"":""1""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,136,suite,render.deferred,"{""mode"":""tile"",""res"":""1080p"",""msaa"":""4""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,137,suite,render.deferred,"{""mode"":""tile"",""res"":""1080p"",""msaa"":""4""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,138,suite,render.deferred,"{""mode"":""dram"",""res"":""1080p"",""msaa"":""4""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,139,suite,render.deferred,"{""mode"":""dram"",""res"":""1080p"",""msaa"":""4""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,140,suite,render.mdi,"{""draws"":""1024"",""bindless"":""256""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,141,suite,render.mdi,"{""draws"":""1024"",""bindless"":""256""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,142,suite,render.mdi,"{""draws"":""4096"",""bindless"":""1024""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,143,suite,render.mdi,"{""draws"":""4096"",""bindless"":""1024""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,144,suite,render.mdi,"{""draws"":""10000"",""bindless"":""1024""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,145,suite,render.mdi,"{""draws"":""10000"",""bindless"":""1024""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,146,suite,compile.pso,"{""kind"":""compute"",""count"":""32""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,147,suite,compile.pso,"{""kind"":""graphics"",""count"":""32""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,148,suite,compile.pso,"{""kind"":""uber"",""count"":""32""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,149,suite,compress.bw,"{""kind"":""mrt4"",""res"":""1440p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,150,suite,compress.bw,"{""kind"":""mrt4"",""res"":""1440p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,151,suite,compress.bw,"{""kind"":""mrt4"",""res"":""2160p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,152,suite,compress.bw,"{""kind"":""mrt4"",""res"":""2160p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,153,suite,compress.bw,"{""kind"":""rgba32f"",""res"":""1440p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,154,suite,compress.bw,"{""kind"":""rgba32f"",""res"":""1440p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,155,suite,compress.bw,"{""kind"":""rgba32f"",""res"":""2160p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,156,suite,compress.bw,"{""kind"":""rgba32f"",""res"":""2160p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,157,suite,compress.bw,"{""kind"":""msaa4"",""res"":""1440p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,158,suite,compress.bw,"{""kind"":""msaa4"",""res"":""1440p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,159,suite,compress.bw,"{""kind"":""msaa4"",""res"":""2160p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,160,suite,compress.bw,"{""kind"":""msaa4"",""res"":""2160p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,161,suite,compress.bw,"{""kind"":""array"",""res"":""1440p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,162,suite,compress.bw,"{""kind"":""array"",""res"":""1440p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,163,suite,compress.bw,"{""kind"":""storage"",""res"":""1440p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,164,suite,compress.bw,"{""kind"":""storage"",""res"":""1440p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,165,suite,overlap.passes,"{""kind"":""comp_comp""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,166,suite,overlap.passes,"{""kind"":""comp_render""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,167,suite,overlap.passes,"{""kind"":""render_render""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,168,suite,overlap.passes,"{""kind"":""async_cr""}",queues,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,169,suite,render.shadow,"{""mode"":""depth_only"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,170,suite,render.shadow,"{""mode"":""depth_only"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,171,suite,render.shadow,"{""mode"":""depth_only"",""fmt"":""d16"",""res"":""2048"",""inst"":""2048""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,172,suite,render.shadow,"{""mode"":""depth_only"",""fmt"":""d16"",""res"":""2048"",""inst"":""2048""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,173,suite,render.shadow,"{""mode"":""alpha_test"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,174,suite,render.shadow,"{""mode"":""alpha_test"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,175,suite,compute.cull_mdi,"{""objs"":""16384"",""visible"":""25""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,176,suite,compute.cull_mdi,"{""objs"":""16384"",""visible"":""25""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,177,suite,compute.cull_mdi,"{""objs"":""16384"",""visible"":""75""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,178,suite,compute.cull_mdi,"{""objs"":""16384"",""visible"":""75""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,179,suite,render.bindless_ubo,"{""mode"":""ubo_vec4"",""draws"":""512""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,180,suite,render.bindless_ubo,"{""mode"":""ubo_vec4"",""draws"":""512""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,181,suite,render.bindless_ubo,"{""mode"":""ubo_vec4"",""draws"":""2048""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,182,suite,render.bindless_ubo,"{""mode"":""ubo_vec4"",""draws"":""2048""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,183,suite,render.bindless_ubo,"{""mode"":""desc_buf"",""draws"":""2048""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,184,suite,render.bindless_ubo,"{""mode"":""desc_buf"",""draws"":""2048""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,185,suite,compute.fp16,"{""mode"":""gemv""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,186,suite,compute.fp16,"{""mode"":""gemv""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,187,suite,compute.fp16,"{""mode"":""alu_mix""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,188,suite,compute.fp16,"{""mode"":""alu_mix""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,189,suite,transfer.ops,"{""kind"":""clear_4m""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,190,suite,transfer.ops,"{""kind"":""clear_4m""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,191,suite,transfer.ops,"{""kind"":""clear_16m""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,192,suite,transfer.ops,"{""kind"":""clear_16m""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,193,suite,transfer.ops,"{""kind"":""copy_b2i""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,194,suite,transfer.ops,"{""kind"":""copy_b2i""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,195,suite,transfer.ops,"{""kind"":""mipchain""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,196,suite,transfer.ops,"{""kind"":""mipchain""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,197,suite,render.postfx,"{""res"":""1080p"",""msaa"":""4""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,198,suite,render.postfx,"{""res"":""1080p"",""msaa"":""4""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,199,suite,render.postfx,"{""res"":""1440p"",""msaa"":""1""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,200,suite,render.postfx,"{""res"":""1440p"",""msaa"":""1""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,201,suite,render.postfx,"{""res"":""1440p"",""msaa"":""4""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T11:00:09Z,m4-mini,vulkan,2026-11-30T11:00:09Z,202,suite,render.postfx,"{""res"":""1440p"",""msaa"":""4""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,1,suite,submit.empty,{},queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,2,suite,submit.empty,{},queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,3,suite,submit.empty,{},queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,4,suite,submit.empty,{},queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,5,suite,submit.empty,{},queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,6,suite,submit.empty,{},queue,32,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,7,suite,submit.empty,{},queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,8,suite,compute.light,{},queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,9,suite,compute.light,{},queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,10,suite,compute.light,{},queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,11,suite,compute.light,{},queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,12,suite,compute.light,{},queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,13,suite,compute.light,{},queue,32,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,14,suite,compute.light,{},queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,15,suite,render.light,"{""kind"":""tri""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,16,suite,render.light,"{""kind"":""tri""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,17,suite,render.light,"{""kind"":""tri""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,18,suite,render.light,"{""kind"":""tri""}",queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,19,suite,render.light,"{""kind"":""tri""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,20,suite,render.light,"{""kind"":""tri""}",queue,32,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,21,suite,render.light,"{""kind"":""tri""}",queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,22,suite,render.light,"{""kind"":""clear""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,23,suite,render.light,"{""kind"":""clear""}",queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,24,suite,compute.heavy,"{""kind"":""alu""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,25,suite,compute.heavy,"{""kind"":""alu""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,26,suite,compute.heavy,"{""kind"":""alu""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,27,suite,compute.heavy,"{""kind"":""alu""}",queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,28,suite,compute.heavy,"{""kind"":""alu""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,29,suite,compute.heavy,"{""kind"":""alu""}",queue,32,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,30,suite,compute.heavy,"{""kind"":""alu""}",queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,31,suite,compute.heavy,"{""kind"":""bw""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,32,suite,compute.heavy,"{""kind"":""bw""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,33,suite,compute.heavy,"{""kind"":""bw""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,34,suite,compute.heavy,"{""kind"":""bw""}",queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,35,suite,compute.heavy,"{""kind"":""bw""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,36,suite,compute.heavy,"{""kind"":""bw""}",queue,32,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,37,suite,compute.heavy,"{""kind"":""bw""}",queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,38,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,39,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,40,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,41,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,42,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,43,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,32,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,44,suite,render.heavy,"{""kind"":""fill"",""res"":""1080p""}",queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,45,suite,render.heavy,"{""kind"":""fill"",""res"":""720p""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,46,suite,render.heavy,"{""kind"":""fill"",""res"":""720p""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,47,suite,render.heavy,"{""kind"":""fill"",""res"":""720p""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,48,suite,render.heavy,"{""kind"":""fill"",""res"":""720p""}",queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,49,suite,render.heavy,"{""kind"":""fill"",""res"":""2160p""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,50,suite,render.heavy,"{""kind"":""fill"",""res"":""2160p""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,51,suite,render.heavy,"{""kind"":""fill"",""res"":""2160p""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,52,suite,render.heavy,"{""kind"":""fill"",""res"":""2160p""}",queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,53,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,54,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,55,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,56,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,57,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,58,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,32,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,59,suite,render.heavy,"{""kind"":""geom"",""res"":""1080p""}",queue,64,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,60,suite,compute.light,{},queues,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,61,suite,compute.light,{},queues,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,62,suite,compute.light,{},queues,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,63,suite,render.light,"{""kind"":""tri""}",queues,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,64,suite,render.light,"{""kind"":""tri""}",queues,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,65,suite,render.light,"{""kind"":""tri""}",queues,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,66,suite,compute.heavy,"{""kind"":""alu""}",queues,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,67,suite,compute.heavy,"{""kind"":""alu""}",queues,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,68,suite,compute.heavy,"{""kind"":""alu""}",queues,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,69,suite,compute.light,{},procs,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,70,suite,compute.light,{},procs,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,71,suite,compute.light,{},procs,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,72,suite,compute.light,{},procs,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,73,suite,render.light,"{""kind"":""tri""}",procs,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,74,suite,render.light,"{""kind"":""tri""}",procs,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,75,suite,render.light,"{""kind"":""tri""}",procs,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,76,suite,render.light,"{""kind"":""tri""}",procs,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,77,suite,compute.heavy,"{""kind"":""alu""}",procs,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,78,suite,compute.heavy,"{""kind"":""alu""}",procs,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,79,suite,compute.heavy,"{""kind"":""alu""}",procs,8,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,80,suite,sync.signal,"{""kind"":""host"",""work"":""compute.light""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,81,suite,sync.signal,"{""kind"":""queue"",""sema"":""timeline"",""work"":""compute.light""}",queues,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,82,suite,sync.signal,"{""kind"":""queue"",""sema"":""binary"",""work"":""compute.light""}",queues,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,83,suite,copy.bw,"{""kind"":""buf2buf""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,84,suite,copy.bw,"{""kind"":""buf2buf""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,85,suite,copy.bw,"{""kind"":""buf2img""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,86,suite,copy.bw,"{""kind"":""buf2img""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,87,suite,copy.bw,"{""kind"":""fill""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,88,suite,copy.bw,"{""kind"":""fill""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,89,suite,concurrent.cr,"{""mode"":""queues"",""compute"":""compute.heavy:alu"",""render"":""render.heavy:fill:1080p""}",queues,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,90,suite,concurrent.cr,"{""mode"":""interleave"",""compute"":""compute.light"",""render"":""render.light:tri""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,91,suite,query,"{""kind"":""timestamp""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,92,suite,query,"{""kind"":""timestamp""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,93,suite,query,"{""kind"":""occlusion""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,94,suite,query,"{""kind"":""occlusion""}",queue,16,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,95,suite,idle.wake,"{""gap_ms"":""2"",""work"":""compute.light""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,96,suite,idle.wake,"{""gap_ms"":""20"",""work"":""compute.light""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,97,suite,idle.wake,"{""gap_ms"":""200"",""work"":""compute.light""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,98,suite,mem.buffer,"{""size"":""4096""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,99,suite,mem.buffer,"{""size"":""65536""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,100,suite,mem.buffer,"{""size"":""1048576""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,101,suite,mem.buffer,"{""size"":""16777216""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,102,suite,mem.buffer,"{""size"":""67108864""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,103,suite,mem.image,"{""dim"":""256""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,104,suite,mem.image,"{""dim"":""1024""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,105,suite,mem.image,"{""dim"":""4096""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,106,suite,render.tvb,"{""tris"":""8192""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,107,suite,render.tvb,"{""tris"":""8192""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,108,suite,render.tvb,"{""tris"":""32768""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,109,suite,render.tvb,"{""tris"":""32768""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,110,suite,render.tvb,"{""tris"":""131072""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,111,suite,render.tvb,"{""tris"":""131072""}",queue,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,112,suite,compute.uber,"{""kind"":""divergent""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,113,suite,compute.uber,"{""kind"":""divergent""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,114,suite,compute.uber,"{""kind"":""uniform""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,115,suite,compute.uber,"{""kind"":""uniform""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,116,suite,compute.uber,"{""kind"":""ilp""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,117,suite,compute.uber,"{""kind"":""ilp""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,118,suite,concurrent.sram,"{""res"":""720p"",""msaa"":""4"",""compute"":""uber.sram(16KB)"",""render"":""deferred:tile""}",queues,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,119,suite,concurrent.sram,"{""res"":""1080p"",""msaa"":""4"",""compute"":""uber.sram(16KB)"",""render"":""deferred:tile""}",queues,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,120,suite,compute.conv2d,"{""kind"":""gaussian"",""res"":""1080p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,121,suite,compute.conv2d,"{""kind"":""gaussian"",""res"":""1080p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,122,suite,compute.conv2d,"{""kind"":""bilateral"",""res"":""1080p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,123,suite,compute.conv2d,"{""kind"":""bilateral"",""res"":""1080p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,124,suite,compute.stereo,"{""disp"":""32""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,125,suite,compute.stereo,"{""disp"":""32""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,126,suite,compute.stereo,"{""disp"":""64""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,127,suite,compute.stereo,"{""disp"":""64""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,128,suite,compute.edge,"{""kind"":""sobel"",""res"":""1080p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,129,suite,compute.edge,"{""kind"":""sobel"",""res"":""1080p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,130,suite,compute.edge,"{""kind"":""harris"",""res"":""1080p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,131,suite,compute.edge,"{""kind"":""harris"",""res"":""1080p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,132,suite,render.deferred,"{""mode"":""tile"",""res"":""1080p"",""msaa"":""1""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,133,suite,render.deferred,"{""mode"":""tile"",""res"":""1080p"",""msaa"":""1""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,134,suite,render.deferred,"{""mode"":""dram"",""res"":""1080p"",""msaa"":""1""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,135,suite,render.deferred,"{""mode"":""dram"",""res"":""1080p"",""msaa"":""1""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,136,suite,render.deferred,"{""mode"":""tile"",""res"":""1080p"",""msaa"":""4""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,137,suite,render.deferred,"{""mode"":""tile"",""res"":""1080p"",""msaa"":""4""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,138,suite,render.deferred,"{""mode"":""dram"",""res"":""1080p"",""msaa"":""4""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,139,suite,render.deferred,"{""mode"":""dram"",""res"":""1080p"",""msaa"":""4""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,140,suite,render.mdi,"{""draws"":""1024"",""bindless"":""256""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,141,suite,render.mdi,"{""draws"":""1024"",""bindless"":""256""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,142,suite,render.mdi,"{""draws"":""4096"",""bindless"":""1024""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,143,suite,render.mdi,"{""draws"":""4096"",""bindless"":""1024""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,144,suite,render.mdi,"{""draws"":""10000"",""bindless"":""1024""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,145,suite,render.mdi,"{""draws"":""10000"",""bindless"":""1024""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,146,suite,compile.pso,"{""kind"":""compute"",""count"":""32""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,147,suite,compile.pso,"{""kind"":""graphics"",""count"":""32""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,148,suite,compile.pso,"{""kind"":""uber"",""count"":""32""}",queue,1,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,149,suite,compress.bw,"{""kind"":""mrt4"",""res"":""1440p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,150,suite,compress.bw,"{""kind"":""mrt4"",""res"":""1440p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,151,suite,compress.bw,"{""kind"":""mrt4"",""res"":""2160p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,152,suite,compress.bw,"{""kind"":""mrt4"",""res"":""2160p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,153,suite,compress.bw,"{""kind"":""rgba32f"",""res"":""1440p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,154,suite,compress.bw,"{""kind"":""rgba32f"",""res"":""1440p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,155,suite,compress.bw,"{""kind"":""rgba32f"",""res"":""2160p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,156,suite,compress.bw,"{""kind"":""rgba32f"",""res"":""2160p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,157,suite,compress.bw,"{""kind"":""msaa4"",""res"":""1440p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,158,suite,compress.bw,"{""kind"":""msaa4"",""res"":""1440p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,159,suite,compress.bw,"{""kind"":""msaa4"",""res"":""2160p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,160,suite,compress.bw,"{""kind"":""msaa4"",""res"":""2160p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,161,suite,compress.bw,"{""kind"":""array"",""res"":""1440p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,162,suite,compress.bw,"{""kind"":""array"",""res"":""1440p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,163,suite,compress.bw,"{""kind"":""storage"",""res"":""1440p""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,164,suite,compress.bw,"{""kind"":""storage"",""res"":""1440p""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,165,suite,overlap.passes,"{""kind"":""comp_comp""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,166,suite,overlap.passes,"{""kind"":""comp_render""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,167,suite,overlap.passes,"{""kind"":""render_render""}",queue,2,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,168,suite,overlap.passes,"{""kind"":""async_cr""}",queues,4,ok,no recorded output check
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,169,suite,render.shadow,"{""mode"":""depth_only"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,170,suite,render.shadow,"{""mode"":""depth_only"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,171,suite,render.shadow,"{""mode"":""depth_only"",""fmt"":""d16"",""res"":""2048"",""inst"":""2048""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,172,suite,render.shadow,"{""mode"":""depth_only"",""fmt"":""d16"",""res"":""2048"",""inst"":""2048""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,173,suite,render.shadow,"{""mode"":""alpha_test"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,174,suite,render.shadow,"{""mode"":""alpha_test"",""fmt"":""d32f"",""res"":""2048"",""inst"":""2048""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,175,suite,compute.cull_mdi,"{""objs"":""16384"",""visible"":""25""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,176,suite,compute.cull_mdi,"{""objs"":""16384"",""visible"":""25""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,177,suite,compute.cull_mdi,"{""objs"":""16384"",""visible"":""75""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,178,suite,compute.cull_mdi,"{""objs"":""16384"",""visible"":""75""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,179,suite,render.bindless_ubo,"{""mode"":""ubo_vec4"",""draws"":""512""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,180,suite,render.bindless_ubo,"{""mode"":""ubo_vec4"",""draws"":""512""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,181,suite,render.bindless_ubo,"{""mode"":""ubo_vec4"",""draws"":""2048""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,182,suite,render.bindless_ubo,"{""mode"":""ubo_vec4"",""draws"":""2048""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,183,suite,render.bindless_ubo,"{""mode"":""desc_buf"",""draws"":""2048""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,184,suite,render.bindless_ubo,"{""mode"":""desc_buf"",""draws"":""2048""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,185,suite,compute.fp16,"{""mode"":""gemv""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,186,suite,compute.fp16,"{""mode"":""gemv""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,187,suite,compute.fp16,"{""mode"":""alu_mix""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,188,suite,compute.fp16,"{""mode"":""alu_mix""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,189,suite,transfer.ops,"{""kind"":""clear_4m""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,190,suite,transfer.ops,"{""kind"":""clear_4m""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,191,suite,transfer.ops,"{""kind"":""clear_16m""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,192,suite,transfer.ops,"{""kind"":""clear_16m""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,193,suite,transfer.ops,"{""kind"":""copy_b2i""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,194,suite,transfer.ops,"{""kind"":""copy_b2i""}",queue,4,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,195,suite,transfer.ops,"{""kind"":""mipchain""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,196,suite,transfer.ops,"{""kind"":""mipchain""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,197,suite,render.postfx,"{""res"":""1080p"",""msaa"":""4""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,198,suite,render.postfx,"{""res"":""1080p"",""msaa"":""4""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,199,suite,render.postfx,"{""res"":""1440p"",""msaa"":""1""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,200,suite,render.postfx,"{""res"":""1440p"",""msaa"":""1""}",queue,2,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,201,suite,render.postfx,"{""res"":""1440p"",""msaa"":""4""}",queue,1,ok,checked
+m4-mini/vulkan/2026-11-30T12:39:02Z,m4-mini,vulkan,2026-11-30T12:39:02Z,202,suite,render.postfx,"{""res"":""1440p"",""msaa"":""4""}",queue,2,ok,checked

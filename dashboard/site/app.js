@@ -1,4 +1,4 @@
-import { buildComparisons, canCompare, compatible, geometricMeanRatio, metalPipelineUnsupported, relative, verificationIssue, workloadKey } from "./comparison.js?v=11";
+import { buildComparisons, canCompare, compatible, geometricMeanRatio, informational, metalPipelineUnsupported, relative, verificationIssue, workloadKey } from "./comparison.js?v=12";
 import { BENCHMARK_GROUPS, benchmarkGroup, selectChartCases } from "./groups.js?v=9";
 
 const DEVICES = [
@@ -798,7 +798,7 @@ function renderMeasurements(series) {
         value ? [displayValue(value.median, value.unit), verificationIssue(row)].filter(Boolean).join(" · ") : status,
         value ? `${number.format(value.p5)}–${number.format(value.p95)} ${unitName(value.unit)}` : "—",
         value ? number.format(value.n) : "—",
-        row.comparisonIssue ?? (duplicate ? "Duplicate key"
+        row.comparisonIssue ?? (informational(row) ? "Informational" : duplicate ? "Duplicate key"
           : point?.ratio == null || record.id === "metal" ? "—" : `${axisNumber.format(point.ratio)}×`),
       ];
       const tr = node("tr");

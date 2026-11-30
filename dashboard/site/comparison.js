@@ -29,7 +29,11 @@ export function geometricMeanRatio(ratios) {
 
 export function canCompare(run, row) {
   return Boolean(run?.suite && !run.suite.includes("+dirty") && !run.comparisonIssue &&
-    (!row || (!row.comparisonIssue && row.verification === "verified")));
+    (!row || (!row.comparisonIssue && !informational(row) && row.verification === "verified")));
+}
+
+export function informational(row) {
+  return row?.test === "overlap.passes";
 }
 
 export function verificationIssue(row) {
@@ -78,6 +82,8 @@ function compareSources(linuxSources, metalSources) {
   const metalMetric = metricFor(metal);
   let reason = linux?.run.comparisonIssue ?? metal?.run.comparisonIssue ??
     linux?.row.comparisonIssue ?? metal?.row.comparisonIssue;
+  if (!reason && (informational(linux?.row) || informational(metal?.row)))
+    reason = "Informational · includes solo submission overhead";
   let ratio = null;
   if (reason) return { linux, metal, linuxMetric, metalMetric, reason, ratio };
   if (!linux || !metal) reason = linux ? "Metal missing" : "Linux missing";
