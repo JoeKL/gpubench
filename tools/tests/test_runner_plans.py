@@ -78,8 +78,9 @@ def test_suite_runner_can_use_a_literal_plan_with_metacharacters(tmp_path, monke
     ("gl", "suite", None, " --verify"),
     ("gl", "gl", None, " --verify"),
     ("vk", "rt", None, ""),
-    ("mtl", "suite", None, ""),
+    ("mtl", "suite", None, " --verify"),
     ("gl", "suite", "0", ""),
+    ("mtl", "suite", "0", ""),
 ])
 def test_recorded_suite_output_verification_defaults(tmp_path, monkeypatch, api, lane, setting, flag):
     if setting is None:

@@ -74,7 +74,7 @@ references, encode, commit), because Metal has no reusable command buffers.
 
 ## Timing method (both executors)
 
-Recorded standard Vulkan and GL runs request `--verify` by default.
+Recorded standard Vulkan, GL and Metal runs request `--verify` by default.
 `GB_VERIFY=0` runs diagnostic captures without the opt-in checks.
 A timing with no passing recorded output check remains unverified.
 
@@ -94,6 +94,14 @@ existing per-test oracles continue to report those checks.
 
 The GL classic suite poisons and checks the drained output of each pass in
 the same way (`sync.finish` too); `compile.pso` rows are exempt.
+
+The Metal flag checks the same classic cases against the same references
+and CRCs, plus `render.tvb` and `diag.fill`. It overwrites each checked
+output before every depth's stream and reads it after the stream drains.
+Geometry and TVB rows check one covered pixel; Metal's bottom row is
+Vulkan's top row. Light compute and render outputs use hazard-tracked
+resources with this flag, so successive submits write in order.
+`submit.empty` has no output and records `"check": {"exempt": true}`.
 
 - **Warm-up:** `--warmup-ms` (default 300) of the same stream, discarded.
 - **Runs:** `--runs` (default 5) consecutive windows of `--run-ms` (default
