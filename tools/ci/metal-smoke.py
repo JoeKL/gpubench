@@ -17,7 +17,7 @@ if not verify:
     print("this executor has no --verify; running without output checks")
 bad = []
 for test in tests:
-    cmd = [exe, "--test", test, *verify, "--depths", "1", "--runs", "1", "--run-ms", "20", "--warmup-ms", "5"]
+    cmd = [exe, "--test", test, *verify, "--depths", "1", "--runs", "1", "--run-ms", "500", "--warmup-ms", "100"]
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     rows = []
     for line in p.stdout.splitlines():
