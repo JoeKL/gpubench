@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 #include "gb_common.h"
+#include "gb_games_ref.h"
 #include "gb_params.h"
 #include "gb_wave1_ref.h"
 #include "gb_wave2_ref.h"
@@ -4416,6 +4417,122 @@ static const struct mtest t_render_pass_chain = {
    .setup = pass_chain_setup, .encode = pass_chain_encode, .derive = pass_chain_derive, .check = pass_chain_check,
 };
 
+/* ======================= game-derived benchmarks ======================= */
+
+static bool
+parse_game_res(const char *s, uint32_t *w, uint32_t *h)
+{
+   if (!strcmp(s, "native")) *w = 3024, *h = 1964;
+   else if (!strcmp(s, "half")) *w = 1512, *h = 982;
+   else if (!strcmp(s, "1080p")) *w = 1920, *h = 1080;
+   else if (!strcmp(s, "720p")) *w = 1280, *h = 720;
+   else return false;
+   return true;
+}
+
+/* ---- compute.tile_reduce ---- */
+
+@interface GBTileReduceState : NSObject
+@property(nonatomic) uint32_t w, h, tile, tx, ty;
+@property(nonatomic, strong) id<MTLComputePipelineState> cp;
+@property(nonatomic, strong) id<MTLTexture> src, dst;
+@property(nonatomic) uint32_t *ref;
+@property(nonatomic) uint32_t refCrc;
+@end
+@implementation GBTileReduceState
+- (void)dealloc { free(_ref); }
+@end
+
+static id
+tile_reduce_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   const char *res_s = gb_param(o, "res", "native");
+   long tile = gb_param_int(o, "tile", 16);
+   uint32_t w = 0, h = 0;
+   if (!parse_game_res(res_s, &w, &h)) {
+      snprintf(err, n, "bad res %s (native|half|1080p|720p)", res_s);
+      return nil;
+   }
+   if (tile != 8 && tile != 16 && tile != 32) {
+      snprintf(err, n, "tile must be 8, 16 or 32");
+      return nil;
+   }
+   GBTileReduceState *st = [GBTileReduceState new];
+   st.w = w;
+   st.h = h;
+   st.tile = (uint32_t)tile;
+   st.tx = (w + st.tile - 1) / st.tile;
+   st.ty = (h + st.tile - 1) / st.tile;
+   st.cp = cpipe(tile == 8 ? "tile_reduce8_main" : tile == 16 ? "tile_reduce16_main" : "tile_reduce32_main");
+   if (st.cp.maxTotalThreadsPerThreadgroup < (NSUInteger)(tile * tile)) {
+      snprintf(err, n, "pipeline allows %lu threads per threadgroup", (unsigned long)st.cp.maxTotalThreadsPerThreadgroup);
+      return nil;
+   }
+   size_t bytes = (size_t)w * h * 4;
+   id<MTLBuffer> stg = buf(bytes, true);
+   gb_tile_reduce_fill_input(stg.contents, w, h);
+   st.ref = malloc((size_t)st.tx * st.ty * 16);
+   st.refCrc = gb_tile_reduce_ref(stg.contents, w, h, st.tile, st.ref);
+   st.src = tex_ex(w, h, MTLPixelFormatR32Uint, 1, MTLStorageModePrivate, MTLTextureUsageShaderRead);
+   st.dst = tex_ex(st.tx, st.ty, MTLPixelFormatRGBA32Uint, 1, MTLStorageModePrivate, MTLTextureUsageShaderWrite);
+   id<MTLCommandQueue> q = [g_dev newCommandQueue];
+   id<MTLCommandBuffer> cb = [q commandBuffer];
+   id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+   [b copyFromBuffer:stg
+            sourceOffset:0
+       sourceBytesPerRow:(NSUInteger)w * 4
+     sourceBytesPerImage:bytes
+              sourceSize:MTLSizeMake(w, h, 1)
+               toTexture:st.src
+        destinationSlice:0
+        destinationLevel:0
+       destinationOrigin:MTLOriginMake(0, 0, 0)];
+   [b endEncoding];
+   [cb commit];
+   [cb waitUntilCompleted];
+   return st;
+}
+
+static void
+tile_reduce_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
+{
+   (void)k;
+   GBTileReduceState *st = state;
+   uint32_t pc[2] = {st.w, st.h};
+   id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+   [e setComputePipelineState:st.cp];
+   [e setTexture:st.src atIndex:0];
+   [e setTexture:st.dst atIndex:1];
+   [e setBytes:pc length:sizeof(pc) atIndex:0];
+   [e dispatchThreadgroups:MTLSizeMake(st.tx, st.ty, 1) threadsPerThreadgroup:MTLSizeMake(st.tile, st.tile, 1)];
+   [e endEncoding];
+}
+
+static void
+tile_reduce_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   uint32_t w = 3024, h = 1964;
+   parse_game_res(gb_param(o, "res", "native"), &w, &h);
+   gb_derive_rate(r, "mpix_s", "Mpix/s", us, (double)w * h);
+}
+
+static void
+tile_reduce_check(id state, struct gb_check *chk)
+{
+   GBTileReduceState *st = state;
+   size_t words = (size_t)st.tx * st.ty * 4;
+   uint32_t *got = malloc(words * sizeof(uint32_t));
+   mtl_tex_readback(st.dst, got, st.tx, st.ty, 16u);
+   gb_check_words(chk, got, st.ref, st.refCrc, words);
+   free(got);
+}
+
+static const char *const tile_reduce_params[] = {"res", "tile", NULL};
+static const struct mtest t_compute_tile_reduce = {
+   .name = "compute.tile_reduce", .known = tile_reduce_params, .depths = {1, 4}, .nd = 2,
+   .setup = tile_reduce_setup, .encode = tile_reduce_encode, .derive = tile_reduce_derive, .check = tile_reduce_check,
+};
+
 /* ======================= table ======================= */
 
 static int st_empty(const struct gb_opts *o) { return run_stream_test(o, &t_submit_empty); }
@@ -4442,6 +4559,7 @@ static int st_fp16(const struct gb_opts *o) { return run_stream_test(o, &t_compu
 static int st_xfer(const struct gb_opts *o) { return run_stream_test(o, &t_transfer_ops); }
 static int st_postfx(const struct gb_opts *o) { return run_stream_test(o, &t_render_postfx); }
 static int st_pass_chain(const struct gb_opts *o) { return run_stream_test(o, &t_render_pass_chain); }
+static int st_tile_reduce(const struct gb_opts *o) { return run_stream_test(o, &t_compute_tile_reduce); }
 
 static const struct {
    const char *name;
@@ -4480,6 +4598,8 @@ static const struct {
    {"transfer.ops", st_xfer},
    {"render.postfx", st_postfx},
    {"render.pass_chain", st_pass_chain},
+   /* game-derived benchmarks */
+   {"compute.tile_reduce", st_tile_reduce},
    {NULL, NULL},
 };
 
