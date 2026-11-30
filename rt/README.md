@@ -88,6 +88,18 @@ the exact numbers.)
   updated, keeps stale bounds, overruns its update scratch or is referenced at the wrong address fails
   the check (or loses the device).
 
+  `op=build` models the frames where GTA V Enhanced builds new bottom-level structures, about 20 a
+  frame and hundreds after a camera cut, each in its own call: every frame builds every BLAS anew
+  (`PREFER_FAST_TRACE | ALLOW_COMPACTION`, its own scratch region and guard) instead of updating it,
+  and follows each build with the post-build info vkd3d-proton records for a new D3D12 structure: a
+  barrier, `vkCmdWriteAccelerationStructuresPropertiesKHR` of the compacted size into a query and
+  `vkCmdCopyQueryPoolResults` into a buffer. Use `batch=0` for the game's one call per structure
+  (`batch=1` builds them all in one call, then one query). Metal builds each structure and writes its
+  compacted size (`writeCompactedAccelerationStructureSize`) in the same encoder. `gpu_update_us` is
+  then the builds and their queries. The check adds: every copied compacted size must be nonzero and
+  at most the structure's size. Example (one steady GTA V frame): `--param op=build --param count=24
+  --param batch=0`.
+
 ## Executor interface
 
 Both executors implement the suite's interface (`suite/README.md`, "Executor interface") and print

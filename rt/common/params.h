@@ -48,7 +48,9 @@ typedef struct rt_params {
    float eps;              /* trav gap: gap between the rays and every triangle's box */
    uint32_t count;         /* asupdate: bottom-level structures updated per frame */
    char place[16];         /* asupdate: packed | separate */
-   int batch;              /* asupdate: 1 = all updates in one build call, 0 = one call each */
+   int batch;              /* asupdate: 1 = all updates (or builds) in one build call, 0 = one call each */
+   char op[16];            /* asupdate: refit (update every BLAS) | build (build every BLAS anew, then
+                              query its compacted size, as vkd3d-proton does for D3D12 post-build info) */
 } rt_params;
 
 typedef struct rt_run {

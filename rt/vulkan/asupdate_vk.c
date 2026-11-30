@@ -7,6 +7,11 @@
  *                   addresses vkGetAccelerationStructureDeviceAddressKHR returns.
  *   place=separate  one buffer per BLAS, the update scratch regions (and guards) in one buffer.
  *   batch=1         every update in one vkCmdBuildAccelerationStructuresKHR call; batch=0: one each.
+ *   op=build        build every BLAS anew instead (PREFER_FAST_TRACE | ALLOW_COMPACTION, its own scratch
+ *                   region), each followed by its compacted-size query: a barrier, the property written
+ *                   to a query and the query copied to a buffer, the post-build info vkd3d-proton
+ *                   records after each new D3D12 structure (GTA V Enhanced builds its new BLAS one call
+ *                   each, ~20 a frame). With batch=1 one call builds them all and one query covers them.
  * Per frame: copy the frame's pose (A on even frames, B on odd) into the live vertex buffer, update
  * every BLAS, rebuild the TLAS. The timed pass stamps the update call(s) and the TLAS build.
  * Check the last submitted pose and the next two transitions by tracing the current TLAS and
@@ -43,6 +48,11 @@ typedef struct asu {
    VkAccelerationStructureGeometryKHR tgeom;
    VkAccelerationStructureBuildRangeInfoKHR trange;
    VkQueryPool qp;
+   int build_op;                                    /* op=build */
+   VkBuildAccelerationStructureFlagsKHR blas_flags;
+   VkQueryPool cq;                                  /* op=build: compacted sizes, count per slot */
+   vk_buf csize;                                    /* op=build: the copied sizes, count per slot */
+   uint32_t csize_bad;
    uint64_t ts_mask;
    double ts_ns;
    rt_vec upd_us, tlas_us, gpu_us;
@@ -69,27 +79,52 @@ static VkDeviceSize scratch_align(const asu *m)
    return al ? al : 256;
 }
 
-/* The update (mode UPDATE) or initial build (BUILD, scratch at `build_scr`) of every BLAS. */
-static void record_blas(asu *m, VkCommandBuffer cb, int update, const vk_buf *build_scr,
-                        const VkDeviceSize *build_off)
+static VkDeviceSize scr_size(const asu *m, uint32_t i)
 {
+   return m->build_op ? m->sz[i].buildScratchSize : m->sz[i].updateScratchSize;
+}
+
+/* op=build: the compacted sizes of BLAS first..first+count-1, queried into slot `slot`'s queries and
+ * copied to its part of `csize`. */
+static void record_sizes(asu *m, VkCommandBuffer cb, uint32_t slot, uint32_t first, uint32_t count)
+{
+   const uint32_t q = slot * m->g.count + first;
+   vk_barrier(cb, ST_AS, VK_ACCESS_2_ACCELERATION_STRUCTURE_WRITE_BIT_KHR,
+              ST_AS | VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR);
+   m->c->CmdWriteASProps(cb, count, &m->blas[first], VK_QUERY_TYPE_ACCELERATION_STRUCTURE_COMPACTED_SIZE_KHR, m->cq, q);
+   vkCmdCopyQueryPoolResults(cb, m->cq, q, count, m->csize.buf, (VkDeviceSize)q * 8, 8,
+                             VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT);
+   vk_barrier(cb, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, ST_AS, 0);
+}
+
+/* The frame's work on every BLAS (`frame`: update, or with op=build a new build, on the frame
+ * scratch regions) or the initial build (scratch at `build_scr`). */
+static void record_blas(asu *m, VkCommandBuffer cb, int frame, const vk_buf *build_scr,
+                        const VkDeviceSize *build_off, uint32_t slot)
+{
+   const int update = frame && !m->build_op;
    for (uint32_t i = 0; i < m->g.count; i++) {
       m->infos[i] = (VkAccelerationStructureBuildGeometryInfoKHR){
          .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR,
          .type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR,
-         .flags = VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR,
+         .flags = m->blas_flags,
          .mode = update ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR : VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR,
          .srcAccelerationStructure = update ? m->blas[i] : VK_NULL_HANDLE,
          .dstAccelerationStructure = m->blas[i],
          .geometryCount = m->g.b[i].ngeom,
          .pGeometries = &m->geoms[m->gfirst[i]],
-         .scratchData.deviceAddress = update ? m->owner->addr + m->scr_off[i] : build_scr->addr + build_off[i]};
+         .scratchData.deviceAddress = frame ? m->owner->addr + m->scr_off[i] : build_scr->addr + build_off[i]};
       m->rps[i] = &m->ranges[m->gfirst[i]];
    }
-   if (m->p->batch || !update) {
+   const int sizes = frame && m->build_op;
+   if (m->p->batch || !frame) {
       m->c->CmdBuildAS(cb, m->g.count, m->infos, m->rps);
+      if (sizes) record_sizes(m, cb, slot, 0, m->g.count);
    } else {
-      for (uint32_t i = 0; i < m->g.count; i++) m->c->CmdBuildAS(cb, 1, &m->infos[i], &m->rps[i]);
+      for (uint32_t i = 0; i < m->g.count; i++) {
+         m->c->CmdBuildAS(cb, 1, &m->infos[i], &m->rps[i]);
+         if (sizes) record_sizes(m, cb, slot, i, 1);
+      }
    }
 }
 
@@ -108,9 +143,11 @@ static void record_tlas(asu *m, VkCommandBuffer cb)
    m->c->CmdBuildAS(cb, 1, &bi, &rp);
 }
 
-/* One frame in `pose`. stamps: write NTS timestamps from query q0. */
-static void record_frame(asu *m, VkCommandBuffer cb, int pose, uint32_t q0, int stamps)
+/* One frame in `pose` in stream slot `slot`. stamps: write its NTS timestamps. */
+static void record_frame(asu *m, VkCommandBuffer cb, int pose, uint32_t slot, int stamps)
 {
+   const uint32_t q0 = slot * NTS;
+   if (m->build_op) vkCmdResetQueryPool(cb, m->cq, slot * m->g.count, m->g.count);
    /* The previous frame (or check trace) read the live vertices, wrote the structures and the
     * scratch, and read the TLAS. */
    vk_barrier(cb, ST_AS | VK_PIPELINE_STAGE_2_COPY_BIT | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
@@ -124,7 +161,7 @@ static void record_frame(asu *m, VkCommandBuffer cb, int pose, uint32_t q0, int 
       /* A timestamp waits for earlier work. Order the following build after the sample too. */
       vk_barrier(cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, 0, ST_AS, 0);
    }
-   record_blas(m, cb, 1, NULL, NULL);
+   record_blas(m, cb, 1, NULL, NULL, slot);
    if (stamps) vkCmdWriteTimestamp2(cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, m->qp, q0 + 1);
    vk_barrier(cb, stamps ? VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT : ST_AS,
               VK_ACCESS_2_ACCELERATION_STRUCTURE_WRITE_BIT_KHR, ST_AS, VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR);
@@ -135,7 +172,7 @@ static void record_frame(asu *m, VkCommandBuffer cb, int pose, uint32_t q0, int 
 static VkResult record(void *user, uint32_t slot, uint64_t k, VkCommandBuffer cb, int timed)
 {
    asu *m = user;
-   record_frame(m, cb, (int)(k & 1), slot * NTS, timed && m->ts_mask);
+   record_frame(m, cb, (int)(k & 1), slot, timed && m->ts_mask);
    return VK_SUCCESS;
 }
 
@@ -143,6 +180,12 @@ static void complete(void *user, uint32_t slot, uint64_t k, int timed)
 {
    (void)k;
    asu *m = user;
+   if (m->build_op) {
+      /* every new structure's compacted size, as copied by its query */
+      const uint64_t *s = (const uint64_t *)m->csize.map + (size_t)slot * m->g.count;
+      for (uint32_t i = 0; i < m->g.count; i++)
+         if (s[i] == 0 || s[i] > m->sz[i].accelerationStructureSize) m->csize_bad++;
+   }
    if (!timed || !m->ts_mask) return;
    uint64_t ts[NTS];
    if (vkGetQueryPoolResults(m->c->dev, m->qp, slot * NTS, NTS, sizeof(ts), ts, 8, VK_QUERY_RESULT_64_BIT) ==
@@ -182,7 +225,7 @@ static VkResult layout(asu *m)
                                       VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
    VkDeviceSize bound = 1024;
    for (uint32_t i = 0; i < n; i++)
-      bound += m->sz[i].updateScratchSize + sal + guard + 4 + (m->packed ? m->sz[i].accelerationStructureSize + 1024 : 0);
+      bound += scr_size(m, i) + sal + guard + 4 + (m->packed ? m->sz[i].accelerationStructureSize + 1024 : 0);
    if (m->packed) {
       VKC(vk_buf_create(c, &m->heap, bound, scr_use | VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR, 0));
       m->owner = &m->heap;
@@ -207,7 +250,7 @@ static VkResult layout(asu *m)
                        VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR, &m->blas[i]));
       }
       m->scr_off[i] = align_addr(m->owner, cur, sal);
-      m->guard_off[i] = align_up(m->scr_off[i] + m->sz[i].updateScratchSize, 4);
+      m->guard_off[i] = align_up(m->scr_off[i] + scr_size(m, i), 4);
       cur = m->guard_off[i] + guard;
       if (as_address(m, m->blas[i]) % 1024 == 0) m->addr_1k++;
    }
@@ -271,6 +314,9 @@ static VkResult setup(asu *m)
    const rt_params *p = m->p;
    if (rt_asu_build(&m->g, p->count)) return VK_ERROR_INITIALIZATION_FAILED;
    const uint32_t n = m->g.count;
+   m->blas_flags = m->build_op ? VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR |
+                                    VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_COMPACTION_BIT_KHR
+                               : VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR;
    const VkBufferUsageFlags geo = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT |
                                   VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR;
    const VkDeviceSize vbytes = (VkDeviceSize)m->g.nverts * 12;
@@ -315,7 +361,7 @@ static VkResult setup(asu *m)
       VkAccelerationStructureBuildGeometryInfoKHR bi = {
          .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR,
          .type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR,
-         .flags = VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR,
+         .flags = m->blas_flags,
          .geometryCount = b->ngeom,
          .pGeometries = &m->geoms[m->gfirst[i]]};
       m->sz[i] = (VkAccelerationStructureBuildSizesInfoKHR){.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_SIZES_INFO_KHR};
@@ -384,7 +430,7 @@ static VkResult setup(asu *m)
       vkCmdCopyBuffer(cb, m->pose[0].buf, m->live.buf, 1, &cp);
       vk_barrier(cb, VK_PIPELINE_STAGE_2_COPY_BIT | VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
                  ST_AS | VK_PIPELINE_STAGE_2_COPY_BIT, AS_RW | VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_TRANSFER_READ_BIT);
-      record_blas(m, cb, 0, &bscr, boff);
+      record_blas(m, cb, 0, &bscr, boff, 0);
       vk_barrier(cb, ST_AS, VK_ACCESS_2_ACCELERATION_STRUCTURE_WRITE_BIT_KHR, ST_AS, AS_RW);
       record_tlas(m, cb);
       vr = vk_oneshot_end(c, cb);
@@ -395,6 +441,13 @@ static VkResult setup(asu *m)
    for (uint32_t i = 0; i < n; i++) in[i].mask = 0xff;
    VKC(vk_buf_create(c, &m->guards, (VkDeviceSize)n * RT_ASU_GUARD_BYTES, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 1));
    VKC(check_pipeline(m));
+   if (m->build_op) {
+      VkQueryPoolCreateInfo ci = {.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO,
+                                  .queryType = VK_QUERY_TYPE_ACCELERATION_STRUCTURE_COMPACTED_SIZE_KHR,
+                                  .queryCount = m->depth * n};
+      VKC(vkCreateQueryPool(c->dev, &ci, NULL, &m->cq));
+      VKC(vk_buf_create(c, &m->csize, (VkDeviceSize)m->depth * n * 8, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 1));
+   }
    if (!m->ts_mask) return VK_SUCCESS;
    VkQueryPoolCreateInfo qi = {.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO,
                                .queryType = VK_QUERY_TYPE_TIMESTAMP, .queryCount = m->depth * NTS};
@@ -442,13 +495,14 @@ static void teardown(asu *m)
    }
    if (m->tlas) c->DestroyAS(c->dev, m->tlas, NULL);
    vk_buf *bufs[] = {&m->pose[0], &m->pose[1], &m->live, &m->ibuf, &m->heap, &m->scratch, &m->inst,
-                     &m->tlas_buf, &m->tlas_scr, &m->out, &m->guards};
+                     &m->tlas_buf, &m->tlas_scr, &m->out, &m->guards, &m->csize};
    for (size_t i = 0; i < sizeof(bufs) / sizeof(bufs[0]); i++) vk_buf_destroy(c, bufs[i]);
    if (m->pipe) vkDestroyPipeline(c->dev, m->pipe, NULL);
    if (m->pl) vkDestroyPipelineLayout(c->dev, m->pl, NULL);
    if (m->dsl) vkDestroyDescriptorSetLayout(c->dev, m->dsl, NULL);
    if (m->dp) vkDestroyDescriptorPool(c->dev, m->dp, NULL);
    if (m->qp) vkDestroyQueryPool(c->dev, m->qp, NULL);
+   if (m->cq) vkDestroyQueryPool(c->dev, m->cq, NULL);
    free(m->blas_buf); free(m->blas); free(m->sz); free(m->scr_off); free(m->guard_off); free(m->gfirst);
    free(m->infos); free((void *)m->rps); free(m->geoms); free(m->ranges);
    rt_vec_free(&m->upd_us); rt_vec_free(&m->tlas_us); rt_vec_free(&m->gpu_us);
@@ -462,6 +516,7 @@ static int run_one(vk_ctx *c, const rt_params *p, const rt_run *r, uint32_t dept
    m.c = c;
    m.p = p;
    m.packed = !strcmp(p->place, "packed");
+   m.build_op = !strcmp(p->op, "build");
    if (depth > VK_STREAM_MAX) depth = VK_STREAM_MAX;
    m.depth = depth;
    if (r->timestamps && c->timestamp_valid_bits && c->props.limits.timestampPeriod > 0)
@@ -500,11 +555,11 @@ static int run_one(vk_ctx *c, const rt_params *p, const rt_run *r, uint32_t dept
       vk_stream_stats_free(&tm);
       return -1;
    }
-   int valid = chk.mismatches == 0 && guard_bad == 0 && chk.checked > chk.rays / 2;
+   int valid = chk.mismatches == 0 && guard_bad == 0 && m.csize_bad == 0 && chk.checked > chk.rays / 2;
    rt_json j;
    rt_result_begin(&j, RT_TEST_ASUPDATE, p, r->mode, depth);
    rt_json_str(&j, "status", valid ? "ok" : "fail");
-   if (!valid) rt_json_str(&j, "error", "check rays or scratch guards do not match");
+   if (!valid) rt_json_str(&j, "error", "check rays, scratch guards or compacted sizes do not match");
    rt_result_windows(&j, r);
    int stamped = m.upd_us.n != 0;
    rt_json_str(&j, "primary", stamped ? "gpu_update_us" : "us_per_submit");
@@ -538,6 +593,7 @@ static int run_one(vk_ctx *c, const rt_params *p, const rt_run *r, uint32_t dept
    rt_json_int(&j, "expected_hits", chk.expected_hits);
    rt_json_int(&j, "mismatches", chk.mismatches);
    rt_json_int(&j, "guard_words_changed", guard_bad);
+   if (m.build_op) rt_json_int(&j, "compacted_size_errors", m.csize_bad);
    char crc_hex[9];
    snprintf(crc_hex, sizeof(crc_hex), "%08x", rt_asu_check_crc(&chk));
    rt_json_str(&j, "crc", crc_hex);
@@ -581,6 +637,10 @@ int rt_vk_asupdate(vk_ctx *c, const rt_params *p, const rt_run *r)
    }
    if (strcmp(p->place, "packed") && strcmp(p->place, "separate")) {
       rt_result_fail(RT_TEST_ASUPDATE, p, r->mode, r->depths[0], "place must be packed or separate");
+      return 0;
+   }
+   if (strcmp(p->op, "refit") && strcmp(p->op, "build")) {
+      rt_result_fail(RT_TEST_ASUPDATE, p, r->mode, r->depths[0], "op must be refit or build");
       return 0;
    }
    if (p->count < 1 || p->count > RT_ASU_MAX_COUNT) {
