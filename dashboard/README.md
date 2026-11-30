@@ -6,6 +6,14 @@ Production is [gpu.aurorasilicon.org](https://gpu.aurorasilicon.org), hosted on 
 
 Start with the latest completed run in the M5 Pro, Neo or M4 mini development thread. Use its saved gpubench `meta.json` and `results.jsonl` as evidence. Preserve the measured parameters, kernel, driver and suite revisions. For a focused run, record its scope with `--note` and leave unknown revisions unset. Keep internal thread links in the workspace. Use `--source` to attach a public run record or measurement receipt.
 
+To publish what `tools/bench.sh` recorded on a machine, copy its records here and run:
+
+```sh
+dashboard/publish.sh records/last-bench.txt
+```
+
+It imports every record in the list (the `gl-native` and `gl-zink` labels pick the GL path), runs the comparison tests, commits the feed and pushes this branch. Pass record directories instead of a list to import single runs, and `--no-push` to stop before the push. To import one record by hand:
+
 ```sh
 python3 dashboard/import-record.py /path/to/run
 python3 dashboard/import-record.py /path/to/gl-run --api gl-native
