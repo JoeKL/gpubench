@@ -820,13 +820,19 @@ gb_run_render_gbuf_pre_gfx(const struct gb_opts *o)
  * image store from lane 0 (shaders/tile_reduce.glsl). tile=8 and tile=32 run the same reduction
  * over 6 and 10 stages. */
 
+struct tile_reduce_output {
+   struct gb_img img;
+   VkDescriptorSet set;
+};
+
 struct tile_reduce_state {
    uint32_t w, h, tile, tx, ty;
-   struct gb_img src, dst;
+   struct gb_img src;
+   struct tile_reduce_output *outputs;
+   int output_count;
    VkSampler smp;
    VkDescriptorSetLayout dsl;
    VkDescriptorPool dpool;
-   VkDescriptorSet set;
    VkPipelineLayout layout;
    VkPipeline pipe;
    uint32_t *ref;
@@ -870,8 +876,6 @@ tile_reduce_setup(struct gb_vk *vk, const struct gb_opts *o, char *err, size_t n
    st->ref_crc = gb_tile_reduce_ref(stg.map, w, h, st->tile, st->ref);
 
    gb_img_create(vk, w, h, VK_FORMAT_R32_UINT, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, &st->src);
-   gb_img_create(vk, st->tx, st->ty, VK_FORMAT_R32G32B32A32_UINT,
-                 VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, &st->dst);
    VkCommandBuffer cb = gb_oneshot_begin(vk);
    gb_img_barrier(cb, st->src.img, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                   VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT);
@@ -880,8 +884,6 @@ tile_reduce_setup(struct gb_vk *vk, const struct gb_opts *o, char *err, size_t n
    gb_img_barrier(cb, st->src.img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                   VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
                   VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
-   gb_img_barrier(cb, st->dst.img, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_NONE,
-                  VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
    gb_oneshot_end(vk, cb);
    gb_buf_destroy(vk, &stg);
 
@@ -904,22 +906,6 @@ tile_reduce_setup(struct gb_vk *vk, const struct gb_opts *o, char *err, size_t n
    VkDescriptorSetLayoutCreateInfo dci = {
       .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO, .bindingCount = 2, .pBindings = bs};
    GB_VK_CHECK(vkCreateDescriptorSetLayout(vk->dev, &dci, NULL, &st->dsl));
-   VkDescriptorPoolSize ps[2] = {{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1}, {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1}};
-   VkDescriptorPoolCreateInfo pci = {
-      .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, .maxSets = 1, .poolSizeCount = 2, .pPoolSizes = ps};
-   GB_VK_CHECK(vkCreateDescriptorPool(vk->dev, &pci, NULL, &st->dpool));
-   VkDescriptorSetAllocateInfo sai = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
-                                      .descriptorPool = st->dpool, .descriptorSetCount = 1, .pSetLayouts = &st->dsl};
-   GB_VK_CHECK(vkAllocateDescriptorSets(vk->dev, &sai, &st->set));
-   VkDescriptorImageInfo src_info = {st->smp, st->src.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-   VkDescriptorImageInfo dst_info = {VK_NULL_HANDLE, st->dst.view, VK_IMAGE_LAYOUT_GENERAL};
-   VkWriteDescriptorSet wr[2] = {
-      {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = st->set, .dstBinding = 0, .descriptorCount = 1,
-       .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &src_info},
-      {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = st->set, .dstBinding = 1, .descriptorCount = 1,
-       .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, .pImageInfo = &dst_info},
-   };
-   vkUpdateDescriptorSets(vk->dev, 2, wr, 0, NULL);
    VkPushConstantRange pr = {VK_SHADER_STAGE_COMPUTE_BIT, 0, 8};
    VkPipelineLayoutCreateInfo lci = {.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, .setLayoutCount = 1,
                                      .pSetLayouts = &st->dsl, .pushConstantRangeCount = 1, .pPushConstantRanges = &pr};
@@ -937,28 +923,82 @@ tile_reduce_setup(struct gb_vk *vk, const struct gb_opts *o, char *err, size_t n
 }
 
 static void
+tile_reduce_free_outputs(struct gb_vk *vk, struct tile_reduce_state *st)
+{
+   vkDestroyDescriptorPool(vk->dev, st->dpool, NULL);
+   for (int i = 0; i < st->output_count; i++) gb_img_destroy(vk, &st->outputs[i].img);
+   free(st->outputs);
+}
+
+static void
+tile_reduce_reset(struct gb_vk *vk, void *p, int count)
+{
+   struct tile_reduce_state *st = p;
+   if (st->output_count != count) {
+      tile_reduce_free_outputs(vk, st);
+      st->outputs = calloc(count, sizeof(*st->outputs));
+      st->output_count = count;
+      VkDescriptorPoolSize ps[] = {{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, count},
+                                   {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, count}};
+      VkDescriptorPoolCreateInfo pci = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
+                                        .maxSets = count, .poolSizeCount = 2, .pPoolSizes = ps};
+      GB_VK_CHECK(vkCreateDescriptorPool(vk->dev, &pci, NULL, &st->dpool));
+      for (int i = 0; i < count; i++) {
+         struct tile_reduce_output *out = &st->outputs[i];
+         gb_img_create(vk, st->tx, st->ty, VK_FORMAT_R32G32B32A32_UINT,
+                       VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                       &out->img);
+         VkDescriptorSetAllocateInfo sai = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+                                            .descriptorPool = st->dpool, .descriptorSetCount = 1, .pSetLayouts = &st->dsl};
+         GB_VK_CHECK(vkAllocateDescriptorSets(vk->dev, &sai, &out->set));
+         VkDescriptorImageInfo src_info = {st->smp, st->src.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+         VkDescriptorImageInfo dst_info = {VK_NULL_HANDLE, out->img.view, VK_IMAGE_LAYOUT_GENERAL};
+         VkWriteDescriptorSet wr[2] = {
+            {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = out->set, .dstBinding = 0, .descriptorCount = 1,
+             .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &src_info},
+            {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = out->set, .dstBinding = 1, .descriptorCount = 1,
+             .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, .pImageInfo = &dst_info},
+         };
+         vkUpdateDescriptorSets(vk->dev, 2, wr, 0, NULL);
+      }
+   }
+   VkCommandBuffer cb = gb_oneshot_begin(vk);
+   VkClearColorValue poison = {.uint32 = {~0u, ~0u, ~0u, ~0u}};
+   VkImageSubresourceRange range = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+   for (int i = 0; i < count; i++) {
+      VkImage img = st->outputs[i].img.img;
+      gb_img_barrier(cb, img, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                     VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_WRITE_BIT,
+                     VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT);
+      vkCmdClearColorImage(cb, img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &poison, 1, &range);
+      gb_img_barrier(cb, img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL,
+                     VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                     VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+   }
+   gb_oneshot_end(vk, cb);
+}
+
+static void
 tile_reduce_teardown(struct gb_vk *vk, void *p)
 {
    struct tile_reduce_state *st = p;
    vkDestroyPipeline(vk->dev, st->pipe, NULL);
    vkDestroyPipelineLayout(vk->dev, st->layout, NULL);
-   vkDestroyDescriptorPool(vk->dev, st->dpool, NULL);
+   tile_reduce_free_outputs(vk, st);
    vkDestroyDescriptorSetLayout(vk->dev, st->dsl, NULL);
    vkDestroySampler(vk->dev, st->smp, NULL);
    gb_img_destroy(vk, &st->src);
-   gb_img_destroy(vk, &st->dst);
    free(st->ref);
    free(st);
 }
 
 static void
-tile_reduce_record(void *p, VkCommandBuffer cb, uint64_t k)
+tile_reduce_record(void *p, VkCommandBuffer cb, int output)
 {
-   (void)k;
    struct tile_reduce_state *st = p;
    uint32_t pc[2] = {st->w, st->h};
    vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, st->pipe);
-   vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, st->layout, 0, 1, &st->set, 0, NULL);
+   vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, st->layout, 0, 1, &st->outputs[output].set, 0, NULL);
    vkCmdPushConstants(cb, st->layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), pc);
    vkCmdDispatch(cb, st->tx, st->ty, 1);
 }
@@ -972,12 +1012,12 @@ tile_reduce_derive(const struct gb_opts *o, struct gb_result *r, const struct gb
 }
 
 static void
-tile_reduce_check(struct gb_vk *vk, void *p, struct gb_check *chk)
+tile_reduce_check(struct gb_vk *vk, void *p, int output, struct gb_check *chk)
 {
    struct tile_reduce_state *st = p;
    size_t words = (size_t)st->tx * st->ty * 4;
    uint32_t *got = malloc(words * sizeof(uint32_t));
-   gb_img_readback(vk, &st->dst, VK_IMAGE_LAYOUT_GENERAL, got, 16);
+   gb_img_readback(vk, &st->outputs[output].img, VK_IMAGE_LAYOUT_GENERAL, got, 16);
    gb_check_words(chk, got, st->ref, st->ref_crc, words);
    free(got);
 }
@@ -989,9 +1029,10 @@ static const struct gb_stream_test t_compute_tile_reduce = {
    .default_depths = {1, 4}, .ndefault = 2,
    .setup = tile_reduce_setup,
    .teardown = tile_reduce_teardown,
-   .record = tile_reduce_record,
+   .reset_outputs = tile_reduce_reset,
+   .record_output = tile_reduce_record,
    .derive = tile_reduce_derive,
-   .check = tile_reduce_check,
+   .check_output = tile_reduce_check,
 };
 
 int gb_run_compute_tile_reduce(const struct gb_opts *o) { return gb_run_stream_test(o, &t_compute_tile_reduce); }

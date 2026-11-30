@@ -182,6 +182,7 @@ void gb_begin_render_op(VkCommandBuffer cb, const struct gb_img *im, const float
  * semaphore. Each submission is recorded fresh. See suite/README.md for the
  * timing method. */
 typedef void (*gb_record_fn)(void *user, VkCommandBuffer cb, uint64_t k);
+typedef void (*gb_record_output_fn)(void *user, VkCommandBuffer cb, int output);
 typedef void (*gb_done_fn)(void *user, uint64_t k, int slot);
 
 struct gb_stream {
@@ -198,6 +199,8 @@ struct gb_stream {
    gb_done_fn done;
    void *user;
    bool failed;
+   gb_record_output_fn record_output;
+   int first_output;
 };
 
 
@@ -239,5 +242,9 @@ struct gb_stream_test {
    /* With --verify, a workload with no output records this exemption reason
     * instead of a check. */
    const char *check_exempt;
+   /* Private outputs are reset before each window and checked after all streams drain. */
+   void (*reset_outputs)(struct gb_vk *vk, void *state, int count);
+   gb_record_output_fn record_output;
+   void (*check_output)(struct gb_vk *vk, void *state, int output, struct gb_check *chk);
 };
 int gb_run_stream_test(const struct gb_opts *o, const struct gb_stream_test *t);
