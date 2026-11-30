@@ -1,4 +1,4 @@
-import { buildComparisons, canCompare, compatible, geometricMeanRatio, informational, metalPipelineUnsupported, relative, verificationIssue, workloadKey } from "./comparison.js?v=12";
+import { buildComparisons, canCompare, compatible, geometricMeanRatio, informational, metalPipelineUnsupported, relative, verificationIssue, workloadKey } from "./comparison.js?v=13";
 import { BENCHMARK_GROUPS, benchmarkGroup, selectChartCases } from "./groups.js?v=9";
 
 const DEVICES = [
@@ -347,7 +347,7 @@ function buildGroupSection(group, entries, scope) {
   headingText.id = `${section.id}-title`;
   const chartCases = selectChartCases(group, entries);
   title.append(headingText, node("p", chartCases.length
-    ? "Selected verified cases · Metal = 1×" : "Measurement coverage"));
+    ? "Selected cases · Metal = 1×" : "Measurement coverage"));
   heading.append(title);
 
   const matched = scope.filter((entry) => entry.ratio != null);
@@ -357,9 +357,9 @@ function buildGroupSection(group, entries, scope) {
     const scores = node("div", null, "group-scores");
     const averageClass = average > 1 ? "linux-lead" : average < 1 ? "metal-lead" : "";
     const speed = node("div", null, "group-score group-average");
-    speed.title = `${ratioText(average)}× Metal · geometric mean of ${matched.length} verified comparisons`;
+    speed.title = `${ratioText(average)}× Metal · geometric mean of ${matched.length} matched results`;
     speed.append(node("strong", signedPercent.format(average - 1), averageClass),
-      node("small", "Verified cases vs Metal"));
+      node("small", "Average vs Metal"));
     const frequency = node("div", null, "group-score");
     frequency.append(node("strong", percent.format(wins / matched.length), "linux-lead"),
       node("small", `Linux faster in ${wins}/${matched.length}`));
@@ -372,7 +372,7 @@ function buildGroupSection(group, entries, scope) {
   details.open = state.openGroups.has(group.id);
   const summary = node("summary", "Measurements");
   const unscored = entries.filter((entry) => entry.ratio == null).length;
-  summary.append(node("span", `${number.format(entries.length)} results · ${number.format(unscored)} unscored`, "technical"));
+  summary.append(node("span", `${number.format(entries.length)} results · ${number.format(unscored)} unmatched`, "technical"));
   const table = byId("group-table").content.firstElementChild.cloneNode(true);
   table.setAttribute("aria-label", `${group.title} measurements`);
   const extent = axisRange(entries);
@@ -430,7 +430,7 @@ function buildScoreTrack(ratio, extent) {
   return track;
 }
 
-function buildDeviceScore({ device, matches, measured, ratio, wins }, extent) {
+function buildDeviceScore({ device, matches, ratio, wins }, extent) {
   const row = node("div", null, "device-score");
   const link = node("a", device.name);
   const params = new URLSearchParams({ api: state.api, chip: device.id });
@@ -442,9 +442,9 @@ function buildDeviceScore({ device, matches, measured, ratio, wins }, extent) {
     comparisonDevice.focus({ preventScroll: true });
   });
   const score = node("strong", `${ratio.toFixed(2)}×`, ratio >= 1 ? "linux-lead" : "metal-lead");
-  score.title = `Geometric mean across ${matches.length} verified comparisons · Linux leads in ${wins}`;
+  score.title = `Geometric mean across ${matches.length} matched cases`;
   row.append(link, buildScoreTrack(ratio, extent), score,
-    node("span", `${number.format(matches.length)}/${number.format(measured)} scored`, "score-count"));
+    node("span", `${wins}/${matches.length} faster`, "score-count"));
   return row;
 }
 
@@ -483,21 +483,15 @@ function renderOverview(entries) {
   const root = byId("api-overview");
   const matched = entries.filter((entry) => entry.ratio != null);
   const usable = entries.filter((entry) => entry.linuxMetric);
-  const rays = usable.filter((entry) => entry.row.lane === "rt");
-  const coverage = `${number.format(matched.length)} of ${number.format(usable.length)} measured Linux cases scored`;
-  const rayCoverage = rays.length
-    ? `${number.format(rays.filter((entry) => entry.ratio != null).length)} of ${number.format(rays.length)} measured RT cases scored`
-    : "";
   if (!matched.length) {
     const devices = new Set(usable.map(({ device }) => device.id));
     const card = node("div", null, "overview-story");
     const emptyScore = d3dView() ? `${devices.size} ${devices.size === 1 ? "device" : "devices"} tested`
       : usable.every(({ linux }) => !canCompare(linux.run)) ? "The recorded suite revision does not qualify for Metal comparisons."
-      : "No verified Linux and Metal pairs for this selection.";
+      : "No matched Metal cases for this selection.";
     card.append(node("span", usable.length ? number.format(usable.length) : "—", "overview-number"),
       node("h3", usable.length ? "Measured cases" : "No measurements in this view"),
       node("p", usable.length ? emptyScore : "Choose another device or API."));
-    if (rayCoverage) card.append(node("p", rayCoverage));
     const samples = node("div", null, "overview-panel panel");
     if (usable.length) {
       samples.append(node("h3", "Selected workloads"));
@@ -526,22 +520,15 @@ function renderOverview(entries) {
   const scores = DEVICES.flatMap((device) => {
     const matches = matched.filter((entry) => entry.device.id === device.id);
     if (!matches.length) return [];
-    const measured = usable.filter((entry) => entry.device.id === device.id).length;
-    return [{ device, matches, measured, ratio: geometricMeanRatio(matches.map(({ ratio }) => ratio)),
+    return [{ device, matches, ratio: geometricMeanRatio(matches.map(({ ratio }) => ratio)),
       wins: matches.filter(({ ratio }) => ratio > 1).length }];
   }).sort((a, b) => b.ratio - a.ratio);
   const lead = scores[0];
   const story = node("div", null, "overview-story");
   const label = lead.ratio >= 1 ? "Faster than Metal" : "Below Metal";
-  if (state.comparisonDevice === "all") {
-    story.append(node("span", number.format(matched.length), "overview-number"),
-      node("h3", "Verified comparisons"));
-  } else {
-    story.append(node("span", percent.format(Math.abs(lead.ratio - 1)), `overview-number ${lead.ratio >= 1 ? "linux-lead" : "metal-lead"}`),
-      node("h3", `${lead.ratio === 1 ? "Metal parity" : label} on verified cases`));
-  }
-  story.append(node("p", coverage));
-  if (rayCoverage) story.append(node("p", rayCoverage));
+  story.append(node("span", percent.format(Math.abs(lead.ratio - 1)), `overview-number ${lead.ratio >= 1 ? "linux-lead" : "metal-lead"}`),
+    node("h3", `${lead.device.name} · ${lead.ratio === 1 ? "Metal parity" : label}`),
+    node("p", `Geometric mean · ${lead.matches.length} matched cases. Linux leads in ${lead.wins}.`));
   if (d3dView() && scores.length === 1) {
     const highlights = buildDirect3DHighlights(lead.matches);
     if (highlights) {
@@ -550,10 +537,10 @@ function renderOverview(entries) {
     }
   }
   const detail = node("div", null, "overview-panel panel");
-  detail.append(node("h3", "Performance on verified cases"));
+  detail.append(node("h3", "Performance by device"));
   const ahead = scores.filter(({ ratio }) => ratio > 1).length;
   const axis = node("p", state.comparisonDevice === "all"
-    ? `${ahead} of ${scores.length} scored devices ahead · Metal = 1.00×` : "Metal = 1.00× · geometric mean", "overview-axis");
+    ? `${ahead} of ${scores.length} devices ahead · Metal = 1.00×` : "Metal = 1.00× · geometric mean", "overview-axis");
   const extent = axisRange(scores);
   detail.append(axis, ...scores.slice(0, 4).map((score) => buildDeviceScore(score, extent)));
   if (scores.length > 4) {
@@ -593,10 +580,10 @@ function renderComparison() {
   const empty = byId("comparison-empty");
   empty.hidden = Boolean(visible.length);
   empty.textContent = result === "matched" && counts.unmatched
-    ? "No scored comparisons for these filters. Choose All results to see the available measurements."
+    ? "No Metal matches for these filters. Choose All results to see the available measurements."
     : "No results for these filters.";
   byId("comparison-status").textContent =
-    `${groupCount} groups · ${number.format(visible.length)} shown · ${number.format(matched)} scored · ${number.format(counts.unmatched)} unscored`;
+    `${groupCount} groups · ${number.format(visible.length)} shown · ${number.format(matched)} matched · ${number.format(counts.unmatched)} unmatched`;
 }
 
 function renderComparisonRow(entry, extent) {

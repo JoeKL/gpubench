@@ -26,14 +26,21 @@ test("ratios orient throughput and latency in the same direction", () => {
   assert.equal(relative(rate(0), rate(100)), null);
 });
 
-test("both sides need recorded output verification before a ratio is shown", () => {
-  for (const unverified of [undefined, "unchecked", "failed"]) {
+test("unchecked rows count until remeasured", () => {
+  for (const unchecked of [undefined, "unchecked"]) {
+    const [pair] = buildComparisons([run("vulkan", [result(100)]), run("metal", [result(200, { verification: unchecked })])]);
+    assert.equal(pair.ratio, 0.5);
+  }
+});
+
+test("a failed output check removes the ratio", () => {
+  for (const unverified of ["failed"]) {
     const clean = result(100);
     const unknown = result(200, { verification: unverified });
     for (const [linux, metal] of [[clean, unknown], [unknown, clean]]) {
       const [pair] = buildComparisons([run("vulkan", [linux]), run("metal", [metal])]);
       assert.equal(pair.ratio, null);
-      assert.equal(pair.reason, "Output verification required");
+      assert.equal(pair.reason, "Output check failed");
       assert.equal(pair.linuxMetric.median, linux.metrics.fps.median);
       assert.equal(pair.metalMetric.median, metal.metrics.fps.median);
     }
