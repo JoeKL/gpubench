@@ -37,7 +37,11 @@ int main(int argc, char **argv)
    VkInstanceCreateInfo ici = {VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &app};
    VkInstance inst; CK(vkCreateInstance(&ici, NULL, &inst));
    uint32_t n = 1; VkPhysicalDevice pd;
-   vkEnumeratePhysicalDevices(inst, &n, &pd);
+   VkResult er = vkEnumeratePhysicalDevices(inst, &n, &pd);
+   if ((er != VK_SUCCESS && er != VK_INCOMPLETE) || n == 0) {
+      fprintf(stderr, "no Vulkan physical device (%d)\n", er);
+      return 1;
+   }
    VkPhysicalDeviceProperties props; vkGetPhysicalDeviceProperties(pd, &props);
    fprintf(stderr, "device: %s maxShared=%u\n", props.deviceName,
            props.limits.maxComputeSharedMemorySize);
@@ -62,6 +66,10 @@ int main(int argc, char **argv)
       if ((mr.memoryTypeBits & (1u << mt)) &&
           (mp.memoryTypes[mt].propertyFlags & want) == want)
          break;
+   }
+   if (mt == mp.memoryTypeCount) {
+      fprintf(stderr, "no HOST_VISIBLE|HOST_COHERENT memory type for the counter buffer\n");
+      return 1;
    }
    VkMemoryAllocateInfo mai = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
       .allocationSize = mr.size, .memoryTypeIndex = mt};
