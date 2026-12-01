@@ -66,7 +66,9 @@ endif()
 if(GB_BUILD_VK AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
   add_subdirectory(stress)
 endif()
-add_subdirectory(probe/tgmocc)
+if(GB_BUILD_VK)
+  add_subdirectory(probe/tgmocc)
+endif()
 
 # Stamp the suite revision next to the binaries (read by tools/run-linux.sh).
 add_custom_target(suite_sha ALL
