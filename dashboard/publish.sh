@@ -2,16 +2,17 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # publish.sh: import gpubench records into the feed, check it, commit and push.
 #
-#   dashboard/publish.sh [--note TEXT] [--source URL] [--no-push] LIST_OR_RECORD...
+#   dashboard/publish.sh [--api API] [--note TEXT] [--source URL] [--no-push] LIST_OR_RECORD...
 #
 # Each argument is a record directory, or a list file written by tools/bench.sh
 # (records/last-bench.txt: "<label> <record dir>" per line, relative to the
 # list's folder; the label gl-native
 # or gl-zink names the GL path). The site reads the feed from this branch on
-# GitHub, so a push publishes the data without a Pages deploy.
+# GitHub, so a push publishes the data without a Pages deploy. --api names the
+# API of the record directories that follow it when their meta.json does not.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-NOTE=(); SOURCE=(); PUSH=1; RECS=()
+NOTE=(); SOURCE=(); PUSH=1; RECS=(); API=""
 add() { # record [api]
   [ -f "$1/meta.json" ] && [ -f "$1/results.jsonl" ] || { echo "publish.sh: $1 is not a record" >&2; exit 2; }
   RECS+=("$1|${2:-}")
@@ -21,9 +22,10 @@ while [ $# -gt 0 ]; do
     --note) NOTE=(--note "$2"); shift 2;;
     --source) SOURCE=(--source "$2"); shift 2;;
     --no-push) PUSH=0; shift;;
+    --api) API=$2; shift 2;;
     -h|--help) sed -n '3,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0;;
     *)
-      if [ -d "$1" ]; then add "$1"
+      if [ -d "$1" ]; then add "$1" "$API"
       elif [ -f "$1" ]; then
         base=$(cd "$(dirname "$1")" && pwd)
         while read -r label rec; do
