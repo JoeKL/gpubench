@@ -4582,6 +4582,101 @@ static const struct mtest t_compute_tile_reduce = {
    .encode_output = tile_reduce_encode, .check_output = tile_reduce_check,
 };
 
+/* ---- compute.small_dispatches ---- */
+
+@interface GBSmallDispatchState : NSObject
+@property(nonatomic) uint32_t count, groups, pre;
+@property(nonatomic, strong) id<MTLComputePipelineState> cp;
+@property(nonatomic, strong) id<MTLBuffer> ubo;
+@property(nonatomic, strong) NSMutableArray<id<MTLBuffer>> *outputs;
+@property(nonatomic) size_t words;
+@property(nonatomic) uint32_t *ref;
+@property(nonatomic) uint32_t refCrc;
+@end
+@implementation GBSmallDispatchState
+- (void)dealloc { free(_ref); }
+@end
+
+#define SMALL_DISPATCH_SEED 0x51u
+
+static id
+small_dispatch_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   long count = gb_param_int(o, "count", 300);
+   long groups = gb_param_int(o, "groups", 21);
+   long pre = gb_param_int(o, "pre", 128);
+   if (count < 1 || count > 4096) {
+      snprintf(err, n, "count must be 1..4096");
+      return nil;
+   }
+   if (groups < 1 || groups > 4096) {
+      snprintf(err, n, "groups must be 1..4096");
+      return nil;
+   }
+   if (pre != 0 && pre != 32 && pre != 128) {
+      snprintf(err, n, "pre must be 0, 32 or 128");
+      return nil;
+   }
+   GBSmallDispatchState *st = [GBSmallDispatchState new];
+   st.count = (uint32_t)count;
+   st.groups = (uint32_t)groups;
+   st.pre = (uint32_t)pre;
+   st.cp = cpipe(pre == 0 ? "small_dispatch_p0_main" : pre == 32 ? "small_dispatch_p32_main" : "small_dispatch_p128_main");
+   st.words = (size_t)st.count * st.groups * 32;
+   st.ubo = buf(64 * 16, true);
+   gb_small_dispatch_fill_uniforms(st.ubo.contents);
+   st.outputs = [NSMutableArray new];
+   st.ref = malloc(st.words * 4);
+   st.refCrc = gb_small_dispatch_ref(st.ubo.contents, st.pre, st.count, st.groups, SMALL_DISPATCH_SEED, st.ref);
+   return st;
+}
+
+static void
+small_dispatch_reset(id state, int count)
+{
+   GBSmallDispatchState *st = state;
+   while ((int)st.outputs.count < count) [st.outputs addObject:buf(st.words * 4, true)];
+   /* The queues are idle here and the buffers are shared with the CPU. */
+   for (int i = 0; i < count; i++) memset(st.outputs[i].contents, 0xff, st.words * 4);
+}
+
+static void
+small_dispatch_encode(id state, id<MTLCommandBuffer> cb, int output)
+{
+   GBSmallDispatchState *st = state;
+   /* No barriers between the dispatches, as in the Vulkan row: a concurrent encoder. */
+   id<MTLComputeCommandEncoder> e = [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+   [e setComputePipelineState:st.cp];
+   [e setBuffer:st.ubo offset:0 atIndex:0];
+   [e setBuffer:st.outputs[output] offset:0 atIndex:1];
+   for (uint32_t d = 0; d < st.count; d++) {
+      uint32_t pc[2] = {d * st.groups * 32, SMALL_DISPATCH_SEED};
+      [e setBytes:pc length:sizeof(pc) atIndex:2];
+      [e dispatchThreadgroups:MTLSizeMake(st.groups, 1, 1) threadsPerThreadgroup:MTLSizeMake(32, 1, 1)];
+   }
+   [e endEncoding];
+}
+
+static void
+small_dispatch_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   gb_derive_rate(r, "mdisp_s", "Mdispatch/s", us, (double)gb_param_int(o, "count", 300));
+}
+
+static void
+small_dispatch_check(id state, int output, struct gb_check *chk)
+{
+   GBSmallDispatchState *st = state;
+   gb_check_words(chk, st.outputs[output].contents, st.ref, st.refCrc, st.words);
+}
+
+static const char *const small_dispatch_params[] = {"count", "groups", "pre", NULL};
+static const struct mtest t_compute_small_dispatches = {
+   .name = "compute.small_dispatches", .known = small_dispatch_params, .depths = {1, 4}, .nd = 2,
+   .setup = small_dispatch_setup, .derive = small_dispatch_derive, .reset_outputs = small_dispatch_reset,
+   .encode_output = small_dispatch_encode, .check_output = small_dispatch_check,
+};
+
 /* ======================= table ======================= */
 
 static int st_empty(const struct gb_opts *o) { return run_stream_test(o, &t_submit_empty); }
@@ -4609,6 +4704,7 @@ static int st_xfer(const struct gb_opts *o) { return run_stream_test(o, &t_trans
 static int st_postfx(const struct gb_opts *o) { return run_stream_test(o, &t_render_postfx); }
 static int st_pass_chain(const struct gb_opts *o) { return run_stream_test(o, &t_render_pass_chain); }
 static int st_tile_reduce(const struct gb_opts *o) { return run_stream_test(o, &t_compute_tile_reduce); }
+static int st_small_dispatches(const struct gb_opts *o) { return run_stream_test(o, &t_compute_small_dispatches); }
 
 static const struct {
    const char *name;
@@ -4649,6 +4745,7 @@ static const struct {
    {"render.pass_chain", st_pass_chain},
    /* game-derived benchmarks */
    {"compute.tile_reduce", st_tile_reduce},
+   {"compute.small_dispatches", st_small_dispatches},
    {NULL, NULL},
 };
 

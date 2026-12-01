@@ -1907,6 +1907,7 @@ const struct gb_test gb_tests[] = {
    {"render.aliased_heap_pipeline", gb_run_render_aliased_heap_pipeline},
    {"render.gbuf_pre_gfx", gb_run_render_gbuf_pre_gfx},
    {"compute.tile_reduce", gb_run_compute_tile_reduce},
+   {"compute.small_dispatches", gb_run_compute_small_dispatches},
    {NULL, NULL},
 };
 

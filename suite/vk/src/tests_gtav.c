@@ -2,7 +2,8 @@
 /* GTA V / D3D12-on-Vulkan driver bottleneck microbenchmarks:
  *   render.storage_meta_discard  (repeated UNDEFINED->GENERAL compressed storage imageStore)
  *   render.aliased_heap_pipeline (VK_IMAGE_CREATE_ALIAS_BIT placed targets + layout decay + ALL_COMMANDS)
- *   compute.tile_reduce          (ordered per-tile min/max/sum through shared memory) */
+ *   compute.tile_reduce          (ordered per-tile min/max/sum through shared memory)
+ *   compute.small_dispatches     (hundreds of small back-to-back dispatches with hoistable setup) */
 #define _GNU_SOURCE
 #include <math.h>
 #include <stdlib.h>
@@ -1135,3 +1136,192 @@ static const struct gb_stream_test t_compute_tile_reduce = {
 };
 
 int gb_run_compute_tile_reduce(const struct gb_opts *o) { return gb_run_stream_test(o, &t_compute_tile_reduce); }
+
+/* ==================== compute.small_dispatches ==================== */
+
+/* GTA V Enhanced's per-frame skinning compute: about 300 dispatches of a 32-thread workgroup shape,
+ * 1..147 workgroups each, back to back with no barrier between them. Each dispatch's uniform-only
+ * work (descriptor and constant loads in the game) runs before any of its threads, so on hardware
+ * that computes it once per dispatch it is a fixed cost per dispatch. `pre` sets that work
+ * (shaders/small_dispatch.glsl): 0, 32 or 128 uniform multiply-adds. Every dispatch writes its own
+ * slice of its queue slot's storage buffer. Each slot's buffer is poisoned before a measurement
+ * window and checked word for word after the window drains. */
+
+struct small_dispatch_output {
+   struct gb_buf buf;
+   VkDescriptorSet set;
+};
+
+struct small_dispatch_state {
+   uint32_t count, groups, pre;
+   size_t words;
+   struct gb_buf ubo;
+   struct small_dispatch_output *outputs;
+   int output_count;
+   VkDescriptorSetLayout dsl;
+   VkDescriptorPool dpool;
+   VkPipelineLayout layout;
+   VkPipeline pipe;
+   uint32_t *ref;
+   uint32_t ref_crc;
+};
+
+#define SMALL_DISPATCH_SEED 0x51u
+
+static void *
+small_dispatch_setup(struct gb_vk *vk, const struct gb_opts *o, char *err, size_t n)
+{
+   long count = gb_param_int(o, "count", 300);
+   long groups = gb_param_int(o, "groups", 21);
+   long pre = gb_param_int(o, "pre", 128);
+   if (count < 1 || count > 4096) {
+      snprintf(err, n, "count must be 1..4096");
+      return NULL;
+   }
+   if (groups < 1 || groups > 4096) {
+      snprintf(err, n, "groups must be 1..4096");
+      return NULL;
+   }
+   if (pre != 0 && pre != 32 && pre != 128) {
+      snprintf(err, n, "pre must be 0, 32 or 128");
+      return NULL;
+   }
+   const uint32_t *code = pre == 0 ? small_dispatch_p0_comp : pre == 32 ? small_dispatch_p32_comp : small_dispatch_p128_comp;
+   size_t code_bytes = pre == 0 ? small_dispatch_p0_comp_size
+                       : pre == 32 ? small_dispatch_p32_comp_size : small_dispatch_p128_comp_size;
+
+   struct small_dispatch_state *st = calloc(1, sizeof(*st));
+   st->count = (uint32_t)count;
+   st->groups = (uint32_t)groups;
+   st->pre = (uint32_t)pre;
+   st->words = (size_t)st->count * st->groups * 32;
+   gb_buf_create(vk, 64 * 16, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, true, &st->ubo);
+   gb_small_dispatch_fill_uniforms(st->ubo.map);
+   st->ref = malloc(st->words * 4);
+   st->ref_crc = gb_small_dispatch_ref(st->ubo.map, st->pre, st->count, st->groups, SMALL_DISPATCH_SEED, st->ref);
+
+   VkDescriptorSetLayoutBinding bs[2] = {
+      {.binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = 1,
+       .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT},
+      {.binding = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1,
+       .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT},
+   };
+   VkDescriptorSetLayoutCreateInfo dci = {
+      .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO, .bindingCount = 2, .pBindings = bs};
+   GB_VK_CHECK(vkCreateDescriptorSetLayout(vk->dev, &dci, NULL, &st->dsl));
+   VkPushConstantRange pr = {VK_SHADER_STAGE_COMPUTE_BIT, 0, 8};
+   VkPipelineLayoutCreateInfo lci = {.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, .setLayoutCount = 1,
+                                     .pSetLayouts = &st->dsl, .pushConstantRangeCount = 1, .pPushConstantRanges = &pr};
+   GB_VK_CHECK(vkCreatePipelineLayout(vk->dev, &lci, NULL, &st->layout));
+   VkShaderModule m = gb_shader(vk, code, code_bytes);
+   VkComputePipelineCreateInfo cci = {
+      .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
+      .stage = {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .stage = VK_SHADER_STAGE_COMPUTE_BIT,
+                .module = m, .pName = "main"},
+      .layout = st->layout,
+   };
+   GB_VK_CHECK(vkCreateComputePipelines(vk->dev, VK_NULL_HANDLE, 1, &cci, NULL, &st->pipe));
+   vkDestroyShaderModule(vk->dev, m, NULL);
+   return st;
+}
+
+static void
+small_dispatch_free_outputs(struct gb_vk *vk, struct small_dispatch_state *st)
+{
+   vkDestroyDescriptorPool(vk->dev, st->dpool, NULL);
+   st->dpool = VK_NULL_HANDLE;
+   for (int i = 0; i < st->output_count; i++) gb_buf_destroy(vk, &st->outputs[i].buf);
+   free(st->outputs);
+   st->outputs = NULL;
+   st->output_count = 0;
+}
+
+static void
+small_dispatch_reset(struct gb_vk *vk, void *p, int count)
+{
+   struct small_dispatch_state *st = p;
+   if (st->output_count != count) {
+      small_dispatch_free_outputs(vk, st);
+      st->outputs = calloc(count, sizeof(*st->outputs));
+      st->output_count = count;
+      VkDescriptorPoolSize ps[] = {{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, count},
+                                   {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, count}};
+      VkDescriptorPoolCreateInfo pci = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
+                                        .maxSets = count, .poolSizeCount = 2, .pPoolSizes = ps};
+      GB_VK_CHECK(vkCreateDescriptorPool(vk->dev, &pci, NULL, &st->dpool));
+      for (int i = 0; i < count; i++) {
+         struct small_dispatch_output *out = &st->outputs[i];
+         gb_buf_create(vk, st->words * 4, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, &out->buf);
+         VkDescriptorSetAllocateInfo sai = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+                                            .descriptorPool = st->dpool, .descriptorSetCount = 1, .pSetLayouts = &st->dsl};
+         GB_VK_CHECK(vkAllocateDescriptorSets(vk->dev, &sai, &out->set));
+         VkDescriptorBufferInfo ubo_info = {st->ubo.buf, 0, VK_WHOLE_SIZE};
+         VkDescriptorBufferInfo out_info = {out->buf.buf, 0, VK_WHOLE_SIZE};
+         VkWriteDescriptorSet wr[2] = {
+            {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = out->set, .dstBinding = 0, .descriptorCount = 1,
+             .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .pBufferInfo = &ubo_info},
+            {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = out->set, .dstBinding = 1, .descriptorCount = 1,
+             .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &out_info},
+         };
+         vkUpdateDescriptorSets(vk->dev, 2, wr, 0, NULL);
+      }
+   }
+   /* The queues are idle here and the memory is host-coherent. */
+   for (int i = 0; i < count; i++) memset(st->outputs[i].buf.map, 0xff, st->words * 4);
+}
+
+static void
+small_dispatch_teardown(struct gb_vk *vk, void *p)
+{
+   struct small_dispatch_state *st = p;
+   vkDestroyPipeline(vk->dev, st->pipe, NULL);
+   vkDestroyPipelineLayout(vk->dev, st->layout, NULL);
+   small_dispatch_free_outputs(vk, st);
+   vkDestroyDescriptorSetLayout(vk->dev, st->dsl, NULL);
+   gb_buf_destroy(vk, &st->ubo);
+   free(st->ref);
+   free(st);
+}
+
+static void
+small_dispatch_record(void *p, VkCommandBuffer cb, int output)
+{
+   struct small_dispatch_state *st = p;
+   vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, st->pipe);
+   vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, st->layout, 0, 1, &st->outputs[output].set, 0, NULL);
+   for (uint32_t d = 0; d < st->count; d++) {
+      uint32_t pc[2] = {d * st->groups * 32, SMALL_DISPATCH_SEED};
+      vkCmdPushConstants(cb, st->layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), pc);
+      vkCmdDispatch(cb, st->groups, 1, 1);
+   }
+}
+
+static void
+small_dispatch_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   /* Dispatches per microsecond = millions of dispatches per second. */
+   gb_derive_rate(r, "mdisp_s", "Mdispatch/s", us, (double)gb_param_int(o, "count", 300));
+}
+
+static void
+small_dispatch_check(struct gb_vk *vk, void *p, int output, struct gb_check *chk)
+{
+   (void)vk;
+   struct small_dispatch_state *st = p;
+   gb_check_words(chk, st->outputs[output].buf.map, st->ref, st->ref_crc, st->words);
+}
+
+static const char *const small_dispatch_params[] = {"count", "groups", "pre", NULL};
+static const struct gb_stream_test t_compute_small_dispatches = {
+   .name = "compute.small_dispatches",
+   .known_params = small_dispatch_params,
+   .default_depths = {1, 4}, .ndefault = 2,
+   .setup = small_dispatch_setup,
+   .teardown = small_dispatch_teardown,
+   .reset_outputs = small_dispatch_reset,
+   .record_output = small_dispatch_record,
+   .derive = small_dispatch_derive,
+   .check_output = small_dispatch_check,
+};
+
+int gb_run_compute_small_dispatches(const struct gb_opts *o) { return gb_run_stream_test(o, &t_compute_small_dispatches); }

@@ -31,7 +31,8 @@ set(GB_SHADERS
   postfx_scene.vert postfx_scene.frag postfx_down.frag postfx_up.frag postfx_tonemap.frag
   blur_fp32_h.comp blur_fp32_v.comp corner_ring.comp desc_search.comp chain_step.comp msaa_merge.frag
   pass_chain.frag
-  tile_reduce8.comp tile_reduce16.comp tile_reduce32.comp)
+  tile_reduce8.comp tile_reduce16.comp tile_reduce32.comp
+  small_dispatch_p0.comp small_dispatch_p32.comp small_dispatch_p128.comp)
 set(spv_files)
 foreach(s IN LISTS GB_SHADERS)
   set(out ${CMAKE_CURRENT_BINARY_DIR}/spv/${s}.spv)
@@ -42,6 +43,9 @@ foreach(s IN LISTS GB_SHADERS)
     # keeps a driver from relying on full subgroups for the tile (suite/README.md, compute.tile_reduce).
     set(env vulkan1.1)
     list(APPEND deps ${GB_SHADER_DIR}/tile_reduce.glsl)
+  endif()
+  if(s MATCHES "^small_dispatch")
+    list(APPEND deps ${GB_SHADER_DIR}/small_dispatch.glsl)
   endif()
   add_custom_command(OUTPUT ${out}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/spv
