@@ -138,6 +138,18 @@ test("a newer failure without a depth blocks older timings for the affected test
   assert.equal(unaffected.ratio, 1);
 });
 
+test("an experimental overlay stays inspectable without hiding the shipping outcome", () => {
+  const metal = run("metal", [result(100)]);
+  const shipping = run("d3d12", [result(0, { status: "fail" })]);
+  const overlay = run("d3d12", [result(140)], {
+    date: "2026-11-22", comparisonIssue: "Candidate Mesa overlay on shipping kernel",
+  });
+  const [pair] = buildComparisons([metal, shipping, overlay]);
+  assert.equal(pair.linux.run, shipping);
+  assert.equal(pair.reason, "Linux execution failed");
+  assert.equal(buildComparisons([metal, overlay])[0].linuxMetric.median, 140);
+});
+
 test("RT sweep tags and timestamp modes distinguish cases with the same parameters", () => {
   const scene = (median, extras) => result(median, { lane: "rt", test: "rt.scene", ...extras });
   const frame = { tag: "stamps-frame", stamps: "frame" };

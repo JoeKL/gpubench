@@ -1,4 +1,4 @@
-import { buildComparisons, canCompare, compatible, geometricMeanRatio, indexRows, informational, relative, resultProblem, unresolvedFailure, workloadKey } from "./comparison.js?v=14";
+import { buildComparisons, canCompare, compatible, geometricMeanRatio, indexRows, informational, relative, resultProblem, unresolvedFailure, workloadKey } from "./comparison.js?v=15";
 import { BENCHMARK_GROUPS, benchmarkGroup, selectChartCases } from "./groups.js?v=9";
 
 const DEVICES = [
@@ -159,15 +159,17 @@ function recordsFor(key) {
       return { run, rows, indexed, usable };
     }).filter((record) => record.rows.length);
     const pinned = candidates.find((record) => state.pinned.get(api.id) === record.run.id);
-    const referenceRow = candidates[0]?.rows[0];
-    const unresolved = referenceRow && !pinned && runs.find((run) => run.date > candidates[0].run.date &&
-      run.rows.some((row) => unresolvedFailure(row) && row.lane === referenceRow.lane && row.test === referenceRow.test));
+    const latest = candidates.find((record) => !record.run.comparisonIssue) ?? candidates[0];
+    const referenceRow = latest?.rows[0];
+    const unresolved = referenceRow && !pinned && runs.find((run) => run.date > latest.run.date &&
+      !run.comparisonIssue && run.rows.some((row) => unresolvedFailure(row) &&
+        row.lane === referenceRow.lane && row.test === referenceRow.test));
     if (unresolved) return { ...api, candidates, run: unresolved, referenceRow, unresolved: true };
-    const takesPriority = candidates[0] && [...candidates[0].indexed.values()]
+    const takesPriority = latest && [...latest.indexed.values()]
       .some(({ row, multiple }) => resultProblem(row, multiple, api.id));
     const comparable = viewSelect.value === "relative" && !takesPriority
       ? candidates.find((record) => canCompare(record.run)) : null;
-    const current = pinned ?? comparable ?? candidates[0];
+    const current = pinned ?? comparable ?? latest;
     return { ...api, candidates, ...current };
   });
 }
@@ -854,7 +856,9 @@ function renderRecords(series) {
         select.setAttribute("aria-label", `${api.name} source run`);
         select.append(new Option("Latest matching run", ""));
         for (const { run } of api.candidates) {
-          select.append(new Option(`${dateFormat.format(new Date(run.date))} · ${run.build ?? "build unrecorded"}`, run.id));
+          const label = [dateFormat.format(new Date(run.date)), run.build ?? "build unrecorded",
+            run.mesa && `Mesa ${run.mesa.slice(0, 12)}`, run.comparisonIssue].filter(Boolean).join(" · ");
+          select.append(new Option(label, run.id));
         }
         select.value = state.pinned.get(api.id) ?? "";
         select.addEventListener("change", () => {

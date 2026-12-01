@@ -99,7 +99,7 @@ export function metalPipelineUnsupported(row) {
 
 function selectSource(sources) {
   const latest = sources?.latest;
-  if (latest && resultProblem(latest.row, latest.multiple, latest.run.api)) return latest;
+  if (latest && !latest.run.comparisonIssue && resultProblem(latest.row, latest.multiple, latest.run.api)) return latest;
   return sources?.eligible ?? latest;
 }
 
@@ -150,6 +150,7 @@ export function buildComparisons(runs) {
   const published = new Set(runs.map((run) => `${run.device}/${run.api}`));
   const unresolved = new Map();
   for (const run of runs) {
+    if (run.comparisonIssue) continue;
     for (const row of run.rows.filter(unresolvedFailure)) {
       const key = failureKey(run, row);
       const prior = unresolved.get(key);

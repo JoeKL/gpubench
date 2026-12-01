@@ -191,6 +191,7 @@ def import_run(args):
         "sha256": hashlib.sha256(results).hexdigest(),
         "source": args.source,
         "note": args.note,
+        **({"comparisonIssue": args.comparison_issue} if args.comparison_issue else {}),
         **({"failureDepthsSha256": hashlib.sha256(failure_depths).hexdigest()} if failure_depths else {}),
         **({"rtPlanSha256": hashlib.sha256(rt_plan).hexdigest()} if rt_plan else {}),
         "rows": rows,
@@ -203,6 +204,7 @@ def main():
     parser.add_argument("--api", choices=sorted(APIS), help="identify the OpenGL path or override missing API metadata")
     parser.add_argument("--source", help="public HTTPS link to the record or measurement receipt")
     parser.add_argument("--note", help="public note describing the run or coverage")
+    parser.add_argument("--comparison-issue", help="public reason to keep this run out of comparisons")
     parser.add_argument("--failed-depths", type=Path, help="verified TSV mapping legacy Direct3D failures to planned cases")
     parser.add_argument("--rt-plan", type=Path, help="complete captured RT plan in execution order for recovering omitted tags")
     args = parser.parse_args()
