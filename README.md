@@ -17,6 +17,16 @@ The Neo skips are Vulkan-only ray-tracing pipeline modes. M5 Pro ray-tracing, me
 
 ## Build and run
 
+One command builds what is missing and records every API the machine can run, with output checks on:
+
+```sh
+tools/bench.sh --device my-device
+```
+
+On Linux that is Vulkan (with the ray-tracing plan), native GL, GL through Zink, and Direct3D 11/12 when their executors are built; `--apis vk,gl` picks a subset. On macOS it builds and runs the Metal executors. Each API writes one record under `records/<device>/`, and `records/last-bench.txt` lists them. Copy `records/` to a checkout of the `gpu-dashboard` branch and run `dashboard/publish.sh records/last-bench.txt` to put the runs on gpu.aurorasilicon.org. Arguments after `--` go to `run-linux.sh` or `run-macos.sh`, for example `-- --chunks core-a`.
+
+The steps it runs are below.
+
 ### macOS
 
 Requires an arm64 Mac and Xcode command-line tools.
