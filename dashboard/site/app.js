@@ -6,6 +6,7 @@ const DEVICES = [
   { id: "m5-pro", name: "M5 Pro", model: "MacBook Pro" },
   { id: "m4-mini", name: "M4", model: "Mac mini" },
   { id: "j616s", name: "M4 Pro", model: "MacBook Pro" },
+  { id: "j516s", name: "M3 Pro", model: "MacBook Pro" },
   { id: "j713", name: "M4 Air", model: "MacBook Air" },
   { id: "j615", name: "M3 Air 15-inch", model: "MacBook Air" },
   { id: "j413", name: "M2", model: "MacBook Air" },
