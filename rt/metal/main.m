@@ -20,6 +20,7 @@
 #include "../common/json.h"
 #include "../common/params.h"
 #include "../common/result.h"
+#include "../common/rtcheck.h"
 #include "../common/scene.h"
 #include "../common/trav.h"
 #include "../common/util.h"
@@ -298,6 +299,9 @@ typedef struct mscene {
    id<MTLBuffer> ubo[MAXD], xf[MAXD], inst[MAXD];
    uint32_t nslots;
    id<MTLComputePipelineState> p_def, p_rt, p_comp;
+   id<MTLComputePipelineState> p_rt_chk;   /* the census frame's rt_reflect with the output check (common/rtcheck.h) */
+   size_t chk_words;                       /* check records after the four ray counters */
+   rt_check *chk;                          /* CPU reference, built after the first census */
    id<MTLRenderPipelineState> p_gb_opaque, p_gb_sail;
    id<MTLDepthStencilState> ds;
    id<MTLCounterSampleBuffer> sb;
@@ -343,6 +347,15 @@ static MTLAccelerationStructureUsage as_usage(int mode)
 
 static size_t al256(size_t v) { return (v + 255) & ~(size_t)255; }
 
+/* rt_reflect specialized by its CHECK function constant (shaders/rt.metal): NO for the timed frames, YES for
+ * the census frame's variant that writes the output check records. */
+static id<MTLFunction> rt_reflect_fn(bool check, NSError **err)
+{
+   MTLFunctionConstantValues *fc = [MTLFunctionConstantValues new];
+   [fc setConstantValue:&check type:MTLDataTypeBool atIndex:1];
+   return [g_lib newFunctionWithName:@"rt_reflect" constantValues:fc error:err];
+}
+
 static int create_scene(mscene *s, uint32_t nslots)
 {
    rt_scene *sc = &s->sc;
@@ -353,8 +366,9 @@ static int create_scene(mscene *s, uint32_t nslots)
    memcpy(s->ibuf.contents, sc->indices, (size_t)sc->nindices * 4);
    s->info = buf((size_t)sc->ninst * sizeof(rt_instinfo), 1, 1);
    memcpy(s->info.contents, sc->info, (size_t)sc->ninst * sizeof(rt_instinfo));
-   s->counters = buf(16, 1, 1);
-   memset(s->counters.contents, 0, 16);
+   s->chk_words = rt_check_words(p->width, p->height);
+   s->counters = buf(16 + 4 * s->chk_words, 1, 1);
+   memset(s->counters.contents, 0, 16 + 4 * s->chk_words);
    s->readback = buf((size_t)p->width * p->height * 4, 1, 1);
    s->nslots = nslots;
    for (uint32_t i = 0; i < nslots; i++) {
@@ -431,9 +445,10 @@ static int create_scene(mscene *s, uint32_t nslots)
    /* pipelines */
    NSError *err = nil;
    s->p_def = [g_dev newComputePipelineStateWithFunction:[g_lib newFunctionWithName:@"deform"] error:&err];
-   s->p_rt = [g_dev newComputePipelineStateWithFunction:[g_lib newFunctionWithName:@"rt_reflect"] error:&err];
+   s->p_rt = [g_dev newComputePipelineStateWithFunction:rt_reflect_fn(NO, &err) error:&err];
+   s->p_rt_chk = [g_dev newComputePipelineStateWithFunction:rt_reflect_fn(YES, &err) error:&err];
    s->p_comp = [g_dev newComputePipelineStateWithFunction:[g_lib newFunctionWithName:@"composite"] error:&err];
-   if (!s->p_def || !s->p_rt || !s->p_comp) {
+   if (!s->p_def || !s->p_rt || !s->p_rt_chk || !s->p_comp) {
       fprintf(stderr, "compute pipeline: %s\n", err.localizedDescription.UTF8String);
       return -1;
    }
@@ -651,7 +666,7 @@ static int record_frame(void *user, uint32_t slot, uint64_t k, id<MTLCommandBuff
    [re endEncoding];
    /* reflections and shadows */
    id<MTLComputeCommandEncoder> e = compute_enc(s, cb, slot, timed, S_RT0);
-   [e setComputePipelineState:s->p_rt];
+   [e setComputePipelineState:s->census ? s->p_rt_chk : s->p_rt];   /* the census frame runs the output check */
    [e setAccelerationStructure:s->tlas atBufferIndex:0];
    for (id<MTLAccelerationStructure> b in s->blas) [e useResource:b usage:MTLResourceUsageRead];
    [e setBuffer:s->ubo[slot] offset:0 atIndex:1];
@@ -750,8 +765,13 @@ static int scene_depth(mscene *s, uint32_t depth)
    uint32_t cnt[4] = {0};
    double refl_frac = -1;
    uint32_t crc = 0;
+   rt_check_result chk = {0};
+   int checked = 0;
    if (!rc) {
+      /* counters zeroed; check records and the image readback poisoned */
       memset(s->counters.contents, 0, 16);
+      memset((uint8_t *)s->counters.contents + 16, 0xff, 4 * s->chk_words);
+      memset(s->readback.contents, 0xa5, (size_t)p->width * p->height * 4);
       s->census = 1;
       s->frame = 0; /* the census always renders frame 0: same image and rays on every device */
       rc = stream_submit(&st, 0);
@@ -761,6 +781,16 @@ static int scene_depth(mscene *s, uint32_t depth)
          memcpy(cnt, s->counters.contents, 16);
          refl_frac = rt_alpha_fraction(s->readback.contents, p->width, p->height, p->width * 4);
          crc = rt_crc32(0, s->readback.contents, (size_t)p->width * p->height * 4);
+         /* output check: the CPU reference of the census frame, traced once per run */
+         if (!s->chk) {
+            uint64_t tc = rt_now_ns();
+            s->chk = rt_check_create(&s->sc, p);
+            fprintf(stderr, "check: CPU reference in %.1f ms\n", (rt_now_ns() - tc) / 1e6);
+         }
+         if (s->chk) {
+            rt_check_compare(s->chk, (const uint32_t *)s->counters.contents + 4, cnt, s->readback.contents, &chk);
+            checked = 1;
+         }
          if (r->png[0]) {
             char path[600];
             if (r->ndepths > 1) snprintf(path, sizeof(path), "%.*s-d%u.png", (int)strcspn(r->png, "."), r->png, depth);
@@ -778,7 +808,10 @@ static int scene_depth(mscene *s, uint32_t depth)
    }
    rt_json j;
    rt_result_begin(&j, RT_TEST_SCENE, p, r->mode, depth);
-   rt_json_str(&j, "status", "ok");
+   int valid = checked && chk.valid;
+   rt_json_str(&j, "status", valid ? "ok" : "fail");
+   if (!valid) rt_json_str(&j, "error", checked ? "output check failed: the census frame differs from the CPU reference"
+                                                : "output check: the CPU reference could not be built");
    rt_result_windows(&j, r);
    rt_json_str(&j, "primary", "fps");
    rt_json_obj(&j, "metrics");
@@ -809,6 +842,7 @@ static int scene_depth(mscene *s, uint32_t depth)
    rt_json_int(&j, "frames", (int64_t)un.completions);
    rt_json_int(&j, "frames_timed", (int64_t)tm.completions);
    rt_json_end(&j);
+   if (checked) rt_check_json(&j, &chk);
    rt_json_obj(&j, "info");
    char os[128];
    os_version(os, sizeof(os));
@@ -905,6 +939,7 @@ static int run_scene(const rt_params *p, const rt_run *r)
    free(s->bscratch_off);
    for (uint32_t m = 0; m < s->sc.nmeshes; m++) s->bdesc[m] = nil;
    free((void *)s->bdesc);
+   rt_check_free(s->chk);
    rt_scene_free(&s->sc);
    free(s);
    return 0;
@@ -1730,7 +1765,9 @@ static int dump_archive(const rt_params *p, const char *prefix)
    for (int i = 0; i < 4; i++) {
       id<MTLBinaryArchive> ar = [g_dev newBinaryArchiveWithDescriptor:[MTLBinaryArchiveDescriptor new] error:&err];
       MTLComputePipelineDescriptor *cd = [MTLComputePipelineDescriptor new];
-      cd.computeFunction = [g_lib newFunctionWithName:[NSString stringWithUTF8String:kernels[i]]];
+      /* rt_reflect: the timed frames' variant, without the output check */
+      cd.computeFunction = !strcmp(kernels[i], "rt_reflect") ? rt_reflect_fn(NO, &err)
+                                                             : [g_lib newFunctionWithName:[NSString stringWithUTF8String:kernels[i]]];
       if (!ar || ![ar addComputePipelineFunctionsWithDescriptor:cd error:&err]) {
          fprintf(stderr, "archive %s: %s\n", kernels[i], err.localizedDescription.UTF8String);
          rc = 1;

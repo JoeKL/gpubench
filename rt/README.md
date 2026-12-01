@@ -38,6 +38,40 @@ After the timed windows a census frame, always frame 0, counts the rays (atomics
 frames), measures the reflective pixel fraction and the image CRC, and can be written as PNG
 (`--png`); the census is identical on every device.
 
+### Output check (`check`, `common/rtcheck.h`)
+
+The census frame also verifies the output, so every `rt.scene` row carries
+`"check": {"valid": ..., "crc": ...}`. The exact image CRC cannot be the check: last-bit float
+differences (G-buffer precision, traversal, and the compilers' fused multiply-adds in the shared scene
+generator) make it differ between drivers and APIs, while each driver's own CRC is deterministic.
+Instead:
+
+- The census runs the reflection pass with a check variant of its pipeline (specialization
+  constant / function constant `CHECK`; the timed frames' pipeline is compiled without it). For a
+  fixed grid of up to 64 x 36 sample pixels it writes, after the ray counters, each pixel's
+  coverage, primary shadow hit, reflective flag, ray counts and, for each reflection ray (the first
+  16 of rpp x bounces), the hit instance and primitive and the hit's shadow result. The records and
+  the image readback are poisoned before the census.
+- After the census the CPU traces the same pixels against the same scene (frame-0 transforms, water
+  deformed at t = 0, alpha holes, back-face culling of the raster pass), with its own BVH in double
+  precision, and shades the paths as `shaders/rtshade.glsl` does. Its geometry comes from
+  `common/scene_ref.c`, the scene generator compiled the same way on every platform.
+- Every path is traced five times: as is, and with the primary ray, the surface normal and each hit
+  normal nudged (2e-3 rad for the normal, about five times the RGBA16F G-buffer's error). An item
+  is compared only where all five traces agree, so edges and silhouettes are skipped rather than
+  failed.
+- `valid`: every record written, at least half of the samples comparable, at most one plus 1% of
+  the compared samples, reflection rays and reflection hits different, the reflective flag in the
+  image alpha matching, the ray counters within 10% (+0.005 rays per pixel) of the CPU's estimate
+  from the samples, and the reflective-pixel fraction within 0.03. An invalid row has
+  `status: fail`.
+- `crc`: the CRC of the CPU reference (coverage, shadow and reflective bits, ray counts and hit
+  instances, with which of them are compared), not of the GPU output, so it is the same for every
+  driver and API running the same configuration.
+
+The CPU reference takes from 20 ms (`light`) to about 2 s (`extreme`) once per run, after the
+census; it does not overlap any timed frame.
+
 ### Presets (`presets/presets.ini`)
 
 | Preset | Resolution | Unique / instanced tris | Instances | Dynamics | Rays |
@@ -192,7 +226,8 @@ The standalone plan and record helpers are also available under `rt/tools/`. Set
 ## Files
 
 - `common/`: parameters and presets, scene generator, `rt.trav` and `rt.asupdate` geometry and
-  checks, JSON/record helpers, PNG writer (shared by both executors).
+  checks, the output check's CPU reference (`rtcheck.c`, `scene_ref.c`), JSON/record helpers, PNG
+  writer (shared by both executors).
 - `shaders/`: GLSL (`*.comp`, `*.vert`, `*.frag`, `rtpipe.*`, includes `*.glsl`) and the MSL twin
   `rt.metal` (one function per GLSL shader, same algorithm and layouts).
 - `vulkan/`: the Vulkan executor. `metal/`: the Metal executor and its build script.
