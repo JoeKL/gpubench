@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #define _GNU_SOURCE
 #include "gb_common.h"
+#include "gb_params.h"
 
 #include <errno.h>
 #include <math.h>
@@ -177,6 +178,7 @@ gb_parse_opts(struct gb_opts *o, int argc, char **argv)
       else if (!strcmp(a, "--runs")) o->runs = atoi(NEXT());
       else if (!strcmp(a, "--run-ms")) o->run_ms = atoi(NEXT());
       else if (!strcmp(a, "--timed-runs")) o->timed_runs = atoi(NEXT());
+      else if (!strcmp(a, "--verify")) o->verify = true;
       else if (!strcmp(a, "--timestamps")) {
          const char *v = NEXT();
          o->timestamps = !strcmp(v, "on") || !strcmp(v, "1");
@@ -185,7 +187,7 @@ gb_parse_opts(struct gb_opts *o, int argc, char **argv)
       else if (!strcmp(a, "--help") || !strcmp(a, "-h")) {
          printf("usage: %s --info | --list | --test NAME [--depths 1,2,4] [--mode queue|queues|procs]\n"
                 "       [--param k=v]... [--warmup-ms N] [--runs N] [--run-ms N] [--timed-runs N]\n"
-                "       [--timestamps on|off] [--device N]\n", argv[0]);
+                "       [--timestamps on|off] [--device N] [--verify]\n", argv[0]);
          exit(0);
       } else
          gb_die("unknown argument %s", a);
@@ -587,16 +589,28 @@ gb_result_simple(const struct gb_opts *o, enum gb_mode mode, int depth, const ch
 /* ---------------- output checks ---------------- */
 
 uint32_t
+gb_crc32_update(uint32_t crc, const void *data, size_t bytes)
+{
+   /* Byte-table form of the reflected CRC-32: the same values as the bitwise
+    * loop, fast enough for full readbacks of large outputs. */
+   uint32_t table[256];
+   for (uint32_t i = 0; i < 256; i++) {
+      uint32_t c = i;
+      for (int b = 0; b < 8; b++)
+         c = (c >> 1) ^ (0xedb88320u & (0u - (c & 1u)));
+      table[i] = c;
+   }
+   const unsigned char *p = data;
+   crc = ~crc;
+   for (size_t i = 0; i < bytes; i++)
+      crc = (crc >> 8) ^ table[(crc ^ p[i]) & 255u];
+   return ~crc;
+}
+
+uint32_t
 gb_crc32(const void *data, size_t bytes)
 {
-   const unsigned char *p = data;
-   uint32_t crc = 0xffffffffu;
-   for (size_t i = 0; i < bytes; i++) {
-      crc ^= p[i];
-      for (int b = 0; b < 8; b++)
-         crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
-   }
-   return ~crc;
+   return gb_crc32_update(0, data, bytes);
 }
 
 void
@@ -618,6 +632,49 @@ gb_check_words(struct gb_check *chk, const uint32_t *got, const uint32_t *want, 
       gb_log("output CRC mismatch: got 0x%08x, want 0x%08x", chk->crc, expected_crc);
       chk->valid = false;
    }
+}
+
+float
+gb_alu_reference(uint32_t index)
+{
+   float x[8];
+   for (int i = 0; i < 8; i++)
+      x[i] = (float)index * 1e-6f + i;
+   for (unsigned step = 0; step < GB_ALU_ITERS * 4; step++)
+      for (int i = 0; i < 8; i++)
+         x[i] = fmaf(x[i], GB_ALU_A, GB_ALU_B);
+   return ((x[0] + x[1]) + (x[2] + x[3])) + ((x[4] + x[5]) + (x[6] + x[7]));
+}
+
+void
+gb_check_join(struct gb_check *acc, const struct gb_check *chk)
+{
+   if (!chk->done)
+      return;
+   if (!acc->done) {
+      *acc = *chk;
+      return;
+   }
+   const uint32_t crc[2] = {acc->crc, chk->crc}, expected[2] = {acc->expected, chk->expected};
+   acc->crc = gb_crc32(crc, sizeof(crc));
+   acc->expected = gb_crc32(expected, sizeof(expected));
+   acc->valid = acc->valid && chk->valid;
+}
+
+void
+gb_check_then(struct gb_check *acc, const struct gb_check *chk)
+{
+   if (chk->done && (!acc->done || acc->valid))
+      *acc = *chk;
+}
+
+void
+gb_result_check_exempt(struct gb_result *r, const char *reason)
+{
+   gb_json_obj_begin(&r->j, "check");
+   gb_json_bool(&r->j, "exempt", true);
+   gb_json_str(&r->j, "reason", reason);
+   gb_json_obj_end(&r->j);
 }
 
 void

@@ -31,6 +31,7 @@ struct gb_opts {
    int warmup_ms, runs, run_ms;
    int timed_runs;            /* windows in the timed pass */
    bool timestamps;
+   bool verify;
    int device;
    bool info, list;
    /* child-process protocol (mode=procs) */
@@ -114,12 +115,23 @@ struct gb_check {
    uint32_t crc, expected;
 };
 uint32_t gb_crc32(const void *data, size_t bytes);
+/* Continues a CRC-32: gb_crc32(ab) == gb_crc32_update(gb_crc32(a), b). */
+uint32_t gb_crc32_update(uint32_t crc, const void *data, size_t bytes);
+float gb_alu_reference(uint32_t index);
 /* Compares `got` with `want` (count 32-bit words each) and logs the first
  * difference. `expected_crc` is the CRC-32 of `want`. */
 void gb_check_words(struct gb_check *chk, const uint32_t *got, const uint32_t *want, uint32_t expected_crc,
                     size_t count);
 /* Writes the "check" object; call after the metrics, before gb_result_finish. */
 void gb_result_check(struct gb_result *r, const struct gb_check *chk);
+/* Writes {"exempt": true, "reason": ...} for a workload with no output to check. */
+void gb_result_check_exempt(struct gb_result *r, const char *reason);
+/* Combines checks of independent outputs (queues, processes): valid when all
+ * are, CRCs chained in order. A check that was not done is ignored. */
+void gb_check_join(struct gb_check *acc, const struct gb_check *chk);
+/* Combines checks of the same output after successive passes: keeps the first
+ * failure, otherwise the latest check. */
+void gb_check_then(struct gb_check *acc, const struct gb_check *chk);
 
 /* ---- thread barrier (portable) ---- */
 struct gb_barrier;

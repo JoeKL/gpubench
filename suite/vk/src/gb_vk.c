@@ -517,8 +517,23 @@ gb_buf_readback(struct gb_vk *vk, const struct gb_buf *src, void *dst, size_t by
    struct gb_buf stg;
    gb_buf_create(vk, bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, &stg);
    VkCommandBuffer cb = gb_oneshot_begin(vk);
+   VkMemoryBarrier2 barrier = {
+      .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
+      .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+      .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT,
+      .dstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT,
+      .dstAccessMask = VK_ACCESS_2_TRANSFER_READ_BIT,
+   };
+   VkDependencyInfo dependency = {.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
+                                  .memoryBarrierCount = 1, .pMemoryBarriers = &barrier};
+   vkCmdPipelineBarrier2(cb, &dependency);
    VkBufferCopy r = {0, 0, bytes};
    vkCmdCopyBuffer(cb, src->buf, stg.buf, 1, &r);
+   barrier.srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;
+   barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+   barrier.dstStageMask = VK_PIPELINE_STAGE_2_HOST_BIT;
+   barrier.dstAccessMask = VK_ACCESS_2_HOST_READ_BIT;
+   vkCmdPipelineBarrier2(cb, &dependency);
    gb_oneshot_end(vk, cb);
    memcpy(dst, stg.map, bytes);
    gb_buf_destroy(vk, &stg);
@@ -1198,7 +1213,9 @@ finish_result(const struct gb_opts *o, const struct gb_stream_test *t, enum gb_m
    if (mode != GB_MODE_QUEUE)
       gb_json_int(&r.j, mode == GB_MODE_PROCS ? "procs" : "queues", units);
    gb_json_obj_end(&r.j);
-   if (chk && chk->done) {
+   if (o->verify && t->check_exempt) {
+      gb_result_check_exempt(&r, t->check_exempt);
+   } else if (chk && chk->done) {
       gb_result_check(&r, chk);
       if (!chk->valid) {
          gb_result_finish(&r, "fail", NULL, "output does not match the reference");
@@ -1206,6 +1223,55 @@ finish_result(const struct gb_opts *o, const struct gb_stream_test *t, enum gb_m
       }
    }
    gb_result_finish(&r, "ok", "us_per_submit", NULL);
+}
+
+/* --verify: poison, or check, each state on the queue its stream used. */
+static void
+verify_poison(struct gb_vk *vk, const struct gb_stream_test *t, void *const *states, int n)
+{
+   if (!t->poison)
+      return;
+   VkQueue first = vk->queues[0];
+   for (int i = 0; i < n; i++) {
+      vk->queues[0] = vk->queues[i];
+      t->poison(vk, states[i]);
+   }
+   vk->queues[0] = first;
+}
+
+static void
+verify_check(struct gb_vk *vk, const struct gb_stream_test *t, void *const *states, int n, struct gb_check *acc)
+{
+   if (!t->check)
+      return;
+   struct gb_check pass = {0};
+   VkQueue first = vk->queues[0];
+   for (int i = 0; i < n; i++) {
+      struct gb_check c = {0};
+      vk->queues[0] = vk->queues[i];
+      t->check(vk, states[i], &c);
+      gb_check_join(&pass, &c);
+   }
+   vk->queues[0] = first;
+   gb_check_then(acc, &pass);
+}
+
+/* A child's output check after each pass (mode=procs with --verify). */
+static int
+check_put(int fd, const struct gb_check *c)
+{
+   uint32_t w[4] = {c->done, c->valid, c->crc, c->expected};
+   return gb_write_all(fd, w, sizeof(w));
+}
+
+static int
+check_get(int fd, struct gb_check *c)
+{
+   uint32_t w[4];
+   if (gb_read_all(fd, w, sizeof(w)))
+      return -1;
+   *c = (struct gb_check){.done = w[0] != 0, .valid = w[1] != 0, .crc = w[2], .expected = w[3]};
+   return 0;
 }
 
 static uint64_t
@@ -1232,7 +1298,8 @@ run_child(const struct gb_opts *o, const struct gb_stream_test *t)
    struct gb_pass prime;
    gb_stream_run(&s, false, gb_now_ns(), 0, 1, 30000000ull, &prime); /* build contexts before READY */
    gb_pass_free(&prime);
-   if (t->check) {
+   /* With --verify, the checks after each pass report a mismatch to the parent. */
+   if (t->check && !o->verify) {
       struct gb_check chk = {0};
       t->check(&vk, st, &chk);
       if (chk.done && !chk.valid) {
@@ -1240,6 +1307,9 @@ run_child(const struct gb_opts *o, const struct gb_stream_test *t)
          return 1;
       }
    }
+   /* Poison outside the parent's start-time margin, before READY and after each pass. */
+   if (o->verify)
+      verify_poison(&vk, t, &st, 1);
    gb_child_ready();
    const uint64_t W = (uint64_t)o->warmup_ms * 1000000ull, R = (uint64_t)o->run_ms * 1000000ull;
    for (int pass = 0;; pass++) {
@@ -1250,6 +1320,13 @@ run_child(const struct gb_opts *o, const struct gb_stream_test *t)
       struct gb_pass p;
       gb_stream_run(&s, timed, t0, timed ? timed_warm(o) : W, timed ? o->timed_runs : o->runs, R, &p);
       gb_pass_put(1, &p);
+      if (o->verify) {
+         struct gb_check c = {0};
+         if (!p.failed)
+            verify_check(&vk, t, &st, 1, &c);
+         check_put(1, &c);
+         verify_poison(&vk, t, &st, 1);
+      }
       gb_pass_free(&p);
    }
    gb_stream_finish(&s);
@@ -1273,12 +1350,14 @@ run_procs(const struct gb_opts *o, const struct gb_stream_test *t, const int *de
          continue;
       }
       struct gb_pass u = {0}, ti = {0};
+      struct gb_check chk = {0};
       bool bad = false;
       const bool do_timed = o->timestamps && !t->no_timed;
       for (int pass = 0; pass < (do_timed ? 2 : 1); pass++) {
          uint64_t t0 = gb_now_ns() + 50000000ull;
          for (int i = 0; i < n; i++)
             gb_child_send_u64(&ch[i], t0);
+         struct gb_check pass_chk = {0};
          for (int i = 0; i < n; i++) {
             struct gb_pass p;
             if (gb_pass_get(ch[i].from_child, &p)) {
@@ -1287,7 +1366,13 @@ run_procs(const struct gb_opts *o, const struct gb_stream_test *t, const int *de
             }
             gb_pass_merge(pass ? &ti : &u, &p);
             gb_pass_free(&p);
+            struct gb_check c;
+            if (o->verify && check_get(ch[i].from_child, &c))
+               bad = true;
+            else if (o->verify)
+               gb_check_join(&pass_chk, &c);
          }
+         gb_check_then(&chk, &pass_chk);
       }
       for (int i = 0; i < n; i++) {
          gb_child_send_u64(&ch[i], 0);
@@ -1295,7 +1380,7 @@ run_procs(const struct gb_opts *o, const struct gb_stream_test *t, const int *de
       }
       if (bad)
          u.failed = true;
-      finish_result(o, t, GB_MODE_PROCS, n, &u, do_timed ? &ti : NULL, -1, n, NULL);
+      finish_result(o, t, GB_MODE_PROCS, n, &u, do_timed ? &ti : NULL, -1, n, &chk);
       gb_pass_free(&u);
       gb_pass_free(&ti);
       free(ch);
@@ -1335,11 +1420,24 @@ gb_run_stream_test(const struct gb_opts *o, const struct gb_stream_test *t)
       gb_vk_destroy(&vk);
       return 0;
    }
+   /* With --verify, each queue gets its own state, so every output has a
+    * single, ordered writer whose result can be checked. */
+   void **states = calloc(vk.nqueues, sizeof(*states));
+   int nstates = 1;
+   states[0] = st;
+   if (o->verify && o->mode == GB_MODE_QUEUES && !t->single_queue) {
+      for (; nstates < vk.nqueues; nstates++) {
+         states[nstates] = t->setup(&vk, o, err, sizeof(err));
+         if (!states[nstates])
+            gb_die("setup for queue %d failed: %s", nstates, err);
+      }
+   }
    bool first = t->report_first;
    const bool do_timed = o->timestamps && !t->no_timed;
    for (int di = 0; di < nd; di++) {
       int n = depths[di];
       struct gb_pass u = {0}, ti = {0};
+      struct gb_check chk = {0};
       double first_us = -1;
       if (o->mode == GB_MODE_QUEUE) {
          struct gb_stream s;
@@ -1348,9 +1446,18 @@ gb_run_stream_test(const struct gb_opts *o, const struct gb_stream_test *t)
             first_us = gb_stream_once(&s);
             first = false;
          }
+         if (o->verify)
+            verify_poison(&vk, t, &st, 1);
          gb_stream_run(&s, false, gb_now_ns(), W, o->runs, R, &u);
-         if (do_timed && !s.failed)
+         if (o->verify && !s.failed)
+            verify_check(&vk, t, &st, 1, &chk);
+         if (do_timed && !s.failed) {
+            if (o->verify)
+               verify_poison(&vk, t, &st, 1);
             gb_stream_run(&s, true, gb_now_ns(), timed_warm(o), o->timed_runs, R, &ti);
+            if (o->verify && !s.failed)
+               verify_check(&vk, t, &st, 1, &chk);
+         }
          gb_stream_finish(&s);
       } else {
          if (n > 1 && t->single_queue) {
@@ -1364,23 +1471,34 @@ gb_run_stream_test(const struct gb_opts *o, const struct gb_stream_test *t)
             continue;
          }
          struct gb_stream *ss = calloc(n, sizeof(*ss));
+         void **own = o->verify ? states : NULL; /* n <= nstates here */
          for (int i = 0; i < n; i++)
-            gb_stream_init(&ss[i], &vk, i, 1, t->record, t->done, st);
+            gb_stream_init(&ss[i], &vk, i, 1, t->record, t->done, own ? own[i] : st);
+         if (own)
+            verify_poison(&vk, t, own, n);
          run_threads(ss, n, false, W, o->runs, R, &u);
-         if (do_timed && !u.failed)
+         if (own && !u.failed)
+            verify_check(&vk, t, own, n, &chk);
+         if (do_timed && !u.failed) {
+            if (own)
+               verify_poison(&vk, t, own, n);
             run_threads(ss, n, true, timed_warm(o), o->timed_runs, R, &ti);
+            if (own && !ti.failed)
+               verify_check(&vk, t, own, n, &chk);
+         }
          for (int i = 0; i < n; i++)
             gb_stream_finish(&ss[i]);
          free(ss);
       }
-      struct gb_check chk = {0};
-      if (t->check && !u.failed && !ti.failed)
+      if (t->check && !o->verify && !u.failed && !ti.failed)
          t->check(&vk, st, &chk);
       finish_result(o, t, o->mode, n, &u, do_timed ? &ti : NULL, first_us, n, &chk);
       gb_pass_free(&u);
       gb_pass_free(&ti);
    }
-   t->teardown(&vk, st);
+   for (int i = 0; i < nstates; i++)
+      t->teardown(&vk, states[i]);
+   free(states);
    gb_vk_destroy(&vk);
    return 0;
 }

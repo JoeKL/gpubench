@@ -51,12 +51,13 @@ def test_record_runner_leaves_caller_globs_literal(tmp_path, runner):
     assert not record_root.exists()
 
 
-def test_suite_runner_can_use_a_literal_plan_with_metacharacters(tmp_path):
+def test_suite_runner_can_use_a_literal_plan_with_metacharacters(tmp_path, monkeypatch):
     plan = tmp_path / "plan[1].txt"
     plan.write_text("quick suite literal\n")
     (tmp_path / "plan1.txt").write_text("quick suite wildcard\n")
     executor = tmp_path / "gpubench-vk"
     executor.touch(mode=0o755)
+    monkeypatch.delenv("GB_VERIFY", raising=False)
 
     result = subprocess.run(
         [
@@ -69,7 +70,34 @@ def test_suite_runner_can_use_a_literal_plan_with_metacharacters(tmp_path):
         timeout=10,
     )
 
-    assert result.stdout.strip() == f"{executor} --test literal"
+    assert result.stdout.strip() == f"{executor} --test literal --verify"
+
+
+@pytest.mark.parametrize("api,lane,setting,flag", [
+    ("vk", "suite", None, " --verify"),
+    ("gl", "suite", None, " --verify"),
+    ("gl", "gl", None, " --verify"),
+    ("vk", "rt", None, ""),
+    ("mtl", "suite", None, " --verify"),
+    ("gl", "suite", "0", ""),
+    ("mtl", "suite", "0", ""),
+])
+def test_recorded_suite_output_verification_defaults(tmp_path, monkeypatch, api, lane, setting, flag):
+    if setting is None:
+        monkeypatch.delenv("GB_VERIFY", raising=False)
+    else:
+        monkeypatch.setenv("GB_VERIFY", setting)
+    plan = tmp_path/"plan.txt"
+    plan.write_text(f"quick {lane} output-case\n")
+    name = f"gpubench-{api}" if lane in ("suite", api) else f"gpubench-{lane}-{api}"
+    executable = tmp_path/name
+    executable.touch(mode=0o755)
+    result = subprocess.run(
+        ["bash", str(TOOLS/"run-suite.sh"), "--api", api, "--bin", str(tmp_path),
+         "--out", str(tmp_path/"records"), "--plans", str(plan), "--dry-run"],
+        check=True, capture_output=True, text=True, timeout=10,
+    )
+    assert result.stdout.strip() == f"{executable} --test output-case{flag}"
 
 
 def test_suite_runner_preserves_executor_failures(tmp_path):
@@ -214,7 +242,8 @@ def test_linux_runner_rejects_an_unknown_api(tmp_path):
     assert not record_root.exists()
 
 
-def test_suite_runner_maps_a_lane_named_after_the_api_to_its_executor(tmp_path):
+def test_suite_runner_maps_a_lane_named_after_the_api_to_its_executor(tmp_path, monkeypatch):
+    monkeypatch.delenv("GB_VERIFY", raising=False)
     plan = tmp_path / "plan.txt"
     plan.write_text("gl-draws gl render.draws --depths 1\n")
     executor = tmp_path / "gpubench-gl"
@@ -231,4 +260,22 @@ def test_suite_runner_maps_a_lane_named_after_the_api_to_its_executor(tmp_path):
         timeout=10,
     )
 
-    assert result.stdout.strip() == f"{executor} --test render.draws --depths 1"
+    assert result.stdout.strip() == f"{executor} --test render.draws --depths 1 --verify"
+
+
+@pytest.mark.parametrize("setting,flag", [(None, True), ("1", True), ("0", False)])
+def test_gl_pair_runner_verifies_every_row_by_default(tmp_path, monkeypatch, setting, flag):
+    if setting is None:
+        monkeypatch.delenv("GB_VERIFY", raising=False)
+    else:
+        monkeypatch.setenv("GB_VERIFY", setting)
+    calls = tmp_path / "calls.txt"
+    executor = tmp_path / "gpubench-gl"
+    executor.write_text(f"#!/bin/sh\necho \"$*\" >> '{calls}'\n")
+    executor.chmod(0o755)
+    monkeypatch.setenv("GB_GL_BIN", str(executor))
+    subprocess.run(["sh", str(TOOLS / "run-gl-pair.sh"), str(tmp_path / "out")],
+                   check=True, capture_output=True, text=True, timeout=10)
+    runs = [line.split() for line in calls.read_text().splitlines() if "--test" in line.split()]
+    assert len(runs) == 18  # nine workloads, native GL and Zink
+    assert all(("--verify" in run) == flag for run in runs)

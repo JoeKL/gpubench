@@ -74,6 +74,35 @@ references, encode, commit), because Metal has no reusable command buffers.
 
 ## Timing method (both executors)
 
+Recorded standard Vulkan, GL and Metal runs request `--verify` by default.
+`GB_VERIFY=0` runs diagnostic captures without the opt-in checks.
+A timing with no passing recorded output check remains unverified.
+
+With `--verify`, the classic Vulkan tests poison their output before each
+pass and check it against a CPU reference after the pass drains, in every
+mode. `mode=queues` gives each queue its own output; `mode=procs` children
+send their checks to the parent, which combines them. ALU checks sample
+lanes, the geometry check samples a covered pixel, and render.tvb allows
+either colour within 1/8 pixel of a sliver edge; the other tests read their
+full output. query, mem.buffer and mem.image check the drawn target, the
+occlusion count, and an untimed allocate-use cycle. A mismatch fails the row
+with `check.valid=false`. `submit.empty` has no output; its rows carry
+`"check": {"exempt": true, "reason": "submissions have no output"}`.
+The flag initializes copy and bandwidth inputs and orders reuse of shared
+destinations, so use fresh matched baselines for comparisons. Runs with
+existing per-test oracles continue to report those checks.
+
+The GL classic suite poisons and checks the drained output of each pass in
+the same way (`sync.finish` too); `compile.pso` rows are exempt.
+
+The Metal flag checks the same classic cases against the same references
+and CRCs, plus `render.tvb` and `diag.fill`. It overwrites each checked
+output before every depth's stream and reads it after the stream drains.
+Geometry and TVB rows check one covered pixel; Metal's bottom row is
+Vulkan's top row. Light compute and render outputs use hazard-tracked
+resources with this flag, so successive submits write in order.
+`submit.empty` has no output and records `"check": {"exempt": true}`.
+
 - **Warm-up:** `--warmup-ms` (default 300) of the same stream, discarded.
 - **Runs:** `--runs` (default 5) consecutive windows of `--run-ms` (default
   250) each, measured on a continuous stream (no drain between windows).

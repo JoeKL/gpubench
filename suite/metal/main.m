@@ -4,6 +4,7 @@
  * result lines (gb_common). See suite/README.md. */
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
+#include <math.h>
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
@@ -93,7 +94,7 @@ buf(size_t size, bool host)
 }
 
 static id<MTLTexture>
-tex(uint32_t w, uint32_t h, MTLTextureUsage usage)
+tex_mode(uint32_t w, uint32_t h, MTLTextureUsage usage, bool tracked)
 {
    MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
                                                                                 width:w
@@ -101,11 +102,79 @@ tex(uint32_t w, uint32_t h, MTLTextureUsage usage)
                                                                             mipmapped:NO];
    d.storageMode = MTLStorageModePrivate;
    d.usage = usage;
-   d.hazardTrackingMode = MTLHazardTrackingModeUntracked;
+   d.hazardTrackingMode = tracked ? MTLHazardTrackingModeTracked : MTLHazardTrackingModeUntracked;
    id<MTLTexture> t = [g_dev newTextureWithDescriptor:d];
    if (!t)
       gb_die("texture %ux%u failed", w, h);
    return t;
+}
+
+static id<MTLTexture>
+tex(uint32_t w, uint32_t h, MTLTextureUsage usage)
+{
+   return tex_mode(w, h, usage, false);
+}
+
+static void
+mtl_buf_upload(id<MTLBuffer> dst, const void *src, size_t bytes)
+{
+   id<MTLBuffer> stg = buf(bytes, true);
+   memcpy(stg.contents, src, bytes);
+   id<MTLCommandQueue> q = [g_dev newCommandQueue];
+   id<MTLCommandBuffer> cb = [q commandBuffer];
+   id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+   [b copyFromBuffer:stg sourceOffset:0 toBuffer:dst destinationOffset:0 size:bytes];
+   [b endEncoding];
+   [cb commit];
+   [cb waitUntilCompleted];
+}
+
+static void
+mtl_buf_readback(id<MTLBuffer> src, void *dst, size_t bytes)
+{
+   id<MTLBuffer> stg = buf(bytes, true);
+   id<MTLCommandQueue> q = [g_dev newCommandQueue];
+   id<MTLCommandBuffer> cb = [q commandBuffer];
+   id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+   [b copyFromBuffer:src sourceOffset:0 toBuffer:stg destinationOffset:0 size:bytes];
+   [b endEncoding];
+   [cb commit];
+   [cb waitUntilCompleted];
+   memcpy(dst, stg.contents, bytes);
+}
+
+static void
+mtl_tex_readback(id<MTLTexture> src, void *dst, uint32_t w, uint32_t h, size_t bpp)
+{
+   size_t bytes = (size_t)w * h * bpp;
+   id<MTLBuffer> stg = buf(bytes, true);
+   id<MTLCommandQueue> q = [g_dev newCommandQueue];
+   id<MTLCommandBuffer> cb = [q commandBuffer];
+   id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+   [b copyFromTexture:src
+          sourceSlice:0
+          sourceLevel:0
+         sourceOrigin:MTLOriginMake(0, 0, 0)
+           sourceSize:MTLSizeMake(w, h, 1)
+             toBuffer:stg
+    destinationOffset:0
+ destinationBytesPerRow:w * bpp
+ destinationBytesPerImage:bytes];
+   [b endEncoding];
+   [cb commit];
+   [cb waitUntilCompleted];
+   memcpy(dst, stg.contents, bytes);
+}
+
+static id<MTLBuffer>
+buf_tracked(size_t size, bool host)
+{
+   MTLResourceOptions opts = (host ? MTLResourceStorageModeShared : MTLResourceStorageModePrivate) |
+                             MTLResourceHazardTrackingModeTracked;
+   id<MTLBuffer> b = [g_dev newBufferWithLength:size options:opts];
+   if (!b)
+      gb_die("tracked buffer of %zu bytes failed", size);
+   return b;
 }
 
 static MTLRenderPassDescriptor *
@@ -325,10 +394,13 @@ struct mtest {
    int depths[GB_MAX_DEPTHS];
    int nd;
    bool report_first, no_timed;
+   bool check_exempt; /* no output to check: --verify records an exempt check */
    id (*setup)(const struct gb_opts *o, char *err, size_t n);
    void (*encode)(id state, id<MTLCommandBuffer> cb, uint64_t k);
    void (*derive)(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us);
    void (*check)(id state, struct gb_check *chk);
+   /* Overwrites the checked output before each depth's stream. */
+   void (*poison)(id state);
 };
 
 static GBEncode
@@ -414,7 +486,9 @@ finish_result(const struct gb_opts *o, const struct mtest *t, enum gb_mode mode,
    if (mode != GB_MODE_QUEUE)
       gb_json_int(&r.j, mode == GB_MODE_PROCS ? "procs" : "queues", units);
    gb_json_obj_end(&r.j);
-   if (chk && chk->done) {
+   if (t->check_exempt && o->verify) {
+      gb_result_check_exempt(&r, "submissions have no output");
+   } else if (chk && chk->done) {
       gb_result_check(&r, chk);
       if (!chk->valid) {
          gb_result_finish(&r, "fail", NULL, "output does not match the reference");
@@ -532,6 +606,8 @@ run_stream_test(const struct gb_opts *o, const struct mtest *t)
          int n = depths[di];
          struct gb_pass u = {0}, ti = {0};
          double first_us = -1;
+         if (t->poison)
+            t->poison(st);
          if (o->mode == GB_MODE_QUEUE) {
             GBStream *s = [[GBStream alloc] initWithQueue:new_queue(n) depth:n encode:enc done:nil];
             if (first) {
@@ -588,17 +664,22 @@ parse_res(const char *s, uint32_t *w, uint32_t *h)
 @property(nonatomic, strong) id<MTLTexture> t;
 @property(nonatomic) int kind;
 @property(nonatomic) uint32_t n;
+/* --verify: stamp is the last encoded value; fresh skips one poison of an untouched output. */
+@property(nonatomic) bool verify, fresh;
+@property(nonatomic) uint32_t stamp, expectedCrc;
 @end
 @implementation GBState
 @end
 
-enum { K_ALU, K_BW, K_TRI, K_CLEAR, K_FILL, K_GEOM, K_TVB, K_B2B, K_B2I, K_FILLBUF };
+enum { K_ALU, K_BW, K_TRI, K_CLEAR, K_FILL, K_GEOM, K_TVB, K_B2B, K_B2I, K_FILLBUF, K_LIGHT };
 
 static void
 encode_light(GBState *st, id<MTLCommandBuffer> cb, uint64_t k)
 {
    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
    uint32_t v = (uint32_t)k;
+   if (st.verify)
+      st.stamp = v;
    [e setComputePipelineState:st.cp];
    [e setBuffer:st.a offset:0 atIndex:0];
    [e setBytes:&v length:4 atIndex:1];
@@ -610,6 +691,7 @@ static GBState *
 light_state(void)
 {
    GBState *st = [GBState new];
+   st.kind = K_LIGHT;
    st.cp = cpipe("light_main");
    st.a = buf(4096, true);
    return st;
@@ -619,6 +701,8 @@ static void
 encode_render(GBState *st, id<MTLCommandBuffer> cb, uint64_t k)
 {
    id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:pass_desc(st.t)];
+   if (st.verify)
+      st.stamp = (uint32_t)k & 255;
    if (st.kind != K_CLEAR) {
       float color[4] = {(float)(k & 255) / 255.0f, 0.5f, 0.25f, 0.5f};
       [e setRenderPipelineState:st.rp];
@@ -653,6 +737,262 @@ render_state(int kind, uint32_t w, uint32_t h, uint32_t tris)
    return st;
 }
 
+/* ---- --verify for the classic cases ----
+ * The references and CRCs match suite/vk/src/tests.c. The outputs are
+ * poisoned before each depth's stream and read after it drains. */
+static const float CLASSIC_CLEAR[4] = {0.1f, 0.2f, 0.3f, 1.0f};
+
+static void *
+check_alloc(size_t bytes)
+{
+   void *data = malloc(bytes);
+   if (!data)
+      gb_die("output check allocation failed");
+   return data;
+}
+
+static uint32_t *
+bw_reference(void)
+{
+   uint32_t *data = check_alloc(GB_BW_BYTES);
+   for (size_t i = 0; i < GB_BW_BYTES / sizeof(*data); i++) {
+      float f = (float)(i & 255);
+      memcpy(&data[i], &f, sizeof(f));
+   }
+   return data;
+}
+
+static uint32_t *
+copy_reference(void)
+{
+   uint32_t *data = check_alloc(GB_COPY_BYTES);
+   for (uint32_t i = 0; i < GB_COPY_BYTES / sizeof(*data); i++)
+      data[i] = i * 1664525u + 1013904223u;
+   return data;
+}
+
+/* Sets up a classic state for --verify: initialized inputs, the reference CRC,
+ * and hazard-tracked outputs where successive submits write different values. */
+static id
+classic_verify(GBState *st, const struct gb_opts *o)
+{
+   if (!st || !o->verify)
+      return st;
+   st.verify = true;
+   switch (st.kind) {
+   case K_LIGHT:
+      st.a = buf_tracked(st.a.length, true);
+      break;
+   case K_TRI:
+   case K_CLEAR:
+   case K_FILL:
+   case K_GEOM:
+   case K_TVB:
+      st.t = tex_mode((uint32_t)st.t.width, (uint32_t)st.t.height, st.t.usage, true);
+      break;
+   case K_BW: {
+      uint32_t *ref = bw_reference();
+      mtl_buf_upload(st.a, ref, GB_BW_BYTES);
+      st.expectedCrc = gb_crc32(ref, GB_BW_BYTES);
+      free(ref);
+      break;
+   }
+   case K_B2B:
+   case K_B2I: {
+      uint32_t *ref = copy_reference();
+      mtl_buf_upload(st.a, ref, GB_COPY_BYTES);
+      st.expectedCrc = gb_crc32(ref, GB_COPY_BYTES);
+      free(ref);
+      break;
+   }
+   case K_FILLBUF: {
+      size_t bytes = st.b.length;
+      uint8_t *ref = check_alloc(bytes);
+      memset(ref, 0x3f, bytes);
+      st.expectedCrc = gb_crc32(ref, bytes);
+      free(ref);
+      break;
+   }
+   default:
+      break;
+   }
+   return st;
+}
+
+static void
+classic_poison(id state)
+{
+   GBState *s = state;
+   if (!s.verify)
+      return;
+   if (s.fresh) {
+      s.fresh = false;
+      return;
+   }
+   id<MTLBuffer> b = nil;
+   id<MTLTexture> t = nil;
+   switch (s.kind) {
+   case K_LIGHT:
+   case K_ALU: b = s.a; break;
+   case K_BW:
+   case K_B2B:
+   case K_FILLBUF: b = s.b; break;
+   default: t = s.t; break;
+   }
+   id<MTLCommandQueue> q = [g_dev newCommandQueue];
+   id<MTLCommandBuffer> cb = [q commandBuffer];
+   id<MTLBlitCommandEncoder> e = [cb blitCommandEncoder];
+   if (b)
+      [e fillBuffer:b range:NSMakeRange(0, b.length) value:0xa5];
+   if (t) {
+      size_t row = (size_t)t.width * 4, bytes = row * t.height;
+      id<MTLBuffer> p = buf(bytes, true);
+      memset(p.contents, 0xa5, bytes);
+      [e copyFromBuffer:p
+               sourceOffset:0
+          sourceBytesPerRow:row
+        sourceBytesPerImage:bytes
+                 sourceSize:MTLSizeMake(t.width, t.height, 1)
+                  toTexture:t
+           destinationSlice:0
+           destinationLevel:0
+          destinationOrigin:MTLOriginMake(0, 0, 0)];
+   }
+   [e endEncoding];
+   [cb commit];
+   [cb waitUntilCompleted];
+}
+
+static void
+render_check(GBState *s, struct gb_check *chk)
+{
+   uint32_t w = (uint32_t)s.t.width, h = (uint32_t)s.t.height;
+   size_t pixels = (size_t)w * h;
+   uint8_t *img = check_alloc(4 * pixels);
+   mtl_tex_readback(s.t, img, w, h, 4);
+   /* Geometry and TVB check one known covered pixel. Vulkan's row 0 is NDC
+    * y = -1, which is Metal's bottom row: geom checks the bottom-left pixel and
+    * TVB the bottom-right pixel of its first sliver. */
+   const uint8_t *got = img;
+   if (s.kind == K_GEOM || s.kind == K_TVB) {
+      got = img + 4 * ((size_t)(h - 1) * w + (s.kind == K_TVB ? w - 1 : 0));
+      pixels = 1;
+   }
+   uint8_t *want = check_alloc(4 * pixels);
+   bool valid = true;
+   float color[4] = {s.stamp / 255.0f, 0.5f, 0.25f, 0.5f};
+   for (size_t i = 0; i < pixels; i++) {
+      for (unsigned c = 0; c < 4; c++) {
+         float expected = s.kind == K_CLEAR ? CLASSIC_CLEAR[c] : color[c];
+         if (s.kind == K_FILL)
+            expected = c == 3 ? 1.0f : expected + (CLASSIC_CLEAR[c] - expected) / (1u << GB_FILL_LAYERS);
+         size_t offset = 4 * i + c;
+         want[offset] = lroundf(expected * 255.0f);
+         valid &= abs((int)got[offset] - want[offset]) <= 2;
+      }
+   }
+   chk->done = true;
+   chk->valid = valid;
+   chk->crc = gb_crc32(got, 4 * pixels);
+   chk->expected = gb_crc32(want, 4 * pixels);
+   if (!valid)
+      gb_log("render output mismatch: crc 0x%08x vs 0x%08x", chk->crc, chk->expected);
+   free(want);
+   free(img);
+}
+
+static void
+classic_check(id state, struct gb_check *chk)
+{
+   GBState *s = state;
+   if (!s.verify)
+      return;
+   switch (s.kind) {
+   case K_LIGHT: {
+      uint32_t got[GB_LIGHT_LOCAL], want[GB_LIGHT_LOCAL];
+      for (uint32_t i = 0; i < GB_LIGHT_LOCAL; i++)
+         want[i] = s.stamp + i;
+      mtl_buf_readback(s.a, got, sizeof(got));
+      gb_check_words(chk, got, want, gb_crc32(want, sizeof(want)), GB_LIGHT_LOCAL);
+      break;
+   }
+   case K_ALU: {
+      enum { WORDS = GB_ALU_GROUPS * GB_ALU_LOCAL, STRIDE = GB_ALU_LOCAL - 1,
+             SAMPLES = (WORDS + STRIDE - 1) / STRIDE };
+      float *got = check_alloc(WORDS * sizeof(float));
+      float samples[SAMPLES], want[SAMPLES];
+      bool valid = true;
+      mtl_buf_readback(s.a, got, WORDS * sizeof(float));
+      for (unsigned i = 0, j = 0; i < WORDS; i += STRIDE, j++) {
+         samples[j] = got[i];
+         want[j] = gb_alu_reference(i);
+         valid &= isfinite(samples[j]) && fabsf(samples[j] - want[j]) <= 0.001f;
+      }
+      chk->done = true;
+      chk->valid = valid;
+      chk->crc = gb_crc32(samples, sizeof(samples));
+      chk->expected = gb_crc32(want, sizeof(want));
+      if (!valid)
+         gb_log("ALU output mismatch: crc 0x%08x vs 0x%08x", chk->crc, chk->expected);
+      free(got);
+      break;
+   }
+   case K_BW: {
+      uint32_t *got = check_alloc(GB_BW_BYTES), *want = bw_reference();
+      mtl_buf_readback(s.b, got, GB_BW_BYTES);
+      gb_check_words(chk, got, want, s.expectedCrc, GB_BW_BYTES / sizeof(*got));
+      free(want);
+      free(got);
+      break;
+   }
+   case K_B2B:
+   case K_B2I: {
+      uint32_t *got = check_alloc(GB_COPY_BYTES), *want = copy_reference();
+      if (s.kind == K_B2I)
+         mtl_tex_readback(s.t, got, GB_COPY_DIM, GB_COPY_DIM, 4);
+      else
+         mtl_buf_readback(s.b, got, GB_COPY_BYTES);
+      gb_check_words(chk, got, want, s.expectedCrc, GB_COPY_BYTES / sizeof(*got));
+      free(want);
+      free(got);
+      break;
+   }
+   case K_FILLBUF: {
+      /* copy.bw kind=fill and diag.fill: every byte is 0x3f. */
+      size_t bytes = s.b.length, words = bytes / sizeof(uint32_t), i = 0;
+      uint32_t *got = check_alloc(bytes);
+      mtl_buf_readback(s.b, got, bytes);
+      while (i < words && got[i] == 0x3f3f3f3fu)
+         i++;
+      chk->done = true;
+      chk->crc = gb_crc32(got, bytes);
+      chk->expected = s.expectedCrc;
+      chk->valid = i == words && chk->crc == chk->expected;
+      if (i < words)
+         gb_log("output mismatch at word %zu: got 0x%08x, want 0x3f3f3f3f", i, got[i]);
+      free(got);
+      break;
+   }
+   default:
+      render_check(s, chk);
+      break;
+   }
+}
+
+/* Mirrors the Vulkan executor: --verify checks the classic cases in mode=queue only. */
+static int
+run_classic(const struct gb_opts *o, const struct mtest *t)
+{
+   if (o->verify && o->mode != GB_MODE_QUEUE) {
+      const int *depths = o->ndepths ? o->depths : t->depths;
+      int nd = o->ndepths ? o->ndepths : t->nd;
+      for (int i = 0; i < nd; i++)
+         gb_result_simple(o, o->mode, depths[i], NULL, "skip", "output verification supports mode=queue");
+      return 0;
+   }
+   return run_stream_test(o, t);
+}
+
 /* ---- submit.empty ---- */
 static id
 empty_setup(const struct gb_opts *o, char *e, size_t n)
@@ -666,13 +1006,14 @@ empty_encode(id st, id<MTLCommandBuffer> cb, uint64_t k)
 }
 
 static const struct mtest t_submit_empty = {.name = "submit.empty", .known = no_params, .depths = DEPTHS_ALL,
-                                            .no_timed = true, .setup = empty_setup, .encode = empty_encode};
+                                            .no_timed = true, .check_exempt = true, .setup = empty_setup,
+                                            .encode = empty_encode};
 
 /* ---- compute.light ---- */
 static id
 cl_setup(const struct gb_opts *o, char *e, size_t n)
 {
-   return light_state();
+   return classic_verify(light_state(), o);
 }
 
 static void
@@ -682,7 +1023,8 @@ cl_encode(id st, id<MTLCommandBuffer> cb, uint64_t k)
 }
 
 static const struct mtest t_compute_light = {.name = "compute.light", .known = no_params, .depths = DEPTHS_ALL,
-                                             .setup = cl_setup, .encode = cl_encode};
+                                             .setup = cl_setup, .encode = cl_encode, .check = classic_check,
+                                             .poison = classic_poison};
 
 /* ---- compute.heavy ---- */
 static void
@@ -736,7 +1078,7 @@ ch_setup(const struct gb_opts *o, char *e, size_t n)
    GBState *st = heavy_state(gb_param(o, "kind", "alu"));
    if (!st)
       snprintf(e, n, "kind must be alu or bw");
-   return st;
+   return classic_verify(st, o);
 }
 
 static void
@@ -746,7 +1088,8 @@ ch_encode(id st, id<MTLCommandBuffer> cb, uint64_t k)
 }
 
 static const struct mtest t_compute_heavy = {.name = "compute.heavy", .known = kind_params, .depths = DEPTHS_ALL,
-                                             .setup = ch_setup, .encode = ch_encode, .derive = ch_derive};
+                                             .setup = ch_setup, .encode = ch_encode, .derive = ch_derive,
+                                             .check = classic_check, .poison = classic_poison};
 
 /* ---- render.light / render.heavy / render.tvb ---- */
 static void
@@ -760,15 +1103,16 @@ rl_setup(const struct gb_opts *o, char *e, size_t n)
 {
    const char *kind = gb_param(o, "kind", "tri");
    if (!strcmp(kind, "tri"))
-      return render_state(K_TRI, GB_LIGHT_DIM, GB_LIGHT_DIM, 0);
+      return classic_verify(render_state(K_TRI, GB_LIGHT_DIM, GB_LIGHT_DIM, 0), o);
    if (!strcmp(kind, "clear"))
-      return render_state(K_CLEAR, GB_LIGHT_DIM, GB_LIGHT_DIM, 0);
+      return classic_verify(render_state(K_CLEAR, GB_LIGHT_DIM, GB_LIGHT_DIM, 0), o);
    snprintf(e, n, "kind must be tri or clear");
    return nil;
 }
 
 static const struct mtest t_render_light = {.name = "render.light", .known = kind_params, .depths = DEPTHS_ALL,
-                                            .setup = rl_setup, .encode = r_encode};
+                                            .setup = rl_setup, .encode = r_encode, .check = classic_check,
+                                            .poison = classic_poison};
 
 static void
 rh_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
@@ -791,15 +1135,16 @@ rh_setup(const struct gb_opts *o, char *e, size_t n)
    }
    const char *kind = gb_param(o, "kind", "fill");
    if (!strcmp(kind, "fill"))
-      return render_state(K_FILL, w, h, 0);
+      return classic_verify(render_state(K_FILL, w, h, 0), o);
    if (!strcmp(kind, "geom"))
-      return render_state(K_GEOM, w, h, 0);
+      return classic_verify(render_state(K_GEOM, w, h, 0), o);
    snprintf(e, n, "kind must be fill or geom");
    return nil;
 }
 
 static const struct mtest t_render_heavy = {.name = "render.heavy", .known = rh_params, .depths = DEPTHS_ALL,
-                                            .setup = rh_setup, .encode = r_encode, .derive = rh_derive};
+                                            .setup = rh_setup, .encode = r_encode, .derive = rh_derive,
+                                            .check = classic_check, .poison = classic_poison};
 
 static void
 tvb_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
@@ -815,12 +1160,12 @@ tvb_setup(const struct gb_opts *o, char *e, size_t n)
       snprintf(e, n, "tris out of range");
       return nil;
    }
-   return render_state(K_TVB, GB_TVB_W, GB_TVB_H, (uint32_t)tris);
+   return classic_verify(render_state(K_TVB, GB_TVB_W, GB_TVB_H, (uint32_t)tris), o);
 }
 
 static const struct mtest t_render_tvb = {.name = "render.tvb", .known = tvb_params, .depths = {1, 4}, .nd = 2,
                                           .report_first = true, .setup = tvb_setup, .encode = r_encode,
-                                          .derive = tvb_derive};
+                                          .derive = tvb_derive, .check = classic_check, .poison = classic_poison};
 
 /* ---- copy.bw ---- */
 static void
@@ -849,7 +1194,7 @@ copy_setup(const struct gb_opts *o, char *e, size_t n)
       snprintf(e, n, "kind must be buf2buf, buf2img or fill");
       return nil;
    }
-   return st;
+   return classic_verify(st, o);
 }
 
 static void
@@ -880,7 +1225,8 @@ copy_encode(id state, id<MTLCommandBuffer> cb, uint64_t k)
 }
 
 static const struct mtest t_copy_bw = {.name = "copy.bw", .known = kind_params, .depths = {1, 4}, .nd = 2,
-                                       .setup = copy_setup, .encode = copy_encode, .derive = copy_derive};
+                                       .setup = copy_setup, .encode = copy_encode, .derive = copy_derive,
+                                       .check = classic_check, .poison = classic_poison};
 
 /* ---- diag.fill: copy.bw kind=fill with a variable size and an optional pre-touch ---- */
 static const char *const diag_fill_params[] = {"size_mib", "init", "storage", NULL};
@@ -905,6 +1251,8 @@ diag_fill_setup(const struct gb_opts *o, char *e, size_t n)
    st.kind = K_FILLBUF;
    st.n = (uint32_t)mib;
    st.b = buf((size_t)mib << 20, shared);
+   /* With init=0 the first stream touches the pages, so --verify does not pre-touch them. */
+   st.fresh = !init;
    if (init) {
       /* One fill before timing: later fills overwrite pages the GPU has already written. */
       id<MTLCommandQueue> q = [g_dev newCommandQueue];
@@ -915,7 +1263,7 @@ diag_fill_setup(const struct gb_opts *o, char *e, size_t n)
       [cb commit];
       [cb waitUntilCompleted];
    }
-   return st;
+   return classic_verify(st, o);
 }
 
 static void
@@ -935,7 +1283,8 @@ diag_fill_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_s
 
 static const struct mtest t_diag_fill = {.name = "diag.fill", .known = diag_fill_params, .depths = {1, 4},
                                          .nd = 2, .setup = diag_fill_setup, .encode = diag_fill_encode,
-                                         .derive = diag_fill_derive};
+                                         .derive = diag_fill_derive, .check = classic_check,
+                                         .poison = classic_poison};
 
 /* ---- query ---- */
 static int
@@ -1570,68 +1919,6 @@ dump_archives(const char *dir)
 }
 
 /* ======================= 90%-coverage Wave-1 tests ======================= */
-
-static void
-mtl_buf_upload(id<MTLBuffer> dst, const void *src, size_t bytes)
-{
-   id<MTLBuffer> stg = buf(bytes, true);
-   memcpy(stg.contents, src, bytes);
-   id<MTLCommandQueue> q = [g_dev newCommandQueue];
-   id<MTLCommandBuffer> cb = [q commandBuffer];
-   id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
-   [b copyFromBuffer:stg sourceOffset:0 toBuffer:dst destinationOffset:0 size:bytes];
-   [b endEncoding];
-   [cb commit];
-   [cb waitUntilCompleted];
-}
-
-static void
-mtl_buf_readback(id<MTLBuffer> src, void *dst, size_t bytes)
-{
-   id<MTLBuffer> stg = buf(bytes, true);
-   id<MTLCommandQueue> q = [g_dev newCommandQueue];
-   id<MTLCommandBuffer> cb = [q commandBuffer];
-   id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
-   [b copyFromBuffer:src sourceOffset:0 toBuffer:stg destinationOffset:0 size:bytes];
-   [b endEncoding];
-   [cb commit];
-   [cb waitUntilCompleted];
-   memcpy(dst, stg.contents, bytes);
-}
-
-static void
-mtl_tex_readback(id<MTLTexture> src, void *dst, uint32_t w, uint32_t h, size_t bpp)
-{
-   size_t bytes = (size_t)w * h * bpp;
-   id<MTLBuffer> stg = buf(bytes, true);
-   id<MTLCommandQueue> q = [g_dev newCommandQueue];
-   id<MTLCommandBuffer> cb = [q commandBuffer];
-   id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
-   [b copyFromTexture:src
-          sourceSlice:0
-          sourceLevel:0
-         sourceOrigin:MTLOriginMake(0, 0, 0)
-           sourceSize:MTLSizeMake(w, h, 1)
-             toBuffer:stg
-    destinationOffset:0
- destinationBytesPerRow:w * bpp
- destinationBytesPerImage:bytes];
-   [b endEncoding];
-   [cb commit];
-   [cb waitUntilCompleted];
-   memcpy(dst, stg.contents, bytes);
-}
-
-static id<MTLBuffer>
-buf_tracked(size_t size, bool host)
-{
-   MTLResourceOptions opts = (host ? MTLResourceStorageModeShared : MTLResourceStorageModePrivate) |
-                             MTLResourceHazardTrackingModeTracked;
-   id<MTLBuffer> b = [g_dev newBufferWithLength:size options:opts];
-   if (!b)
-      gb_die("tracked buffer of %zu bytes failed", size);
-   return b;
-}
 
 static id<MTLTexture>
 tex_ex_opt(uint32_t w, uint32_t h, MTLPixelFormat fmt, NSUInteger samples, MTLStorageMode sm,
@@ -4132,13 +4419,13 @@ static const struct mtest t_render_pass_chain = {
 /* ======================= table ======================= */
 
 static int st_empty(const struct gb_opts *o) { return run_stream_test(o, &t_submit_empty); }
-static int st_cl(const struct gb_opts *o) { return run_stream_test(o, &t_compute_light); }
-static int st_ch(const struct gb_opts *o) { return run_stream_test(o, &t_compute_heavy); }
-static int st_rl(const struct gb_opts *o) { return run_stream_test(o, &t_render_light); }
-static int st_rh(const struct gb_opts *o) { return run_stream_test(o, &t_render_heavy); }
-static int st_tvb(const struct gb_opts *o) { return run_stream_test(o, &t_render_tvb); }
-static int st_copy(const struct gb_opts *o) { return run_stream_test(o, &t_copy_bw); }
-static int st_diag_fill(const struct gb_opts *o) { return run_stream_test(o, &t_diag_fill); }
+static int st_cl(const struct gb_opts *o) { return run_classic(o, &t_compute_light); }
+static int st_ch(const struct gb_opts *o) { return run_classic(o, &t_compute_heavy); }
+static int st_rl(const struct gb_opts *o) { return run_classic(o, &t_render_light); }
+static int st_rh(const struct gb_opts *o) { return run_classic(o, &t_render_heavy); }
+static int st_tvb(const struct gb_opts *o) { return run_classic(o, &t_render_tvb); }
+static int st_copy(const struct gb_opts *o) { return run_classic(o, &t_copy_bw); }
+static int st_diag_fill(const struct gb_opts *o) { return run_classic(o, &t_diag_fill); }
 static int st_mem_buffer(const struct gb_opts *o) { return run_mem(o, false); }
 static int st_mem_image(const struct gb_opts *o) { return run_mem(o, true); }
 static int st_uber(const struct gb_opts *o) { return run_stream_test(o, &t_compute_uber); }
