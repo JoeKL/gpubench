@@ -990,6 +990,81 @@ gb_child_recv_u64(void)
 
 /* ---------------- passes ---------------- */
 
+bool
+gb_run_step(const struct gb_opts *o, bool timestamps, bool split_windows, int index, struct gb_run_step *s)
+{
+   for (int pass = 0; pass < (timestamps ? 2 : 1); pass++) {
+      int runs = pass ? o->timed_runs : o->runs;
+      uint64_t warm = (uint64_t)o->warmup_ms * 1000000;
+      if (pass && warm > 100000000) warm = 100000000;
+      int steps = split_windows ? runs + (warm != 0) : 1;
+      if (index >= steps) {
+         index -= steps;
+         continue;
+      }
+      *s = (struct gb_run_step){.warm_ns = warm, .win_ns = (uint64_t)o->run_ms * 1000000,
+                                .nwin = runs, .window = -1, .timed = pass != 0};
+      if (split_windows) {
+         s->warm_only = warm && index == 0;
+         s->window = index - (warm != 0);
+         s->nwin = s->warm_only ? 0 : 1;
+         if (!s->warm_only) s->warm_ns = 0;
+      }
+      return true;
+   }
+   return false;
+}
+
+void
+gb_merge_check(struct gb_check *out, const struct gb_check *part)
+{
+   if (part->done && (!out->done || out->valid))
+      *out = *part;
+}
+
+void
+gb_collect_step(struct gb_pass *out, struct gb_pass *part, const struct gb_run_step *s)
+{
+   if (s->warm_only) {
+      out->failed |= part->failed;
+   } else {
+      if (s->window >= 0) {
+         uint64_t count = part->win_count[0];
+         part->win_count[0] = 0;
+         part->win_count[s->window] = count;
+         part->nwin = s->window + 1;
+      }
+      if (!out->nwin && !out->failed) {
+         *out = *part;
+         return; /* transfer the first window's samples */
+      }
+      gb_pass_merge(out, part);
+      if (out->nwin < part->nwin) out->nwin = part->nwin;
+   }
+   gb_pass_free(part);
+}
+
+int
+gb_measure_children(const struct gb_opts *o, struct gb_child *ch, int n, bool timed, bool split_windows,
+                    struct gb_pass *u, struct gb_pass *ti)
+{
+   struct gb_run_step step;
+   for (int ix = 0; gb_run_step(o, timed, split_windows, ix, &step); ix++) {
+      if (split_windows)
+         for (int i = 0; i < n; i++)
+            if (gb_child_wait_ready(&ch[i])) return -1;
+      uint64_t start = gb_now_ns() + GB_SYNC_START_NS;
+      for (int i = 0; i < n; i++)
+         if (gb_child_send_u64(&ch[i], start)) return -1;
+      for (int i = 0; i < n; i++) {
+         struct gb_pass p;
+         if (gb_pass_get(ch[i].from_child, &p)) return -1;
+         gb_collect_step(step.timed ? ti : u, &p, &step);
+      }
+   }
+   return 0;
+}
+
 void
 gb_pass_free(struct gb_pass *p)
 {
@@ -1017,6 +1092,7 @@ gb_pass_merge(struct gb_pass *d, const struct gb_pass *s)
    gb_samples_append(&d->gap, &s->gap);
    d->submits += s->submits;
    d->failed |= s->failed;
+   gb_merge_check(&d->check, &s->check);
 }
 
 void
@@ -1030,8 +1106,9 @@ gb_pass_rate(const struct gb_pass *p, struct gb_samples *us)
 int
 gb_pass_put(int fd, const struct gb_pass *p)
 {
-   int32_t hdr[4] = {p->nwin, p->timed, p->failed, 0};
-   if (gb_write_all(fd, hdr, sizeof(hdr)) || gb_write_all(fd, &p->win_s, sizeof(double)) ||
+   uint32_t hdr[] = {p->nwin, p->timed, p->failed, p->check.done, p->check.valid, p->check.crc, p->check.expected};
+   if (gb_write_all(fd, hdr, sizeof(hdr)) ||
+       gb_write_all(fd, &p->win_s, sizeof(double)) ||
        gb_write_all(fd, p->win_count, sizeof(p->win_count)) || gb_write_all(fd, &p->submits, sizeof(uint64_t)))
       return -1;
    if (gb_wire_put_samples(fd, &p->latency) || gb_wire_put_samples(fd, &p->submit_cpu) ||
@@ -1045,13 +1122,15 @@ int
 gb_pass_get(int fd, struct gb_pass *p)
 {
    memset(p, 0, sizeof(*p));
-   int32_t hdr[4];
-   if (gb_read_all(fd, hdr, sizeof(hdr)) || gb_read_all(fd, &p->win_s, sizeof(double)) ||
+   uint32_t hdr[7];
+   if (gb_read_all(fd, hdr, sizeof(hdr)) ||
+       gb_read_all(fd, &p->win_s, sizeof(double)) ||
        gb_read_all(fd, p->win_count, sizeof(p->win_count)) || gb_read_all(fd, &p->submits, sizeof(uint64_t)))
       return -1;
    p->nwin = hdr[0];
    p->timed = hdr[1];
    p->failed = hdr[2];
+   p->check = (struct gb_check){.done = hdr[3], .valid = hdr[4], .crc = hdr[5], .expected = hdr[6]};
    if (gb_wire_get_samples(fd, &p->latency) || gb_wire_get_samples(fd, &p->submit_cpu) ||
        gb_wire_get_samples(fd, &p->record_cpu) || gb_wire_get_samples(fd, &p->gpu) ||
        gb_wire_get_samples(fd, &p->gap))

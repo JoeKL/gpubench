@@ -170,7 +170,19 @@ struct gb_pass {
    struct gb_samples latency, submit_cpu, record_cpu, gpu, gap;
    uint64_t submits;
    bool timed, failed;
+   struct gb_check check;
 };
+/* Workloads with private slot outputs drain and check each measured window separately. */
+struct gb_run_step {
+   uint64_t warm_ns, win_ns;
+   int nwin, window;
+   bool timed, warm_only;
+};
+bool gb_run_step(const struct gb_opts *o, bool timestamps, bool split_windows, int index, struct gb_run_step *s);
+void gb_collect_step(struct gb_pass *out, struct gb_pass *part, const struct gb_run_step *s);
+int gb_measure_children(const struct gb_opts *o, struct gb_child *ch, int n, bool timed, bool split_windows,
+                        struct gb_pass *u, struct gb_pass *ti);
+void gb_merge_check(struct gb_check *out, const struct gb_check *part);
 void gb_pass_free(struct gb_pass *p);
 void gb_pass_merge(struct gb_pass *dst, const struct gb_pass *src);
 /* us_per_submit per window */

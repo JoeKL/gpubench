@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 #include "gb_common.h"
+#include "gb_games_ref.h"
 #include "gb_params.h"
 #include "gb_wave1_ref.h"
 #include "gb_wave2_ref.h"
@@ -236,6 +237,8 @@ typedef void (^GBDone)(uint64_t k);
 @property(nonatomic, copy) GBEncode encode;
 @property(nonatomic, copy) GBDone done;
 @property(nonatomic) uint64_t value;
+@property(nonatomic, copy) void (^encodeOutput)(id<MTLCommandBuffer>, int);
+@property(nonatomic) int firstOutput;
 @property(nonatomic) BOOL failed;
 @property(nonatomic) uint64_t *submit_ns;
 @end
@@ -354,7 +357,10 @@ stream_run(GBStream *s, bool timed, uint64_t t0, uint64_t warmup_ns, int nwin, u
          int slot = k % depth;
          uint64_t r0 = gb_now_ns();
          id<MTLCommandBuffer> cb = new_cb(s.queue);
-         s.encode(cb, base + k + 1);
+         if (s.encodeOutput)
+            s.encodeOutput(cb, s.firstOutput + slot);
+         else
+            s.encode(cb, base + k + 1);
          uint64_t r1 = gb_now_ns();
          submit_ns[slot] = r1;
          [cb commit];
@@ -374,6 +380,7 @@ stream_run(GBStream *s, bool timed, uint64_t t0, uint64_t warmup_ns, int nwin, u
          if ([cb isKindOfClass:[NSNull class]])
             continue;
          [cb waitUntilCompleted];
+         if (!cb_ok(cb)) s.failed = YES;
          cbs[done % depth] = [NSNull null];
          if (s.done)
             s.done(base + done + 1);
@@ -399,22 +406,23 @@ struct mtest {
    void (*encode)(id state, id<MTLCommandBuffer> cb, uint64_t k);
    void (*derive)(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us);
    void (*check)(id state, struct gb_check *chk);
+   void (*reset_outputs)(id state, int count);
+   void (*encode_output)(id state, id<MTLCommandBuffer> cb, int output);
+   void (*check_output)(id state, int output, struct gb_check *chk);
    /* Overwrites the checked output before each depth's stream. */
    void (*poison)(id state);
 };
 
-static GBEncode
-make_encode(const struct mtest *t, id st)
+static GBStream *
+test_stream(const struct mtest *t, id st, int depth, int firstOutput)
 {
-   void (*fn)(id, id<MTLCommandBuffer>, uint64_t) = t->encode;
-   return ^(id<MTLCommandBuffer> cb, uint64_t k) { fn(st, cb, k); };
-}
-
-static uint64_t
-timed_warm(const struct gb_opts *o)
-{
-   uint64_t w = (uint64_t)o->warmup_ms * 1000000ull;
-   return w < 100000000ull ? w : 100000000ull;
+   GBStream *s = [[GBStream alloc] initWithQueue:new_queue(depth) depth:depth
+      encode:^(id<MTLCommandBuffer> cb, uint64_t k) { t->encode(st, cb, k); } done:nil];
+   if (t->encode_output) {
+      s.encodeOutput = ^(id<MTLCommandBuffer> cb, int slot) { t->encode_output(st, cb, slot); };
+      s.firstOutput = firstOutput;
+   }
+   return s;
 }
 
 struct thr {
@@ -437,11 +445,10 @@ thr_main(void *p)
 }
 
 static void
-run_threads(NSArray *streams, bool timed, uint64_t warm, int nwin, uint64_t win, struct gb_pass *out)
+run_threads(NSArray *streams, bool timed, uint64_t t0, uint64_t warm, int nwin, uint64_t win, struct gb_pass *out)
 {
    int n = (int)streams.count;
    struct thr *t = calloc(n, sizeof(*t));
-   uint64_t t0 = gb_now_ns() + 20000000ull;
    for (int i = 0; i < n; i++) {
       t[i] = (struct thr){.s = (__bridge void *)streams[i], .timed = timed, .t0 = t0, .warm = warm,
                           .win = win, .nwin = nwin};
@@ -498,6 +505,33 @@ finish_result(const struct gb_opts *o, const struct mtest *t, enum gb_mode mode,
    gb_result_finish(&r, "ok", "us_per_submit", NULL);
 }
 
+static void
+run_step(const struct mtest *t, id st, NSArray<GBStream *> *streams, const struct gb_run_step *step,
+         uint64_t start, struct gb_pass *p)
+{
+   GBStream *first = streams.firstObject;
+   NSUInteger n = streams.count;
+   uint64_t base[n];
+   for (NSUInteger i = 0; i < n; i++) base[i] = streams[i].value;
+   if (t->reset_outputs && !start)
+      t->reset_outputs(st, (int)n * first.depth);
+   if (!start) start = gb_now_ns() + (n > 1 ? 20000000ull : 0);
+   if (n == 1)
+      stream_run(first, step->timed, start, step->warm_ns, step->nwin, step->win_ns, p);
+   else
+      run_threads(streams, step->timed, start, step->warm_ns, step->nwin, step->win_ns, p);
+   if (!t->check_output || step->warm_only || p->failed) return;
+   for (NSUInteger i = 0; i < n; i++) {
+      GBStream *s = streams[i];
+      uint64_t used = s.value - base[i];
+      for (int slot = 0; slot < s.depth && (uint64_t)slot < used; slot++) {
+         struct gb_check check = {0};
+         t->check_output(st, s.firstOutput + slot, &check);
+         gb_merge_check(&p->check, &check);
+      }
+   }
+}
+
 static int
 run_child(const struct gb_opts *o, const struct mtest *t)
 {
@@ -508,10 +542,13 @@ run_child(const struct gb_opts *o, const struct mtest *t)
       gb_log("child setup failed: %s", err);
       return 1;
    }
-   GBStream *s = [[GBStream alloc] initWithQueue:new_queue(1) depth:1 encode:make_encode(t, st) done:nil];
+   NSArray *streams = @[test_stream(t, st, 1, 0)];
    struct gb_pass prime;
-   stream_run(s, false, gb_now_ns(), 0, 1, 30000000ull, &prime);
+   struct gb_run_step prime_step = {.nwin = 1, .win_ns = 30000000ull};
+   run_step(t, st, streams, &prime_step, 0, &prime);
+   bool prime_failed = prime.failed || (prime.check.done && !prime.check.valid);
    gb_pass_free(&prime);
+   if (prime_failed) return 1;
    if (t->check) {
       struct gb_check chk = {0};
       t->check(st, &chk);
@@ -521,17 +558,21 @@ run_child(const struct gb_opts *o, const struct mtest *t)
       }
    }
    gb_child_ready();
-   const uint64_t W = (uint64_t)o->warmup_ms * 1000000ull, R = (uint64_t)o->run_ms * 1000000ull;
-   for (int pass = 0;; pass++) {
+   struct gb_run_step step;
+   bool stopped = false;
+   for (int i = 0; gb_run_step(o, o->timestamps && !t->no_timed, t->reset_outputs != NULL, i, &step); i++) {
+      if (t->reset_outputs) {
+         t->reset_outputs(st, 1);
+         gb_child_ready();
+      }
       uint64_t t0 = gb_child_recv_u64();
-      if (!t0)
-         break;
-      bool timed = pass == 1;
+      if (!t0) { stopped = true; break; }
       struct gb_pass p;
-      stream_run(s, timed, t0, timed ? timed_warm(o) : W, timed ? o->timed_runs : o->runs, R, &p);
+      run_step(t, st, streams, &step, t0, &p);
       gb_pass_put(1, &p);
       gb_pass_free(&p);
    }
+   if (!stopped) gb_child_recv_u64(); /* parent has collected the final window */
    return 0;
 }
 
@@ -546,7 +587,7 @@ run_stream_test(const struct gb_opts *o, const struct mtest *t)
       return run_child(o, t);
    const int *depths = o->ndepths ? o->depths : t->depths;
    int nd = o->ndepths ? o->ndepths : t->nd;
-   const uint64_t W = (uint64_t)o->warmup_ms * 1000000ull, R = (uint64_t)o->run_ms * 1000000ull;
+
    const bool do_timed = o->timestamps && !t->no_timed;
 
    if (o->mode == GB_MODE_PROCS) {
@@ -562,28 +603,15 @@ run_stream_test(const struct gb_opts *o, const struct mtest *t)
             continue;
          }
          struct gb_pass u = {0}, ti = {0};
-         bool bad = false;
-         for (int pass = 0; pass < (do_timed ? 2 : 1); pass++) {
-            uint64_t t0 = gb_now_ns() + GB_SYNC_START_NS;
-            for (int i = 0; i < n; i++)
-               gb_child_send_u64(&ch[i], t0);
-            for (int i = 0; i < n; i++) {
-               struct gb_pass p;
-               if (gb_pass_get(ch[i].from_child, &p)) {
-                  bad = true;
-                  continue;
-               }
-               gb_pass_merge(pass ? &ti : &u, &p);
-               gb_pass_free(&p);
-            }
-         }
+         bool bad = gb_measure_children(o, ch, n, do_timed, t->reset_outputs != NULL, &u, &ti) != 0;
          for (int i = 0; i < n; i++) {
             gb_child_send_u64(&ch[i], 0);
             gb_child_reap(&ch[i]);
          }
          if (bad)
             u.failed = true;
-         finish_result(o, t, GB_MODE_PROCS, n, &u, do_timed ? &ti : NULL, -1, n, NULL);
+         gb_merge_check(&u.check, &ti.check);
+         finish_result(o, t, GB_MODE_PROCS, n, &u, do_timed ? &ti : NULL, -1, n, &u.check);
          gb_pass_free(&u);
          gb_pass_free(&ti);
          free(ch);
@@ -599,7 +627,6 @@ run_stream_test(const struct gb_opts *o, const struct mtest *t)
          gb_result_simple(o, o->mode, depths[i], NULL, "skip", err[0] ? err : "setup failed");
       return 0;
    }
-   GBEncode enc = make_encode(t, st);
    bool first = t->report_first;
    for (int di = 0; di < nd; di++) {
       @autoreleasepool {
@@ -608,24 +635,23 @@ run_stream_test(const struct gb_opts *o, const struct mtest *t)
          double first_us = -1;
          if (t->poison)
             t->poison(st);
-         if (o->mode == GB_MODE_QUEUE) {
-            GBStream *s = [[GBStream alloc] initWithQueue:new_queue(n) depth:n encode:enc done:nil];
-            if (first) {
-               first_us = stream_once(s);
-               first = false;
-            }
-            stream_run(s, false, gb_now_ns(), W, o->runs, R, &u);
-            if (do_timed && !s.failed)
-               stream_run(s, true, gb_now_ns(), timed_warm(o), o->timed_runs, R, &ti);
-         } else {
-            NSMutableArray *ss = [NSMutableArray array];
-            for (int i = 0; i < n; i++)
-               [ss addObject:[[GBStream alloc] initWithQueue:new_queue(1) depth:1 encode:enc done:nil]];
-            run_threads(ss, false, W, o->runs, R, &u);
-            if (do_timed && !u.failed)
-               run_threads(ss, true, timed_warm(o), o->timed_runs, R, &ti);
+         bool multi = o->mode == GB_MODE_QUEUES;
+         NSMutableArray<GBStream *> *streams = [NSMutableArray array];
+         for (int i = 0; i < (multi ? n : 1); i++)
+            [streams addObject:test_stream(t, st, multi ? 1 : n, i)];
+         if (!multi && first) {
+            first_us = stream_once(streams.firstObject);
+            first = false;
          }
-         struct gb_check chk = {0};
+         struct gb_run_step step;
+         for (int ix = 0; gb_run_step(o, do_timed, t->reset_outputs != NULL, ix, &step); ix++) {
+            struct gb_pass p;
+            run_step(t, st, streams, &step, 0, &p);
+            gb_collect_step(step.timed ? &ti : &u, &p, &step);
+            if (u.failed || ti.failed) break;
+         }
+         struct gb_check chk = u.check;
+         gb_merge_check(&chk, &ti.check);
          if (t->check && !u.failed && !ti.failed)
             t->check(st, &chk);
          finish_result(o, t, o->mode, n, &u, do_timed ? &ti : NULL, first_us, n, &chk);
@@ -4416,6 +4442,146 @@ static const struct mtest t_render_pass_chain = {
    .setup = pass_chain_setup, .encode = pass_chain_encode, .derive = pass_chain_derive, .check = pass_chain_check,
 };
 
+/* ======================= game-derived benchmarks ======================= */
+
+static bool
+parse_game_res(const char *s, uint32_t *w, uint32_t *h)
+{
+   if (!strcmp(s, "native")) *w = 3024, *h = 1964;
+   else if (!strcmp(s, "half")) *w = 1512, *h = 982;
+   else if (!strcmp(s, "1080p")) *w = 1920, *h = 1080;
+   else if (!strcmp(s, "720p")) *w = 1280, *h = 720;
+   else return false;
+   return true;
+}
+
+/* ---- compute.tile_reduce ---- */
+
+@interface GBTileReduceState : NSObject
+@property(nonatomic) uint32_t w, h, tile, tx, ty;
+@property(nonatomic, strong) id<MTLComputePipelineState> cp;
+@property(nonatomic, strong) id<MTLTexture> src;
+@property(nonatomic, strong) NSMutableArray<id<MTLTexture>> *outputs;
+@property(nonatomic, strong) id<MTLBuffer> poison;
+@property(nonatomic) uint32_t *ref;
+@property(nonatomic) uint32_t refCrc;
+@end
+@implementation GBTileReduceState
+- (void)dealloc { free(_ref); }
+@end
+
+static id
+tile_reduce_setup(const struct gb_opts *o, char *err, size_t n)
+{
+   const char *res_s = gb_param(o, "res", "native");
+   long tile = gb_param_int(o, "tile", 16);
+   uint32_t w = 0, h = 0;
+   if (!parse_game_res(res_s, &w, &h)) {
+      snprintf(err, n, "bad res %s (native|half|1080p|720p)", res_s);
+      return nil;
+   }
+   if (tile != 8 && tile != 16 && tile != 32) {
+      snprintf(err, n, "tile must be 8, 16 or 32");
+      return nil;
+   }
+   GBTileReduceState *st = [GBTileReduceState new];
+   st.w = w;
+   st.h = h;
+   st.tile = (uint32_t)tile;
+   st.tx = (w + st.tile - 1) / st.tile;
+   st.ty = (h + st.tile - 1) / st.tile;
+   st.cp = cpipe(tile == 8 ? "tile_reduce8_main" : tile == 16 ? "tile_reduce16_main" : "tile_reduce32_main");
+   if (st.cp.maxTotalThreadsPerThreadgroup < (NSUInteger)(tile * tile)) {
+      snprintf(err, n, "pipeline allows %lu threads per threadgroup", (unsigned long)st.cp.maxTotalThreadsPerThreadgroup);
+      return nil;
+   }
+   size_t bytes = (size_t)w * h * 4;
+   id<MTLBuffer> stg = buf(bytes, true);
+   gb_tile_reduce_fill_input(stg.contents, w, h);
+   st.ref = malloc((size_t)st.tx * st.ty * 16);
+   st.refCrc = gb_tile_reduce_ref(stg.contents, w, h, st.tile, st.ref);
+   st.src = tex_ex(w, h, MTLPixelFormatR32Uint, 1, MTLStorageModePrivate, MTLTextureUsageShaderRead);
+   st.outputs = [NSMutableArray array];
+   st.poison = buf((size_t)st.tx * st.ty * 16, true);
+   memset(st.poison.contents, 0xff, st.poison.length);
+   id<MTLCommandQueue> q = [g_dev newCommandQueue];
+   id<MTLCommandBuffer> cb = [q commandBuffer];
+   id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+   [b copyFromBuffer:stg
+            sourceOffset:0
+       sourceBytesPerRow:(NSUInteger)w * 4
+     sourceBytesPerImage:bytes
+              sourceSize:MTLSizeMake(w, h, 1)
+               toTexture:st.src
+        destinationSlice:0
+        destinationLevel:0
+       destinationOrigin:MTLOriginMake(0, 0, 0)];
+   [b endEncoding];
+   [cb commit];
+   [cb waitUntilCompleted];
+   return st;
+}
+
+static void
+tile_reduce_reset(id state, int count)
+{
+   GBTileReduceState *st = state;
+   while ((int)st.outputs.count < count)
+      [st.outputs addObject:tex_ex_opt(st.tx, st.ty, MTLPixelFormatRGBA32Uint, 1, MTLStorageModePrivate,
+                                       MTLTextureUsageShaderWrite, true)];
+   id<MTLCommandQueue> q = [g_dev newCommandQueue];
+   id<MTLCommandBuffer> cb = [q commandBuffer];
+   id<MTLBlitCommandEncoder> b = [cb blitCommandEncoder];
+   for (int i = 0; i < count; i++)
+      [b copyFromBuffer:st.poison sourceOffset:0 sourceBytesPerRow:st.tx * 16 sourceBytesPerImage:st.poison.length
+             sourceSize:MTLSizeMake(st.tx, st.ty, 1) toTexture:st.outputs[i] destinationSlice:0 destinationLevel:0
+      destinationOrigin:MTLOriginMake(0, 0, 0)];
+   [b endEncoding];
+   [cb commit];
+   [cb waitUntilCompleted];
+   if (!cb_ok(cb)) gb_die("tile output initialization failed");
+}
+
+static void
+tile_reduce_encode(id state, id<MTLCommandBuffer> cb, int output)
+{
+   GBTileReduceState *st = state;
+   uint32_t pc[2] = {st.w, st.h};
+   id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+   [e setComputePipelineState:st.cp];
+   [e setTexture:st.src atIndex:0];
+   [e setTexture:st.outputs[output] atIndex:1];
+   [e setBytes:pc length:sizeof(pc) atIndex:0];
+   [e dispatchThreadgroups:MTLSizeMake(st.tx, st.ty, 1) threadsPerThreadgroup:MTLSizeMake(st.tile, st.tile, 1)];
+   [e endEncoding];
+}
+
+static void
+tile_reduce_derive(const struct gb_opts *o, struct gb_result *r, const struct gb_samples *us)
+{
+   uint32_t w = 3024, h = 1964;
+   parse_game_res(gb_param(o, "res", "native"), &w, &h);
+   gb_derive_rate(r, "mpix_s", "Mpix/s", us, (double)w * h);
+}
+
+static void
+tile_reduce_check(id state, int output, struct gb_check *chk)
+{
+   GBTileReduceState *st = state;
+   size_t words = (size_t)st.tx * st.ty * 4;
+   uint32_t *got = malloc(words * sizeof(uint32_t));
+   mtl_tex_readback(st.outputs[output], got, st.tx, st.ty, 16u);
+   gb_check_words(chk, got, st.ref, st.refCrc, words);
+   free(got);
+}
+
+static const char *const tile_reduce_params[] = {"res", "tile", NULL};
+static const struct mtest t_compute_tile_reduce = {
+   .name = "compute.tile_reduce", .known = tile_reduce_params, .depths = {1, 4}, .nd = 2,
+   .setup = tile_reduce_setup, .derive = tile_reduce_derive, .reset_outputs = tile_reduce_reset,
+   .encode_output = tile_reduce_encode, .check_output = tile_reduce_check,
+};
+
 /* ======================= table ======================= */
 
 static int st_empty(const struct gb_opts *o) { return run_stream_test(o, &t_submit_empty); }
@@ -4442,6 +4608,7 @@ static int st_fp16(const struct gb_opts *o) { return run_stream_test(o, &t_compu
 static int st_xfer(const struct gb_opts *o) { return run_stream_test(o, &t_transfer_ops); }
 static int st_postfx(const struct gb_opts *o) { return run_stream_test(o, &t_render_postfx); }
 static int st_pass_chain(const struct gb_opts *o) { return run_stream_test(o, &t_render_pass_chain); }
+static int st_tile_reduce(const struct gb_opts *o) { return run_stream_test(o, &t_compute_tile_reduce); }
 
 static const struct {
    const char *name;
@@ -4480,6 +4647,8 @@ static const struct {
    {"transfer.ops", st_xfer},
    {"render.postfx", st_postfx},
    {"render.pass_chain", st_pass_chain},
+   /* game-derived benchmarks */
+   {"compute.tile_reduce", st_tile_reduce},
    {NULL, NULL},
 };
 

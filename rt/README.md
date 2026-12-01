@@ -69,6 +69,25 @@ the exact numbers.)
   triangles tiling a square, one hit per ray) and `gap` (`tris` planes whose boxes leave a gap of
   `eps` beside the rays, which measures how tightly child boxes are encoded). Metrics as `rt.rays`.
 
+- `rt.asupdate`: the ray-tracing frame of GTA V Enhanced, about 200 bottom-level updates a frame
+  (`common/asupdate.h`). `count` (default 207) updatable BLAS of 108 to 6000 triangles in one to four
+  geometries each (338,468 triangles at 207) are updated in place every frame, then a TLAS over one
+  instance per BLAS is rebuilt. Each frame first copies its pose (A on even frames, B on odd) into
+  the live vertex buffer. `place=packed` (default) puts every BLAS, its update scratch and a 256-byte
+  guard one after another in one buffer, with each BLAS at a 256-byte aligned address that is never
+  1 KiB aligned, and the TLAS instances hold the addresses `vkGetAccelerationStructureDeviceAddressKHR`
+  returns: the layout vkd3d-proton gives D3D12 structures. `place=separate` gives each BLAS its own
+  buffer. `batch=1` (default) records every update in one `vkCmdBuildAccelerationStructuresKHR` call,
+  `batch=0` one call each. Metal places structures itself (`packed` allocates them from one heap) and
+  refits one structure per call, so `batch` does not change the Metal work. Metrics: `gpu_update_us`
+  (the update call or calls, the primary metric with timestamps), `gpu_tlas_us`, `gpu_us`, `mtri_s`
+  (updated triangles per second), `us_per_submit`. After the measured stream drains, the `rt.trav`
+  shader traces its last TLAS. Two further untimed submissions exercise both pose transitions,
+  with a trace after each. Every checked ray must match its frame's analytic hit distance or the
+  exact miss value of -1. Every update scratch guard must retain its original value. A structure that is not really
+  updated, keeps stale bounds, overruns its update scratch or is referenced at the wrong address fails
+  the check (or loses the device).
+
 ## Executor interface
 
 Both executors implement the suite's interface (`suite/README.md`, "Executor interface") and print
@@ -81,6 +100,7 @@ gpubench-rt-vk --test rt.scene --param preset=medium [--param rpp=4 ...] [--dept
 gpubench-rt-vk --test rt.asbuild --param kind=blas --param tris=262144
 gpubench-rt-vk --test rt.rays --param kind=incoherent --depths 1,2,4,8,16,32,64
 gpubench-rt-vk --test rt.trav --param kind=comb --param tris=64
+gpubench-rt-vk --test rt.asupdate --param count=207 --param place=packed --param batch=1 --depths 1,2
    [--warmup-ms N] [--runs N] [--run-ms N] [--timestamps on|off] [--device N]
 ```
 
@@ -159,8 +179,8 @@ The standalone plan and record helpers are also available under `rt/tools/`. Set
 
 ## Files
 
-- `common/`: parameters and presets, scene generator, JSON/record helpers, PNG writer (shared by
-  both executors).
+- `common/`: parameters and presets, scene generator, `rt.trav` and `rt.asupdate` geometry and
+  checks, JSON/record helpers, PNG writer (shared by both executors).
 - `shaders/`: GLSL (`*.comp`, `*.vert`, `*.frag`, `rtpipe.*`, includes `*.glsl`) and the MSL twin
   `rt.metal` (one function per GLSL shader, same algorithm and layouts).
 - `vulkan/`: the Vulkan executor. `metal/`: the Metal executor and its build script.

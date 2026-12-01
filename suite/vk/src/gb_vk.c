@@ -991,7 +991,10 @@ record_slot(struct gb_stream *s, int slot, uint64_t k, bool timed)
    vkBeginCommandBuffer(cb, &bi);
    if (timed)
       vkCmdWriteTimestamp2(cb, VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, s->qp, 2 * slot);
-   s->record(s->user, cb, k);
+   if (s->record_output)
+      s->record_output(s->user, cb, s->first_output + slot);
+   else
+      s->record(s->user, cb, k);
    if (timed)
       vkCmdWriteTimestamp2(cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, s->qp, 2 * slot + 1);
    vkEndCommandBuffer(cb);
@@ -1165,11 +1168,10 @@ thr_main(void *p)
 }
 
 static void
-run_threads(struct gb_stream *streams, int n, bool timed, uint64_t warm, int nwin, uint64_t win,
+run_threads(struct gb_stream *streams, int n, bool timed, uint64_t t0, uint64_t warm, int nwin, uint64_t win,
             struct gb_pass *out)
 {
    struct thr *t = calloc(n, sizeof(*t));
-   uint64_t t0 = gb_now_ns() + 20000000ull;
    for (int i = 0; i < n; i++) {
       t[i] = (struct thr){.s = &streams[i], .timed = timed, .t0 = t0, .warm = warm, .win = win, .nwin = nwin};
       pthread_create(&t[i].th, NULL, thr_main, &t[i]);
@@ -1274,11 +1276,54 @@ check_get(int fd, struct gb_check *c)
    return 0;
 }
 
-static uint64_t
-timed_warm(const struct gb_opts *o)
+/* Publish queue 0's clears to all workers, then wait on each worker before queue 0 reads back. */
+static void
+output_dependency(VkQueue queue, VkSemaphore semaphore, uint64_t value, bool signal)
 {
-   uint64_t w = (uint64_t)o->warmup_ms * 1000000ull;
-   return w < 100000000ull ? w : 100000000ull;
+   VkSemaphoreSubmitInfo sem = {.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO, .semaphore = semaphore,
+                                .value = value, .stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT};
+   VkSubmitInfo2 submit = {.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2};
+   if (signal) {
+      submit.signalSemaphoreInfoCount = 1;
+      submit.pSignalSemaphoreInfos = &sem;
+   } else {
+      submit.waitSemaphoreInfoCount = 1;
+      submit.pWaitSemaphoreInfos = &sem;
+   }
+   GB_VK_CHECK(vkQueueSubmit2(queue, 1, &submit, VK_NULL_HANDLE));
+}
+
+static void
+run_step(const struct gb_stream_test *t, struct gb_stream *ss, int n, const struct gb_run_step *step,
+         uint64_t start, struct gb_pass *p)
+{
+   uint64_t base[GB_MAX_QUEUES];
+   if (t->reset_outputs && !start) {
+      t->reset_outputs(ss->vk, ss->user, n * ss->depth);
+      if (n > 1) {
+         output_dependency(ss[0].queue, ss[0].tl, ++ss[0].value, true);
+         for (int i = 1; i < n; i++)
+            output_dependency(ss[i].queue, ss[0].tl, ss[0].value, false);
+      }
+   }
+   for (int i = 0; i < n; i++) base[i] = ss[i].value;
+   if (!start) start = gb_now_ns() + (n > 1 ? 20000000ull : 0);
+   if (n == 1)
+      gb_stream_run(ss, step->timed, start, step->warm_ns, step->nwin, step->win_ns, p);
+   else
+      run_threads(ss, n, step->timed, start, step->warm_ns, step->nwin, step->win_ns, p);
+   if (!t->check_output || p->failed) return;
+   for (int i = 1; i < n; i++)
+      output_dependency(ss[0].queue, ss[i].tl, ss[i].value, false);
+   if (step->warm_only) return;
+   for (int i = 0; i < n; i++) {
+      uint64_t used = ss[i].value - base[i];
+      for (int slot = 0; slot < ss[i].depth && (uint64_t)slot < used; slot++) {
+         struct gb_check check = {0};
+         t->check_output(ss->vk, ss->user, ss[i].first_output + slot, &check);
+         gb_merge_check(&p->check, &check);
+      }
+   }
 }
 
 static int
@@ -1295,9 +1340,13 @@ run_child(const struct gb_opts *o, const struct gb_stream_test *t)
    }
    struct gb_stream s;
    gb_stream_init(&s, &vk, 0, 1, t->record, t->done, st);
+   s.record_output = t->record_output;
    struct gb_pass prime;
-   gb_stream_run(&s, false, gb_now_ns(), 0, 1, 30000000ull, &prime); /* build contexts before READY */
+   struct gb_run_step prime_step = {.nwin = 1, .win_ns = 30000000ull};
+   run_step(t, &s, 1, &prime_step, 0, &prime); /* build contexts before READY */
+   bool prime_failed = prime.failed || (prime.check.done && !prime.check.valid);
    gb_pass_free(&prime);
+   if (prime_failed) return 1;
    /* With --verify, the checks after each pass report a mismatch to the parent. */
    if (t->check && !o->verify) {
       struct gb_check chk = {0};
@@ -1311,16 +1360,19 @@ run_child(const struct gb_opts *o, const struct gb_stream_test *t)
    if (o->verify)
       verify_poison(&vk, t, &st, 1);
    gb_child_ready();
-   const uint64_t W = (uint64_t)o->warmup_ms * 1000000ull, R = (uint64_t)o->run_ms * 1000000ull;
-   for (int pass = 0;; pass++) {
+   struct gb_run_step step;
+   bool stopped = false;
+   for (int i = 0; gb_run_step(o, o->timestamps && !t->no_timed, t->reset_outputs != NULL, i, &step); i++) {
+      if (t->reset_outputs) {
+         t->reset_outputs(&vk, st, 1);
+         gb_child_ready();
+      }
       uint64_t t0 = gb_child_recv_u64();
-      if (!t0)
-         break;
-      bool timed = pass == 1;
+      if (!t0) { stopped = true; break; }
       struct gb_pass p;
-      gb_stream_run(&s, timed, t0, timed ? timed_warm(o) : W, timed ? o->timed_runs : o->runs, R, &p);
+      run_step(t, &s, 1, &step, t0, &p);
       gb_pass_put(1, &p);
-      if (o->verify) {
+      if (o->verify && t->check) {
          struct gb_check c = {0};
          if (!p.failed)
             verify_check(&vk, t, &st, 1, &c);
@@ -1329,6 +1381,7 @@ run_child(const struct gb_opts *o, const struct gb_stream_test *t)
       }
       gb_pass_free(&p);
    }
+   if (!stopped) gb_child_recv_u64(); /* parent has collected the final window */
    gb_stream_finish(&s);
    t->teardown(&vk, st);
    gb_vk_destroy(&vk);
@@ -1351,28 +1404,33 @@ run_procs(const struct gb_opts *o, const struct gb_stream_test *t, const int *de
       }
       struct gb_pass u = {0}, ti = {0};
       struct gb_check chk = {0};
-      bool bad = false;
       const bool do_timed = o->timestamps && !t->no_timed;
-      for (int pass = 0; pass < (do_timed ? 2 : 1); pass++) {
-         uint64_t t0 = gb_now_ns() + 50000000ull;
-         for (int i = 0; i < n; i++)
-            gb_child_send_u64(&ch[i], t0);
-         struct gb_check pass_chk = {0};
-         for (int i = 0; i < n; i++) {
-            struct gb_pass p;
-            if (gb_pass_get(ch[i].from_child, &p)) {
-               bad = true;
-               continue;
+      bool bad = false;
+      if (t->reset_outputs) {
+         /* Private outputs: the children check each slot themselves. */
+         bad = gb_measure_children(o, ch, n, do_timed, true, &u, &ti) != 0;
+      } else {
+         for (int pass = 0; pass < (do_timed ? 2 : 1); pass++) {
+            uint64_t t0 = gb_now_ns() + 50000000ull;
+            for (int i = 0; i < n; i++)
+               gb_child_send_u64(&ch[i], t0);
+            struct gb_check pass_chk = {0};
+            for (int i = 0; i < n; i++) {
+               struct gb_pass p;
+               if (gb_pass_get(ch[i].from_child, &p)) {
+                  bad = true;
+                  continue;
+               }
+               gb_pass_merge(pass ? &ti : &u, &p);
+               gb_pass_free(&p);
+               struct gb_check c;
+               if (o->verify && t->check && check_get(ch[i].from_child, &c))
+                  bad = true;
+               else if (o->verify && t->check)
+                  gb_check_join(&pass_chk, &c);
             }
-            gb_pass_merge(pass ? &ti : &u, &p);
-            gb_pass_free(&p);
-            struct gb_check c;
-            if (o->verify && check_get(ch[i].from_child, &c))
-               bad = true;
-            else if (o->verify)
-               gb_check_join(&pass_chk, &c);
+            gb_check_then(&chk, &pass_chk);
          }
-         gb_check_then(&chk, &pass_chk);
       }
       for (int i = 0; i < n; i++) {
          gb_child_send_u64(&ch[i], 0);
@@ -1380,6 +1438,8 @@ run_procs(const struct gb_opts *o, const struct gb_stream_test *t, const int *de
       }
       if (bad)
          u.failed = true;
+      gb_merge_check(&chk, &u.check);
+      gb_merge_check(&chk, &ti.check);
       finish_result(o, t, GB_MODE_PROCS, n, &u, do_timed ? &ti : NULL, -1, n, &chk);
       gb_pass_free(&u);
       gb_pass_free(&ti);
@@ -1398,7 +1458,7 @@ gb_run_stream_test(const struct gb_opts *o, const struct gb_stream_test *t)
       return run_child(o, t);
    const int *depths = o->ndepths ? o->depths : t->default_depths;
    int nd = o->ndepths ? o->ndepths : t->ndefault;
-   const uint64_t W = (uint64_t)o->warmup_ms * 1000000ull, R = (uint64_t)o->run_ms * 1000000ull;
+
 
    if (o->mode == GB_MODE_PROCS) {
       run_procs(o, t, depths, nd);
@@ -1439,57 +1499,45 @@ gb_run_stream_test(const struct gb_opts *o, const struct gb_stream_test *t)
       struct gb_pass u = {0}, ti = {0};
       struct gb_check chk = {0};
       double first_us = -1;
-      if (o->mode == GB_MODE_QUEUE) {
-         struct gb_stream s;
-         gb_stream_init(&s, &vk, 0, n, t->record, t->done, st);
-         if (first) {
-            first_us = gb_stream_once(&s);
-            first = false;
-         }
-         if (o->verify)
-            verify_poison(&vk, t, &st, 1);
-         gb_stream_run(&s, false, gb_now_ns(), W, o->runs, R, &u);
-         if (o->verify && !s.failed)
-            verify_check(&vk, t, &st, 1, &chk);
-         if (do_timed && !s.failed) {
-            if (o->verify)
-               verify_poison(&vk, t, &st, 1);
-            gb_stream_run(&s, true, gb_now_ns(), timed_warm(o), o->timed_runs, R, &ti);
-            if (o->verify && !s.failed)
-               verify_check(&vk, t, &st, 1, &chk);
-         }
-         gb_stream_finish(&s);
-      } else {
-         if (n > 1 && t->single_queue) {
-            gb_result_simple(o, o->mode, n, NULL, "skip", "workload uses shared single-queue resources");
-            continue;
-         }
-         if (n > vk.nqueues) {
-            char why[96];
-            snprintf(why, sizeof(why), "device has %d queue(s)", (int)vk.family_queue_count);
-            gb_result_simple(o, o->mode, n, NULL, "skip", why);
-            continue;
-         }
-         struct gb_stream *ss = calloc(n, sizeof(*ss));
-         void **own = o->verify ? states : NULL; /* n <= nstates here */
-         for (int i = 0; i < n; i++)
-            gb_stream_init(&ss[i], &vk, i, 1, t->record, t->done, own ? own[i] : st);
-         if (own)
-            verify_poison(&vk, t, own, n);
-         run_threads(ss, n, false, W, o->runs, R, &u);
-         if (own && !u.failed)
-            verify_check(&vk, t, own, n, &chk);
-         if (do_timed && !u.failed) {
-            if (own)
-               verify_poison(&vk, t, own, n);
-            run_threads(ss, n, true, timed_warm(o), o->timed_runs, R, &ti);
-            if (own && !ti.failed)
-               verify_check(&vk, t, own, n, &chk);
-         }
-         for (int i = 0; i < n; i++)
-            gb_stream_finish(&ss[i]);
-         free(ss);
+      bool multi = o->mode == GB_MODE_QUEUES;
+      if (multi && n > 1 && t->single_queue) {
+         gb_result_simple(o, o->mode, n, NULL, "skip", "workload uses shared single-queue resources");
+         continue;
       }
+      if (multi && n > vk.nqueues) {
+         char why[96];
+         snprintf(why, sizeof(why), "device has %d queue(s)", (int)vk.family_queue_count);
+         gb_result_simple(o, o->mode, n, NULL, "skip", why);
+         continue;
+      }
+      int streams = multi ? n : 1;
+      struct gb_stream *ss = calloc(streams, sizeof(*ss));
+      /* With --verify, each queue's stream uses its own state (n <= nstates here). */
+      void **own = multi && o->verify ? states : &st;
+      for (int i = 0; i < streams; i++) {
+         gb_stream_init(&ss[i], &vk, i, multi ? 1 : n, t->record, t->done, own[i]);
+         ss[i].record_output = t->record_output;
+         ss[i].first_output = i;
+      }
+      if (!multi && first) {
+         first_us = gb_stream_once(ss);
+         first = false;
+      }
+      struct gb_run_step step;
+      for (int ix = 0; gb_run_step(o, do_timed, t->reset_outputs != NULL, ix, &step); ix++) {
+         struct gb_pass p;
+         if (o->verify)
+            verify_poison(&vk, t, own, streams);
+         run_step(t, ss, streams, &step, 0, &p);
+         if (o->verify && !p.failed)
+            verify_check(&vk, t, own, streams, &chk);
+         gb_collect_step(step.timed ? &ti : &u, &p, &step);
+         if (u.failed || ti.failed) break;
+      }
+      for (int i = 0; i < streams; i++) gb_stream_finish(&ss[i]);
+      free(ss);
+      gb_merge_check(&chk, &u.check);
+      gb_merge_check(&chk, &ti.check);
       if (t->check && !o->verify && !u.failed && !ti.failed)
          t->check(&vk, st, &chk);
       finish_result(o, t, o->mode, n, &u, do_timed ? &ti : NULL, first_us, n, &chk);
