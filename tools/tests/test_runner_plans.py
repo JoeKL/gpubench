@@ -263,6 +263,31 @@ def test_suite_runner_maps_a_lane_named_after_the_api_to_its_executor(tmp_path, 
     assert result.stdout.strip() == f"{executor} --test render.draws --depths 1 --verify"
 
 
+@pytest.mark.parametrize("partial", [False, True])
+def test_d3d_executor_exit_keeps_missing_depths_and_parameters(tmp_path, partial):
+    plan = tmp_path / "plan.txt"
+    plan.write_text("deferred suite render.deferred --param mode=dram --param msaa=4 --depths 1,2\n")
+    executor = tmp_path / "gpubench-d3d12"
+    row = {"lane": "suite", "test": "render.deferred", "depth": 1, "status": "ok"}
+    prefix = "printf '%s\\n' '" + json.dumps(row) + "'\n" if partial else ""
+    executor.write_text("#!/bin/sh\n" + prefix + "exit 139\n")
+    executor.chmod(0o755)
+    out = tmp_path / "records"
+    subprocess.run(
+        ["bash", str(TOOLS / "run-suite.sh"), "--api", "d3d12", "--bin", str(tmp_path),
+         "--out", str(out), "--plans", str(plan)],
+        check=True, capture_output=True, text=True, timeout=10,
+    )
+    rows = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
+    assert [item["depth"] for item in rows] == [1, 2]
+    assert [item["status"] for item in rows] == ["ok" if partial else "fail", "fail"]
+    for item in rows:
+        if item["status"] == "fail":
+            assert item["params"] == {"mode": "dram", "msaa": "4"}
+            assert item["mode"] == "queue"
+            assert item["invocation"]["chunk"] == "deferred"
+
+
 @pytest.mark.parametrize("setting,flag", [(None, True), ("1", True), ("0", False)])
 def test_gl_pair_runner_verifies_every_row_by_default(tmp_path, monkeypatch, setting, flag):
     if setting is None:

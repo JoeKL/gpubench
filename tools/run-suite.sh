@@ -19,6 +19,7 @@ LIMIT=${GB_LINE_TIMEOUT:-300}
 API=""; BIN=""; OUT=""; CHUNKS=""; PLANS=""; TESTS=""; DRY=""
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
+. "$HERE/lib-meta.sh"
 while [ $# -gt 0 ]; do
   case "$1" in
     --api) API=$2; shift 2;;
@@ -42,8 +43,47 @@ in_list() { # in_list item "a,b,c" (empty list = everything)
   case ",$2," in *",$1,"*) return 0;; esac
   return 1
 }
+record_failure() { # exit status, whether an invocation-level failure is needed, executor options
+  local rc=$1 unresolved=$2 depths="" mode=queue params="" depth pending="" invocation
+  shift 2
+  invocation=$(jobj chunk "$(jstr "$chunk")" options "$(jstr "$*")")
+  case "$API/$lane" in
+    d3d11/suite|d3d12/suite)
+      # Direct3D reports explicit --param values and --depths verbatim.
+      while [ "$#" -gt 1 ]; do
+        case "$1" in
+          --depths) depths=$2; shift ;;
+          --mode) mode=$2; shift ;;
+          --param)
+            if [[ $2 == *=* ]]; then
+              params="${params:+$params,}$(jstr "${2%%=*}"):$(jstr "${2#*=}")"
+            fi
+            shift ;;
+        esac
+        shift
+      done
+      if [[ $mode == queue && $depths =~ ^[1-9][0-9]*(,[1-9][0-9]*)*$ ]]; then
+        for depth in ${depths//,/ }; do
+          if ! in_list "$depth" "$completed_depths"; then pending="${pending:+$pending }$depth"; fi
+        done
+      fi ;;
+  esac
+  # For executors that normalize the configuration, keep the invocation
+  # evidence and leave the exact failed depth unknown.
+  if [ -z "$pending" ]; then
+    [ "$unresolved" = 1 ] || return 0
+    pending=0; mode=queue; params=""
+  fi
+  for depth in $pending; do
+    jobj schema '"gpubench-result/1"' lane "$(jstr "$lane")" test "$(jstr "$test")" \
+      params "{$params}" mode "$(jstr "$mode")" depth "$depth" status '"fail"' \
+      error "$(jstr "executor exited with code $rc; see log.txt")" invocation "$invocation" || return
+    printf '\n' || return
+  done
+}
 n=0
 result_file=
+depth_field='"depth"[[:space:]]*:[[:space:]]*([0-9]+)[[:space:]]*[,}]'
 trap 'if [ -n "$result_file" ]; then rm -f -- "$result_file"; fi' EXIT
 # Split the list literally before the loop restores globbing for executor arguments.
 set -f
@@ -89,14 +129,15 @@ for plan in $PLANS; do
       # lines and let the failed read set line to any incomplete tail.
       emitted=
       line=
+      completed_depths=,
       while IFS= read -r line; do
         printf '%s\n' "$line" || exit 1
         emitted=1
+        if [[ $line =~ $depth_field ]]; then completed_depths="$completed_depths${BASH_REMATCH[1]},"; fi
       done < "$result_file" >> "$OUT/results.jsonl" || exit 1
-      if [ "$rc" -ge 128 ] || [ -z "$emitted" ] || [ -n "$line" ]; then
-        printf '{"schema":"gpubench-result/1","lane":"%s","test":"%s","params":{},"mode":"queue","depth":0,"status":"fail","error":"executor exited with code %s; see log.txt"}\n' \
-          "$lane" "$test" "$rc" >> "$OUT/results.jsonl" || exit 1
-      fi
+      unresolved=0
+      if [ "$rc" -ge 128 ] || [ -z "$emitted" ] || [ -n "$line" ]; then unresolved=1; fi
+      record_failure "$rc" "$unresolved" $args $ctl >> "$OUT/results.jsonl" || exit 1
     fi
     echo "$(date +%T) [$chunk] $lane $test $args: rc=$rc $(( $(date +%s) - t0 ))s"
   done < "$plan"
