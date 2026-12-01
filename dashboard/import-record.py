@@ -2,11 +2,14 @@
 """Project a gpubench record into the public dashboard feed."""
 
 import argparse
+import csv
 import hashlib
+from itertools import groupby
 import json
 import math
 import os
 import re
+import shlex
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -38,6 +41,17 @@ def project_row(row, line):
         raise ValueError(f"invalid status on line {line}")
     result = {key: row[key] for key in ("lane", "test", "params", "mode", "depth", "status")}
     result["verification"] = verification(row)
+    for field in ("tag", "stamps"):
+        if row.get(field):
+            if not isinstance(row[field], str):
+                raise ValueError(f"invalid {field} on line {line}")
+            result[field] = row[field]
+    if row["status"] == "skip" and str(row.get("reason", "")).startswith(("device lacks ", "Metal has no ")):
+        result["unsupported"] = True
+    if row["status"] == "fail":
+        exit_code = re.fullmatch(r"executor exited with code ([0-9]+); see log.txt", str(row.get("error", "")))
+        if exit_code:
+            result["exitCode"] = int(exit_code[1])
     if row["status"] == "ok":
         metrics = {}
         for key, value in row["metrics"].items():
@@ -55,6 +69,70 @@ def project_row(row, line):
         if row["primary"] not in metrics:
             raise ValueError(f"missing primary metric on line {line}")
     return {**result, "line": line}
+
+
+def restore_failed_depths(rows, sidecar):
+    fields = ("time", "chunk", "lane", "test", "params")
+    reader = csv.DictReader(sidecar.decode().splitlines(), delimiter="\t")
+    if reader.fieldnames != [*fields, "planned_depth", "status", "reason"]:
+        raise ValueError("invalid failure-depth sidecar header")
+    groups = [(identity, list(cases)) for identity, cases in
+              groupby(reader, lambda case: tuple(case[field] for field in fields))]
+    collapsed = [row for row in rows if row["status"] == "fail" and row["depth"] == 0
+                 and not row["params"] and "exitCode" in row]
+    if not groups or len(groups) != len(collapsed):
+        raise ValueError("failure-depth sidecar does not cover the collapsed failures")
+
+    identities = {(row["lane"], row["test"], tuple(sorted(row["params"].items())), row["mode"], row["depth"])
+                  for row in rows if row not in collapsed}
+    replacements = {}
+    for (_, _, lane, test, parameters), cases in groups:
+        # The D3D executors serialize explicit parameter values as strings.
+        pairs = [param.split("=", 1) for param in parameters.split(",")] if parameters else []
+        params = dict(pairs)
+        if len(params) != len(pairs) or any(not key or not value for key, value in params.items()):
+            raise ValueError("invalid failure-depth parameters")
+        original = next((row for row in collapsed
+                         if (row["lane"], row["test"]) == (lane, test) and row["line"] not in replacements), None)
+        if original is None:
+            raise ValueError("failure-depth sidecar does not match the result rows")
+        expanded = []
+        for case in cases:
+            depth = int(case["planned_depth"])
+            key = (lane, test, tuple(sorted(params.items())), original["mode"], depth)
+            if (depth < 1 or key in identities or case["status"] != "fail"
+                    or case["reason"] != f"executor exited {original['exitCode']} before a result"):
+                raise ValueError("invalid or duplicate failure-depth configuration")
+            identities.add(key)
+            expanded.append({**original, "params": params, "depth": depth})
+        replacements[original["line"]] = expanded
+    return [entry for row in rows for entry in replacements.get(row["line"], [row])]
+
+
+def restore_rt_settings(rows, plan):
+    expected = []
+    for line in plan.decode().splitlines():
+        tokens = shlex.split(line, comments=True)
+        if not tokens:
+            continue
+        _, lane, test, *options = tokens
+        if lane != "rt":
+            raise ValueError("RT plan contains a non-RT invocation")
+        flags = {option[2:]: value for option, value in zip(options, options[1:])
+                 if option in ("--mode", "--depths", "--tag", "--stamps")}
+        depths = flags.get("depths", "2" if test == "rt.scene" else "1")
+        expected.extend((test, flags.get("mode", "queue"), int(depth), flags) for depth in depths.split(","))
+    ray_rows = [row for row in rows if row["lane"] == "rt"]
+    if not ray_rows or len(ray_rows) != len(expected):
+        raise ValueError("RT plan and result row counts differ")
+    for row, (test, mode, depth, flags) in zip(ray_rows, expected):
+        if (row["test"], row["mode"], row["depth"]) != (test, mode, depth):
+            raise ValueError(f"RT plan disagrees with source row {row['line']}")
+        for setting in ("tag", "stamps"):
+            if row.get(setting) and row[setting] != flags.get(setting):
+                raise ValueError(f"RT plan has a different {setting} at source row {row['line']}")
+            if setting in flags:
+                row[setting] = flags[setting]
 
 
 def import_run(args):
@@ -83,6 +161,16 @@ def import_run(args):
     rows = [project_row(json.loads(raw), line) for line, raw in enumerate(results.splitlines(), 1) if raw.strip()]
     if not rows:
         raise ValueError("record has no results")
+    failure_depths = None
+    if args.failed_depths:
+        if api not in ("d3d11", "d3d12"):
+            raise ValueError("failure-depth sidecar currently supports Direct3D records")
+        failure_depths = args.failed_depths.read_bytes()
+        rows = restore_failed_depths(rows, failure_depths)
+    rt_plan = None
+    if args.rt_plan:
+        rt_plan = args.rt_plan.read_bytes()
+        restore_rt_settings(rows, rt_plan)
     mesa = driver.get("mesa_sha") or meta.get("mesa_sha")
     if not mesa and os_name == "linux":
         commit = re.search(r"\bgit-([a-f0-9]{7,40})\b", (driver.get("driver_info") or "") + " " + (driver.get("version") or ""))
@@ -103,6 +191,8 @@ def import_run(args):
         "sha256": hashlib.sha256(results).hexdigest(),
         "source": args.source,
         "note": args.note,
+        **({"failureDepthsSha256": hashlib.sha256(failure_depths).hexdigest()} if failure_depths else {}),
+        **({"rtPlanSha256": hashlib.sha256(rt_plan).hexdigest()} if rt_plan else {}),
         "rows": rows,
     }
 
@@ -113,11 +203,18 @@ def main():
     parser.add_argument("--api", choices=sorted(APIS), help="identify the OpenGL path or override missing API metadata")
     parser.add_argument("--source", help="public HTTPS link to the record or measurement receipt")
     parser.add_argument("--note", help="public note describing the run or coverage")
+    parser.add_argument("--failed-depths", type=Path, help="verified TSV mapping legacy Direct3D failures to planned cases")
+    parser.add_argument("--rt-plan", type=Path, help="complete captured RT plan in execution order for recovering omitted tags")
     args = parser.parse_args()
     try:
         run = import_run(args)
         feed = json.loads(FEED.read_text()) if FEED.exists() else {"schema": 1, "runs": []}
         runs = {item["id"]: item for item in feed["runs"]}
+        previous = runs.get(run["id"], {})
+        if previous.get("sha256") == run["sha256"]:
+            for field, flag in (("failureDepthsSha256", "--failed-depths"), ("rtPlanSha256", "--rt-plan")):
+                if previous.get(field) and not run.get(field):
+                    raise ValueError(f"reimport requires the original {flag} evidence")
         runs[run["id"]] = run
         feed["runs"] = sorted(runs.values(), key=lambda item: (item["device"], item["api"], item["date"]))
         FEED.parent.mkdir(parents=True, exist_ok=True)

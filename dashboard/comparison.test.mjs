@@ -40,7 +40,7 @@ test("a failed output check removes the ratio", () => {
     for (const [linux, metal] of [[clean, unknown], [unknown, clean]]) {
       const [pair] = buildComparisons([run("vulkan", [linux]), run("metal", [metal])]);
       assert.equal(pair.ratio, null);
-      assert.equal(pair.reason, "Output check failed");
+      assert.equal(pair.reason, linux === unknown ? "Linux output check failed" : "Metal output check failed");
       assert.equal(pair.linuxMetric.median, linux.metrics.fps.median);
       assert.equal(pair.metalMetric.median, metal.metrics.fps.median);
     }
@@ -95,7 +95,57 @@ test("bad results in the newest clean run stay unmatched", () => {
   });
   const results = buildComparisons([metal, old, next]);
   assert.deepEqual(results.map(({ ratio, reason }) => [ratio, reason]), [
-    [null, "Duplicate result key"], [null, "Failed or skipped"],
+    [null, "Linux multiple results"], [null, "Linux skipped"],
+  ]);
+});
+
+test("explicit new failures supersede historical timings even when the new suite revision is unrecorded", () => {
+  const dated = { date: "2026-11-22", suite: null };
+  const metal = run("metal", [result(100), result(100, { depth: 2 }), result(100, { depth: 4 })]);
+  const old = run("d3d12", [result(150), result(150, { depth: 2 }), result(150, { depth: 4 })]);
+  const latest = run("d3d12", [result(0, { status: "fail", exitCode: 139 }),
+    result(0, { depth: 2, status: "skip", unsupported: true }),
+    result(0, { depth: 2, status: "skip", unsupported: true }),
+    result(0, { depth: 4, status: "fail", verification: "failed" })], dated);
+  assert.deepEqual(buildComparisons([old, latest, metal]).map(({ linux, linuxMetric, ratio, reason }) =>
+    [linux.run === latest, linuxMetric, ratio, reason]), [
+    [true, null, null, "Linux execution failed"],
+    [true, null, null, "Linux unsupported"],
+    [true, null, null, "Linux output check failed"],
+  ]);
+});
+
+test("a missing API record and a missing configuration have distinct reasons", () => {
+  const linux = run("vulkan", [result(100)]);
+  const otherMetal = run("metal", [result(100, { depth: 2 })]);
+  assert.equal(buildComparisons([linux])[0].reason, "No published Metal run");
+  assert.equal(buildComparisons([linux, otherMetal])[0].reason, "Metal case not recorded");
+  const failed = run("vulkan", [result(0, { status: "fail" })]);
+  assert.equal(buildComparisons([failed])[0].reason, "Linux execution failed · No published Metal run");
+});
+
+test("a newer failure without a depth blocks older timings for the affected test", () => {
+  const otherTest = result(120, { test: "render.heavy" });
+  const old = run("vulkan", [result(150), otherTest]);
+  const metal = run("metal", [result(100), otherTest]);
+  const failed = run("vulkan", [result(0, { depth: 0, status: "fail" })], { date: "2026-11-22" });
+  const pairs = buildComparisons([old, metal, failed]);
+  const [unscoped, stale, unaffected] = pairs;
+  assert.match(unscoped.reason, /execution failed at an unrecorded depth/);
+  assert.equal(stale.linuxMetric, null);
+  assert.ok(stale.linuxBlocked);
+  assert.equal(stale.reason, "Linux latest failure has no recorded depth");
+  assert.equal(unaffected.ratio, 1);
+});
+
+test("RT sweep tags and timestamp modes distinguish cases with the same parameters", () => {
+  const scene = (median, extras) => result(median, { lane: "rt", test: "rt.scene", ...extras });
+  const frame = { tag: "stamps-frame", stamps: "frame" };
+  const sweep = { tag: "sweep:res" };
+  const linux = run("vulkan", [scene(150), scene(150, frame), scene(150, sweep)]);
+  const metal = run("metal", [scene(100), scene(0, { ...frame, status: "fail" }), scene(100, sweep)]);
+  assert.deepEqual(buildComparisons([linux, metal]).map(({ ratio, reason }) => [ratio, reason]), [
+    [1.5, null], [null, "Metal execution failed"], [1.5, null],
   ]);
 });
 
@@ -118,7 +168,7 @@ test("games runs without Metal baselines remain unmatched and stay in the games 
   const pairs = buildComparisons([linux]);
   assert.equal(pairs.length, 1);
   assert.equal(pairs[0].ratio, null);
-  assert.equal(pairs[0].reason, "Metal missing");
+  assert.equal(pairs[0].reason, "No published Metal run");
   assert.equal(benchmarkGroup(pairs[0].linux.row), "games");
   const gamesGroup = BENCHMARK_GROUPS.find(({ id }) => id === "games");
   assert.deepEqual(selectChartCases(gamesGroup, [{
@@ -162,7 +212,7 @@ test("a recorded Metal skip for a Vulkan ray-tracing pipeline is unsupported", (
   const metal = run("metal", [scene("pipeline", "skip"), scene("query", "skip")]);
   const pairs = buildComparisons([linux, metal]);
   assert.deepEqual(pairs.map(({ ratio, reason }) => [ratio, reason]), [
-    [null, "Vulkan only · Metal unsupported"], [null, "Failed or skipped"],
+    [null, "Metal unsupported"], [null, "Metal skipped"],
   ]);
   const laterMetal = run("metal", [scene("pipeline", "ok")], { date: "2026-11-22" });
   assert.equal(buildComparisons([linux, metal, laterMetal])[0].ratio, 1);

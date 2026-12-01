@@ -1,4 +1,4 @@
-import { buildComparisons, canCompare, compatible, geometricMeanRatio, informational, metalPipelineUnsupported, relative, verificationIssue, workloadKey } from "./comparison.js?v=13";
+import { buildComparisons, canCompare, compatible, geometricMeanRatio, indexRows, informational, relative, resultProblem, unresolvedFailure, workloadKey } from "./comparison.js?v=14";
 import { BENCHMARK_GROUPS, benchmarkGroup, selectChartCases } from "./groups.js?v=9";
 
 const DEVICES = [
@@ -112,6 +112,8 @@ function workloadName(row) {
     row.params.res,
     ...items.filter(([key]) => !["kind", "preset", "res"].includes(key)).map(([key, value]) => `${key}=${value}`),
     row.mode === "queue" ? null : row.mode,
+    row.tag,
+    row.stamps && `${row.stamps} timestamps`,
   ].filter(Boolean);
   return details.length ? `${test} · ${details.join(", ")}` : test;
 }
@@ -138,13 +140,6 @@ function deviceRuns(api) {
   return state.runs.filter((run) => run.device === state.device && run.api === api);
 }
 
-function usableRows(rows) {
-  const counts = new Map();
-  for (const row of rows) counts.set(row.depth, (counts.get(row.depth) ?? 0) + 1);
-  // Multiple source rows with the same key are explicit in the table.
-  return rows.filter((row) => row.status === "ok" && counts.get(row.depth) === 1);
-}
-
 function d3dView() {
   return state.api === "d3d11" || state.api === "d3d12";
 }
@@ -155,14 +150,24 @@ function viewApis() {
 
 function recordsFor(key) {
   return viewApis().map((api) => {
-    const candidates = deviceRuns(api.id).map((run) => {
+    const runs = deviceRuns(api.id);
+    const candidates = runs.map((run) => {
       const rows = run.rows.filter((row) => workloadKey(row) === key);
-      return { run, rows, usable: usableRows(rows) };
+      const indexed = indexRows(rows);
+      const usable = [...indexed.values()].filter(({ row, multiple }) => row.status === "ok" && !multiple)
+        .map(({ row }) => row);
+      return { run, rows, indexed, usable };
     }).filter((record) => record.rows.length);
     const pinned = candidates.find((record) => state.pinned.get(api.id) === record.run.id);
-    const current = pinned ?? candidates.find((record) => record.usable.length &&
-      (viewSelect.value !== "relative" || canCompare(record.run))) ??
-      candidates.find((record) => record.usable.length) ?? candidates[0];
+    const referenceRow = candidates[0]?.rows[0];
+    const unresolved = referenceRow && !pinned && runs.find((run) => run.date > candidates[0].run.date &&
+      run.rows.some((row) => unresolvedFailure(row) && row.lane === referenceRow.lane && row.test === referenceRow.test));
+    if (unresolved) return { ...api, candidates, run: unresolved, referenceRow, unresolved: true };
+    const takesPriority = candidates[0] && [...candidates[0].indexed.values()]
+      .some(({ row, multiple }) => resultProblem(row, multiple, api.id));
+    const comparable = viewSelect.value === "relative" && !takesPriority
+      ? candidates.find((record) => canCompare(record.run)) : null;
+    const current = pinned ?? comparable ?? candidates[0];
     return { ...api, candidates, ...current };
   });
 }
@@ -241,7 +246,9 @@ function makeComparisonRows(runs) {
     if (!device || !api) return null;
     const params = Object.entries(row.params).map(([key, value]) => `${key}=${value}`);
     const group = BENCHMARK_GROUPS.find(({ id }) => id === benchmarkGroup(row));
-    const configuration = [`Depth ${row.depth}`, row.mode !== "queue" && row.mode, ...params].filter(Boolean).join(" · ");
+    const depth = unresolvedFailure(row) ? "Depth unrecorded" : `Depth ${row.depth}`;
+    const configuration = [depth, row.mode !== "queue" && row.mode, row.tag,
+      row.stamps && `${row.stamps} timestamps`, ...params].filter(Boolean).join(" · ");
     const title = TEST_NAMES[row.test] ?? row.test;
     const searchable = [row.test, workloadName(row), device.name, device.model, api.name, groupName(row), group.title, configuration]
       .join(" ").toLowerCase();
@@ -310,18 +317,13 @@ function buildGroupChart(group, cases) {
 function buildCoverageChart(entries) {
   const figure = node("figure", null, "group-chart");
   figure.setAttribute("aria-label", "Measurement coverage");
-  const coverage = { linux: 0, metal: 0, both: 0, neither: 0 };
-  for (const { linuxMetric, metalMetric } of entries) {
-    if (linuxMetric && metalMetric) coverage.both++;
-    else if (linuxMetric) coverage.linux++;
-    else if (metalMetric) coverage.metal++;
-    else coverage.neither++;
+  const coverage = new Map();
+  for (const { reason } of entries) {
+    const status = reason ?? "Comparable timings";
+    coverage.set(status, (coverage.get(status) ?? 0) + 1);
   }
   const chart = node("div", null, "coverage-chart");
-  for (const [name, count] of [
-    ["Linux only", coverage.linux], ["Metal only", coverage.metal],
-    ["Both medians", coverage.both], ["No usable median", coverage.neither],
-  ]) {
+  for (const [name, count] of [...coverage].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
     const row = node("div");
     const label = node("div", null, "win-label");
     label.append(node("strong", name), node("span", `${count}/${entries.length}`, "technical"));
@@ -509,7 +511,7 @@ function renderOverview(entries) {
         const label = devices.size > 1 ? `${name} · ${entry.device.name}` : name;
         const term = node("dt", label);
         term.append(node("small", entry.configuration));
-        const status = verificationIssue(entry.linux.row);
+        const status = entry.linuxProblem;
         list.append(term, node("dd", [displayValue(value.median, value.unit), status].filter(Boolean).join(" · ")));
       }
       samples.append(list);
@@ -588,7 +590,8 @@ function renderComparison() {
 }
 
 function renderComparisonRow(entry, extent) {
-  const { row, device, api, ratio, configuration, linux, metal, linuxMetric, metalMetric } = entry;
+  const { row, device, api, ratio, configuration, linux, metal,
+    linuxMetric, metalMetric, linuxProblem, metalProblem } = entry;
   const result = node("tr");
   const workload = node("td");
   const inspect = node("button", entry.title, "comparison-workload");
@@ -602,10 +605,10 @@ function renderComparisonRow(entry, extent) {
 
   const stack = node("td", null, "comparison-stack");
   stack.append(node("span", api.name), node("span", device.name, "comparison-chip"));
-  const measured = (metric, source) => metric
-    ? [displayValue(metric.median, metric.unit), verificationIssue(source.row)].filter(Boolean).join(" · ") : "—";
-  const linuxValue = measured(linuxMetric, linux);
-  const metalValue = measured(metalMetric, metal);
+  const measured = (metric, problem) => metric
+    ? [displayValue(metric.median, metric.unit), problem].filter(Boolean).join(" · ") : problem ?? "—";
+  const linuxValue = measured(linuxMetric, linuxProblem);
+  const metalValue = measured(metalMetric, metalProblem);
   const mobileValues = node("span", null, "comparison-mobile technical");
   mobileValues.append(node("span", `L ${linuxValue}`), node("span", `M ${metalValue}`));
   workload.append(mobileValues);
@@ -650,8 +653,8 @@ function inspectComparison(entry, returnTarget) {
   returnToResult.hidden = false;
   state.hidden.clear();
   state.pinned.clear();
-  for (const source of [entry.linux, entry.metal]) {
-    if (source) state.pinned.set(source.run.api, source.run.id);
+  for (const [source, blocked] of [[entry.linux, entry.linuxBlocked], [entry.metal, entry.metalBlocked]]) {
+    if (source && !blocked) state.pinned.set(source.run.api, source.run.id);
   }
   viewSelect.value = entry.ratio == null ? "raw" : "relative";
   inspector.open = true;
@@ -700,7 +703,8 @@ function renderWorkloads(previous = workloadSelect.value, requestedMetric = metr
 function render(resetMetrics = false, requestedMetric = metricSelect.value) {
   const key = workloadSelect.value;
   const records = recordsFor(key);
-  const row = records.find((record) => record.rows?.length)?.rows[0];
+  const row = records.find((record) => record.rows?.length)?.rows[0] ??
+    records.find((record) => record.referenceRow)?.referenceRow;
   if (!row) return;
 
   if (resetMetrics) {
@@ -743,7 +747,8 @@ function render(resetMetrics = false, requestedMetric = metricSelect.value) {
   }
   const params = Object.entries(row.params).sort().map(([k, v]) => `${k}=${v}`);
   byId("workload-title").textContent = TEST_NAMES[row.test] ?? row.test;
-  byId("workload-detail").textContent = [row.test, ...params, row.mode].join(" · ");
+  byId("workload-detail").textContent = [row.test, ...params, row.mode, row.tag,
+    row.stamps && `${row.stamps} timestamps`].filter(Boolean).join(" · ");
   byId("direction").textContent = relativeView ? "Metal = 1×" : shape ? `${unitName(shape.unit)} · ${shape.better} is better` : "";
   showComparisonNotice("inspector-comparison-notice", series.map((entry) => entry.run));
   renderLegend(series);
@@ -781,25 +786,23 @@ function renderLegend(series) {
 function renderMeasurements(series) {
   const rows = [];
   for (const record of series) {
-    const counts = new Map();
-    for (const row of record.rows ?? []) counts.set(row.depth, (counts.get(row.depth) ?? 0) + 1);
     for (const row of [...(record.rows ?? [])].sort((a, b) => a.depth - b.depth || a.line - b.line)) {
+      const group = record.indexed.get(row.depth);
+      if (!group.multiple && group.row !== row) continue;
       const value = row.metrics?.[metricSelect.value];
       const point = record.points.find((item) => item.depth === row.depth);
-      const status = record.id === "metal" && metalPipelineUnsupported(row)
-        ? "Unsupported" : { skip: "Skipped", fail: "Failed", ok: "Unavailable" }[row.status];
-      const duplicate = counts.get(row.depth) > 1;
+      const problem = resultProblem(row, group.multiple, record.id);
       const cells = [
         record.name,
-        row.depth,
-        value ? [displayValue(value.median, value.unit), verificationIssue(row)].filter(Boolean).join(" · ") : status,
+        unresolvedFailure(row) ? "—" : row.depth,
+        value ? [displayValue(value.median, value.unit), problem].filter(Boolean).join(" · ") : problem ?? "Unavailable",
         value ? `${number.format(value.p5)}–${number.format(value.p95)} ${unitName(value.unit)}` : "—",
         value ? number.format(value.n) : "—",
-        row.comparisonIssue ?? (informational(row) ? "Informational" : duplicate ? "Duplicate key"
+        row.comparisonIssue ?? (informational(row) ? "Informational"
           : point?.ratio == null || record.id === "metal" ? "—" : `${axisNumber.format(point.ratio)}×`),
       ];
       const tr = node("tr");
-      tr.title = `Source row ${row.line}`;
+      tr.title = [`Source row ${row.line}`, row.exitCode && `Executor exit ${row.exitCode}`].filter(Boolean).join(" · ");
       tr.replaceChildren(...cells.map((cell) => node("td", cell)));
       rows.push(tr);
     }
@@ -837,7 +840,8 @@ function renderRecords(series) {
       entry.append(description, node("time", dateFormat.format(new Date(display.date)), "technical"));
       entry.lastChild.dateTime = display.date;
       const note = [display.comparisonIssue && `${display.comparisonIssue}. Excluded from Metal comparisons.`,
-        !api.run && "No rows for this workload.", display.note].filter(Boolean).join(" ");
+        api.unresolved && "The latest failure has no recorded depth.",
+        !api.run && "This workload was not recorded.", display.note].filter(Boolean).join(" ");
       if (note) entry.append(node("span", note, "run-note"));
       const source = publicLink(display.source);
       if (source) {
@@ -845,7 +849,7 @@ function renderRecords(series) {
         link.href = source;
         entry.append(link);
       }
-      if (api.candidates.length > 1) {
+      if (api.candidates.length > 1 || (api.unresolved && api.candidates.length)) {
         const select = node("select", null, "run-picker technical");
         select.setAttribute("aria-label", `${api.name} source run`);
         select.append(new Option("Latest matching run", ""));

@@ -7,7 +7,9 @@ function sortedObject(value) {
 }
 
 export function workloadKey(row) {
-  return JSON.stringify([row.lane, row.test, sortedObject(row.params), row.mode]);
+  const identity = [row.lane, row.test, sortedObject(row.params), row.mode];
+  if (row.tag || row.stamps) identity.push(row.tag ?? null, row.stamps ?? null);
+  return JSON.stringify(identity);
 }
 
 export function compatible(metric, reference) {
@@ -41,20 +43,41 @@ export function verificationIssue(row) {
   return row?.verification === "failed" ? "Output check failed" : null;
 }
 
+export function indexRows(rows, keyFor = (row) => row.depth) {
+  const entries = new Map();
+  for (const row of rows) {
+    const key = keyFor(row);
+    const previous = entries.get(key);
+    if (!previous) entries.set(key, { row, multiple: false });
+    else if (row.status === "ok" || row.status !== previous.row.status ||
+        row.unsupported !== previous.row.unsupported || row.exitCode !== previous.row.exitCode ||
+        verificationIssue(row) !== verificationIssue(previous.row)) previous.multiple = true;
+  }
+  return entries;
+}
+
+export function unresolvedFailure(row) {
+  return row.status === "fail" && row.depth === 0;
+}
+
+export function resultProblem(row, multiple = false, api) {
+  if (multiple) return "Multiple results";
+  if (verificationIssue(row)) return "Output check failed";
+  if (row.status === "fail") return unresolvedFailure(row) ? "Execution failed at an unrecorded depth" : "Execution failed";
+  if (row.status === "skip")
+    return row.unsupported || (api === "metal" && metalPipelineUnsupported(row)) ? "Unsupported" : "Skipped";
+  return null;
+}
+
 function indexResults(runs) {
   const index = new Map();
   for (const run of runs.toSorted((a, b) => b.date.localeCompare(a.date))) {
-    const entries = new Map();
-    for (const row of run.rows) {
-      const key = JSON.stringify([run.device, workloadKey(row), row.depth]);
-      const previous = entries.get(key);
-      if (previous) previous.duplicate = true;
-      else entries.set(key, { run, row, duplicate: false });
-    }
-    for (const [key, entry] of entries) {
+    const entries = indexRows(run.rows, (row) => JSON.stringify([run.device, workloadKey(row), row.depth]));
+    for (const [key, result] of entries) {
       if (!index.has(key)) index.set(key, new Map());
       const byApi = index.get(key);
       const sources = byApi.get(run.api) ?? {};
+      const entry = { run, ...result };
       sources.latest ??= entry;
       if (canCompare(run)) sources.eligible ??= entry;
       byApi.set(run.api, sources);
@@ -64,7 +87,7 @@ function indexResults(runs) {
 }
 
 function metricFor(entry) {
-  if (!entry || entry.duplicate || entry.row.status !== "ok") return null;
+  if (!entry || entry.multiple || entry.row.status !== "ok") return null;
   return entry.row.metrics[entry.row.primary];
 }
 
@@ -74,38 +97,74 @@ export function metalPipelineUnsupported(row) {
     row.test === "rt.scene" && row.params.trace === "pipeline";
 }
 
-function compareSources(linuxSources, metalSources) {
-  const linux = linuxSources?.eligible ?? linuxSources?.latest;
-  const metal = metalSources?.eligible ?? metalSources?.latest;
-  const linuxMetric = metricFor(linux);
-  const metalMetric = metricFor(metal);
+function selectSource(sources) {
+  const latest = sources?.latest;
+  if (latest && resultProblem(latest.row, latest.multiple, latest.run.api)) return latest;
+  return sources?.eligible ?? latest;
+}
+
+function sideProblem(source, hasRun, newerFailure) {
+  if (newerFailure) return "Latest failure has no recorded depth";
+  if (source) return resultProblem(source.row, source.multiple, source.run.api);
+  return hasRun ? "Case not recorded" : "No published run";
+}
+
+function reasonFor(side, problem) {
+  if (problem === "No published run") return `No published ${side} run`;
+  if (problem === "Case not recorded") return `${side} case not recorded`;
+  return `${side} ${problem.toLowerCase()}`;
+}
+
+function failureKey(run, row) {
+  return JSON.stringify([run.device, run.api, row.lane, row.test]);
+}
+
+function compareSources(linuxSources, metalSources, hasLinux, hasMetal, unresolved) {
+  const linux = selectSource(linuxSources);
+  const metal = selectSource(metalSources);
+  const blocked = (entry) => entry && unresolved.get(failureKey(entry.run, entry.row)) > entry.run.date;
+  const linuxBlocked = blocked(linux);
+  const metalBlocked = blocked(metal);
+  const linuxMetric = linuxBlocked ? null : metricFor(linux);
+  const metalMetric = metalBlocked ? null : metricFor(metal);
+  const linuxProblem = sideProblem(linux, hasLinux, linuxBlocked);
+  const metalProblem = sideProblem(metal, hasMetal, metalBlocked);
+  const pair = { linux, metal, linuxMetric, metalMetric, linuxProblem, metalProblem, linuxBlocked, metalBlocked };
   let reason = linux?.run.comparisonIssue ?? metal?.run.comparisonIssue ??
     linux?.row.comparisonIssue ?? metal?.row.comparisonIssue;
   if (!reason && (informational(linux?.row) || informational(metal?.row)))
     reason = "Informational · includes solo submission overhead";
   let ratio = null;
-  if (reason) return { linux, metal, linuxMetric, metalMetric, reason, ratio };
-  if (!linux || !metal) reason = linux ? "Metal missing" : "Linux missing";
-  else if (linux.duplicate || metal.duplicate) reason = "Duplicate result key";
-  else if (linuxMetric && metalPipelineUnsupported(metal.row)) reason = "Vulkan only · Metal unsupported";
-  else if (linux.row.status !== "ok" || metal.row.status !== "ok") reason = "Failed or skipped";
-  else if (!linuxSources.eligible || !metalSources.eligible) reason = "Suite revision unavailable";
+  if (reason) return { ...pair, reason, ratio };
+  if (linuxProblem || metalProblem)
+    reason = [linuxProblem && reasonFor("Linux", linuxProblem), metalProblem && reasonFor("Metal", metalProblem)]
+      .filter(Boolean).join(" · ");
+  else if (!canCompare(linux.run) || !canCompare(metal.run)) reason = "Suite revision unavailable";
   else if (linux.row.primary !== metal.row.primary) reason = "Different primary metrics";
-  else if (verificationIssue(linux.row) || verificationIssue(metal.row)) reason = "Output check failed";
   else if (linuxMetric && metalMetric) ratio = relative(linuxMetric, metalMetric);
-  return { linux, metal, linuxMetric, metalMetric, reason: ratio == null ? reason ?? "Incompatible measurements" : null, ratio };
+  return { ...pair, reason: ratio == null ? reason ?? "Incompatible measurements" : null, ratio };
 }
 
 export function buildComparisons(runs) {
   const results = [];
+  const published = new Set(runs.map((run) => `${run.device}/${run.api}`));
+  const unresolved = new Map();
+  for (const run of runs) {
+    for (const row of run.rows.filter(unresolvedFailure)) {
+      const key = failureKey(run, row);
+      const prior = unresolved.get(key);
+      if (!prior || run.date > prior) unresolved.set(key, run.date);
+    }
+  }
   for (const byApi of indexResults(runs).values()) {
     const metal = byApi.get("metal");
     const linux = [...byApi].filter(([api]) => api !== "metal");
     if (!linux.length) {
-      results.push({ api: "metal", ...compareSources(null, metal) });
+      results.push({ api: "metal", ...compareSources(null, metal, false, true, unresolved) });
     }
     for (const [api, sources] of linux) {
-      results.push({ api, ...compareSources(sources, metal) });
+      results.push({ api, ...compareSources(sources, metal, true,
+        published.has(`${sources.latest.run.device}/metal`), unresolved) });
     }
   }
   return results;
