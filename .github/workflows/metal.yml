@@ -1,6 +1,12 @@
 # SPDX-License-Identifier: GPL-2.0-only
 name: Metal executor
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: metal-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   macos:
     runs-on: macos-latest
