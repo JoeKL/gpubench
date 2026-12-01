@@ -53,6 +53,7 @@ void rt_params_defaults(rt_params *p, int test)
       p->count = 207;
       strcpy(p->place, "packed");
       p->batch = 1;
+      strcpy(p->op, "refit");
    }
 }
 
@@ -127,7 +128,7 @@ int rt_params_set(rt_params *p, const char *k, const char *v)
       return 0;
    }
    S("kind", kind) S("build", build) U("tris", tris) U("rays", rays) B("compact", compact) F("eps", eps)
-   U("count", count) S("place", place) B("batch", batch)
+   U("count", count) S("place", place) B("batch", batch) S("op", op)
 #undef U
 #undef F
 #undef B
@@ -221,8 +222,8 @@ static void usage(const char *exe)
       "rt.asbuild: kind=blas|refit|tlas build=fasttrace|fastbuild tris=N compact=0|1\n"
       "rt.rays: kind=coherent|incoherent rays=N (+ scene geometry parameters)\n"
       "rt.trav: kind=miss|single|comb|grid|gap tris=N eps=E rays=N (synthetic geometry, common/trav.h)\n"
-      "rt.asupdate: count=N place=packed|separate batch=0|1 (per-frame BLAS updates + TLAS rebuild,\n"
-      "  common/asupdate.h)\n", exe);
+      "rt.asupdate: count=N place=packed|separate batch=0|1 op=refit|build (per-frame BLAS updates, or\n"
+      "  new builds with a compacted-size query each, + TLAS rebuild, common/asupdate.h)\n", exe);
 }
 
 static int parse_depths(rt_run *r, const char *v)
@@ -366,6 +367,7 @@ void rt_params_json(rt_json *j, const rt_params *p, int test)
       rt_json_int(j, "count", p->count);
       rt_json_str(j, "place", p->place);
       rt_json_int(j, "batch", p->batch);
+      rt_json_str(j, "op", p->op);
       rt_json_end(j);
       return;
    }

@@ -1289,7 +1289,8 @@ static int run_micro(const rt_params *p, const rt_run *r, int test)
  * buffer, refit every BLAS in one encoder, rebuild the TLAS in a second encoder; stage-boundary
  * samples around both encoders. Metal places structures itself: place=packed allocates every BLAS
  * from one heap, place=separate each from the device. Metal has one refit call per structure, so
- * `batch` does not change the Metal work. */
+ * `batch` does not change the Metal work. op=build builds every BLAS anew instead (no refit usage, its own
+ * scratch region) and writes its compacted size right after its build, in the same encoder. */
 
 enum { AU_UPD0, AU_UPD1, AU_TLAS0, AU_TLAS1, AU_NSAMP };
 
@@ -1310,6 +1311,10 @@ typedef struct masu {
    double tick;
    rt_vec upd_us, tlas_us, frame_us;
    uint64_t as_bytes, upd_scr_bytes, build_scr_bytes, tlas_bytes;
+   int build_op;           /* op=build */
+   id<MTLBuffer> csize;    /* op=build: 32-bit compacted sizes, count per stream slot */
+   size_t *as_sz;
+   uint32_t csize_bad;
 } masu;
 
 static id<MTLAccelerationStructureCommandEncoder> asu_enc(masu *m, id<MTLCommandBuffer> cb, uint32_t slot, int timed, int i0)
@@ -1329,9 +1334,17 @@ static void asu_encode(masu *m, id<MTLCommandBuffer> cb, int pose, uint32_t slot
    [b copyFromBuffer:m->pose[pose] sourceOffset:0 toBuffer:m->live destinationOffset:0 size:(NSUInteger)m->g.nverts * 12];
    [b endEncoding];
    id<MTLAccelerationStructureCommandEncoder> e = asu_enc(m, cb, slot, timed, AU_UPD0);
-   for (uint32_t i = 0; i < m->g.count; i++)
-      [e refitAccelerationStructure:m->blas[i] descriptor:m->desc[i] destination:nil scratchBuffer:m->scratch
-                scratchBufferOffset:m->scr_off[i]];
+   for (uint32_t i = 0; i < m->g.count; i++) {
+      if (m->build_op) {
+         [e buildAccelerationStructure:m->blas[i] descriptor:m->desc[i] scratchBuffer:m->scratch
+                   scratchBufferOffset:m->scr_off[i]];
+         [e writeCompactedAccelerationStructureSize:m->blas[i] toBuffer:m->csize
+                                             offset:((NSUInteger)slot * m->g.count + i) * 4];
+      } else {
+         [e refitAccelerationStructure:m->blas[i] descriptor:m->desc[i] destination:nil scratchBuffer:m->scratch
+                   scratchBufferOffset:m->scr_off[i]];
+      }
+   }
    [e endEncoding];
    e = asu_enc(m, cb, slot, timed, AU_TLAS0);
    [e buildAccelerationStructure:m->tlas descriptor:m->tdesc scratchBuffer:m->tscratch scratchBufferOffset:0];
@@ -1348,6 +1361,11 @@ static void asu_complete(void *user, uint32_t slot, uint64_t k, int timed, id<MT
 {
    (void)k; (void)cb;
    masu *m = user;
+   if (m->build_op) {
+      const uint32_t *s = (const uint32_t *)m->csize.contents + (size_t)slot * m->g.count;
+      for (uint32_t i = 0; i < m->g.count; i++)
+         if (s[i] == 0 || s[i] > m->as_sz[i]) m->csize_bad++;
+   }
    if (!timed || !m->ts_ok) return;
    NSData *d = [m->sb resolveCounterRange:NSMakeRange(slot * AU_NSAMP, AU_NSAMP)];
    const MTLCounterResultTimestamp *ts = d.bytes;
@@ -1393,7 +1411,7 @@ static int asu_setup(masu *m, uint32_t depth)
       }
       MTLPrimitiveAccelerationStructureDescriptor *pd = [MTLPrimitiveAccelerationStructureDescriptor descriptor];
       pd.geometryDescriptors = gs;
-      pd.usage = MTLAccelerationStructureUsageRefit;
+      pd.usage = m->build_op ? MTLAccelerationStructureUsageNone : MTLAccelerationStructureUsageRefit;
       [m->desc addObject:pd];
       sz[i] = [g_dev accelerationStructureSizesWithDescriptor:pd];
       m->as_bytes += sz[i].accelerationStructureSize;
@@ -1419,6 +1437,7 @@ static int asu_setup(masu *m, uint32_t depth)
    }
    m->scr_off = calloc(n, sizeof(size_t));
    m->guard_off = calloc(n, sizeof(size_t));
+   m->as_sz = calloc(n, sizeof(size_t));
    size_t cur = 0, bcur = 0;
    size_t *boff = calloc(n, sizeof(size_t));
    for (uint32_t i = 0; i < n; i++) {
@@ -1431,7 +1450,9 @@ static int asu_setup(masu *m, uint32_t depth)
       }
       [m->blas addObject:as];
       m->scr_off[i] = al256(cur);
-      m->guard_off[i] = (m->scr_off[i] + sz[i].refitScratchBufferSize + 3) & ~(size_t)3;
+      m->as_sz[i] = sz[i].accelerationStructureSize;
+      m->guard_off[i] = (m->scr_off[i] + (m->build_op ? sz[i].buildScratchBufferSize : sz[i].refitScratchBufferSize) + 3) &
+                        ~(size_t)3;
       cur = m->guard_off[i] + RT_ASU_GUARD_BYTES;
       boff[i] = al256(bcur);
       bcur = boff[i] + sz[i].buildScratchBufferSize;
@@ -1497,6 +1518,10 @@ static int asu_setup(masu *m, uint32_t depth)
    m->pipe = [g_dev newComputePipelineStateWithFunction:[g_lib newFunctionWithName:@"trav"] error:&err];
    if (!m->pipe) return -1;
    m->out = buf((size_t)m->g.rays.nrays * 4, 1, 0);
+   if (m->build_op) {
+      m->csize = buf((size_t)depth * n * 4, 1, 1);
+      if (!m->csize) return -1;
+   }
    if (g_stage_sampling) {
       MTLCounterSampleBufferDescriptor *cd = [MTLCounterSampleBufferDescriptor new];
       cd.counterSet = g_tsset;
@@ -1542,6 +1567,7 @@ static void asu_free(masu *m)
 {
    free(m->scr_off);
    free(m->guard_off);
+   free(m->as_sz);
    rt_vec_free(&m->upd_us);
    rt_vec_free(&m->tlas_us);
    rt_vec_free(&m->frame_us);
@@ -1553,6 +1579,7 @@ static int asupdate_depth(const rt_params *p, const rt_run *r, uint32_t depth)
    masu m = {0};
    m.p = p;
    m.packed = !strcmp(p->place, "packed");
+   m.build_op = !strcmp(p->op, "build");
    if (depth > MAXD) depth = MAXD;
    uint64_t t0 = rt_now_ns();
    if (asu_setup(&m, depth)) {
@@ -1581,11 +1608,11 @@ static int asupdate_depth(const rt_params *p, const rt_run *r, uint32_t depth)
       asu_free(&m);
       return -1;
    }
-   int valid = chk.mismatches == 0 && guard_bad == 0 && chk.checked > chk.rays / 2;
+   int valid = chk.mismatches == 0 && guard_bad == 0 && m.csize_bad == 0 && chk.checked > chk.rays / 2;
    rt_json j;
    rt_result_begin(&j, RT_TEST_ASUPDATE, p, r->mode, depth);
    rt_json_str(&j, "status", valid ? "ok" : "fail");
-   if (!valid) rt_json_str(&j, "error", "check rays or scratch guards do not match");
+   if (!valid) rt_json_str(&j, "error", "check rays, scratch guards or compacted sizes do not match");
    rt_result_windows(&j, r);
    int stamped = r->timestamps && m.upd_us.n;
    rt_json_str(&j, "primary", stamped ? "gpu_update_us" : "us_per_submit");
@@ -1618,6 +1645,7 @@ static int asupdate_depth(const rt_params *p, const rt_run *r, uint32_t depth)
    rt_json_int(&j, "expected_hits", chk.expected_hits);
    rt_json_int(&j, "mismatches", chk.mismatches);
    rt_json_int(&j, "guard_words_changed", guard_bad);
+   if (m.build_op) rt_json_int(&j, "compacted_size_errors", m.csize_bad);
    char crc_hex[9];
    snprintf(crc_hex, sizeof(crc_hex), "%08x", rt_asu_check_crc(&chk));
    rt_json_str(&j, "crc", crc_hex);
@@ -1658,6 +1686,10 @@ static int run_asupdate(const rt_params *p, const rt_run *r)
    }
    if (strcmp(p->place, "packed") && strcmp(p->place, "separate")) {
       rt_result_fail(RT_TEST_ASUPDATE, p, r->mode, r->depths[0], "place must be packed or separate");
+      return 0;
+   }
+   if (strcmp(p->op, "refit") && strcmp(p->op, "build")) {
+      rt_result_fail(RT_TEST_ASUPDATE, p, r->mode, r->depths[0], "op must be refit or build");
       return 0;
    }
    if (p->count < 1 || p->count > RT_ASU_MAX_COUNT) {
