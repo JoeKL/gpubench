@@ -487,9 +487,7 @@ finish_result(const struct gb_opts *o, const struct mtest *t, enum gb_mode mode,
       gb_json_int(&r.j, mode == GB_MODE_PROCS ? "procs" : "queues", units);
    gb_json_obj_end(&r.j);
    if (t->check_exempt && o->verify) {
-      gb_json_obj_begin(&r.j, "check");
-      gb_json_bool(&r.j, "exempt", true);
-      gb_json_obj_end(&r.j);
+      gb_result_check_exempt(&r, "submissions have no output");
    } else if (chk && chk->done) {
       gb_result_check(&r, chk);
       if (!chk->valid) {
