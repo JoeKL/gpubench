@@ -1,0 +1,17 @@
+time	chunk	lane	test	params	planned_depth	status	reason
+02:32:35	d3d-deferred	suite	render.deferred	mode=dram,res=1080p,msaa=1	1	fail	executor exited 139 before a result
+02:32:35	d3d-deferred	suite	render.deferred	mode=dram,res=1080p,msaa=1	2	fail	executor exited 139 before a result
+02:32:35	d3d-deferred	suite	render.deferred	mode=dram,res=1080p,msaa=4	1	fail	executor exited 139 before a result
+02:32:35	d3d-deferred	suite	render.deferred	mode=dram,res=1080p,msaa=4	2	fail	executor exited 139 before a result
+02:32:35	d3d-deferred	suite	render.deferred	mode=split,res=1080p,msaa=1	1	fail	executor exited 139 before a result
+02:32:35	d3d-deferred	suite	render.deferred	mode=split,res=1080p,msaa=1	2	fail	executor exited 139 before a result
+02:32:36	d3d-shadow	suite	render.shadow	mode=depth_only,res=2048	1	fail	executor exited 139 before a result
+02:32:36	d3d-shadow	suite	render.shadow	mode=depth_only,res=2048	2	fail	executor exited 139 before a result
+02:32:36	d3d-shadow	suite	render.shadow	mode=alpha_test,res=2048	1	fail	executor exited 139 before a result
+02:32:36	d3d-shadow	suite	render.shadow	mode=alpha_test,res=2048	2	fail	executor exited 139 before a result
+02:32:36	d3d-postfx	suite	render.postfx	res=1440p,msaa=1	1	fail	executor exited 139 before a result
+02:32:36	d3d-postfx	suite	render.postfx	res=1440p,msaa=1	2	fail	executor exited 139 before a result
+02:32:37	d3d-postfx	suite	render.postfx	res=1440p,msaa=4	1	fail	executor exited 139 before a result
+02:32:37	d3d-postfx	suite	render.postfx	res=1440p,msaa=4	2	fail	executor exited 139 before a result
+02:33:10	d3d-xfer	suite	transfer.ops	kind=mipchain	1	fail	executor exited 139 before a result
+02:33:10	d3d-xfer	suite	transfer.ops	kind=mipchain	4	fail	executor exited 139 before a result
