@@ -1,0 +1,56 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "neo",
+  "os": "linux",
+  "os_version": "Aurora Fedora Remix 44",
+  "kernel": "7.3.0-41.fc44.aurora.aarch64",
+  "date_utc": "2026-12-02T05:42:30Z",
+  "suite_sha": "7a0dfcf80cb1a186ad552d9a754f5dd7e61d19c2",
+  "gpu": {
+    "name": "Apple A18 Pro (G17P B1)"
+  },
+  "driver": {
+    "schema": "gpubench-info/1",
+    "api": "vulkan",
+    "device_name": "Apple A18 Pro (G17P B1)",
+    "driver_name": "Borealis",
+    "driver_info": "Mesa 26.3.0-devel (git-2ffb5bb4d0), Borealis, derived from Honeykrisp",
+    "api_version": "1.4.363",
+    "driver_version": "0x6802063",
+    "vendor_id": "0x10005",
+    "device_id": "0x8140",
+    "timestamp_period_ns": 1,
+    "queue_count": 8,
+    "device_local_heap_bytes": 3917479936,
+    "mesa_sha": "2ffb5bb4d0db58916b88d574fbcb370015c1e48b",
+    "build_id": "1826e11de4f1695fac99f0d37ff0f9159dbad9a2",
+    "sha256": "cd8f6ee2634f69db599379cc707b655f75552d430b371ac5705c4ce9230bf474"
+  },
+  "runner": {
+    "test": "copy.bw",
+    "mode": "queue",
+    "depths": [
+      1,
+      4
+    ],
+    "warmup_ms": 200,
+    "run_ms": 200,
+    "runs": 5,
+    "timed_runs": 5,
+    "verify": true
+  },
+  "experiment": {
+    "scope": "targeted",
+    "design": "ABBA",
+    "block": 2,
+    "arm": "B",
+    "role": "isolated source overlay",
+    "leg": "B1",
+    "time_basis": "first invocation's stderr file mtime in the original archive",
+    "executor_build_id": "629d90261e9901ab60ca297df7537315347d357c",
+    "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+    "gpu_faults": 0,
+    "stock_handback": "verified",
+    "pass": 1
+  }
+}
