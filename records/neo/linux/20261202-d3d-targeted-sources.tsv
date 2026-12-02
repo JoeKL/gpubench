@@ -1,0 +1,13 @@
+capture	block	arm	api	source_file	sha256
+d3d11-alu	1	A	d3d11	1.stock.alu.jsonl	2781ca6d131fc98e11e0aaad652335214be57a63f5c4d9205746048db168fc36
+d3d11-alu	2	B	d3d11	2.current.alu.jsonl	6b7a335ba8e1e56b22ec974933252144003eb72ae4aaf8b4ffea0c677e0d1fe2
+d3d11-alu	3	B	d3d11	3.current.alu.jsonl	2a04f80e8f0c70822867b14bd882e8fc921b17192a2819691939699d035ed009
+d3d11-alu	4	A	d3d11	4.stock.alu.jsonl	dfc26707af84600e917ba47400c4533a5fe7aab587c17d17c33426f6f5e721de
+d3d-fill-light	1	A	d3d11	1.stock.fill.jsonl	98711871a10d08fbaa30a0fb98ec05e6325fa46a0dfc35c10d8aecd26bcb3596
+d3d-fill-light	1	A	d3d12	1.stock.light.jsonl	fd127b182c7e2c7bd381df5b8259c02d22087510a45b6fb062d8a6d70de2c679
+d3d-fill-light	2	B	d3d11	2.current.fill.jsonl	5cea26e6dc91a6b5cdad8fb61225075f4c5f5f4d59644d63039611710e679104
+d3d-fill-light	2	B	d3d12	2.current.light.jsonl	a13044d5fc78d292b26fdcb8b6781f860eaba5998e1d296f291088164209f18c
+d3d-fill-light	3	B	d3d11	3.current.fill.jsonl	a0ce49802bc980a034c37a948df872bb08bd3f8454163d8de92d4caa032d7bd5
+d3d-fill-light	3	B	d3d12	3.current.light.jsonl	7bfa782c0108c77c2dc1c109dd3fe4af275ea389ae5a62e5411612c6648f3fa0
+d3d-fill-light	4	A	d3d11	4.stock.fill.jsonl	5ffe835e688850f167a1a39dd0c82234f0d4fef74d4ba4d1ca7c88fd1693b061
+d3d-fill-light	4	A	d3d12	4.stock.light.jsonl	9fca0399785ce1d0cd52244eafaf5b09385c5a64ec28c4aaeaea57dfd1cfd22b

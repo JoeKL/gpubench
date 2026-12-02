@@ -1,0 +1,66 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "neo",
+  "os": "linux",
+  "os_version": "Aurora Fedora Remix 44",
+  "kernel": "7.3.0-41.fc44.aurora.aarch64",
+  "date_utc": "2026-12-02T05:56:42Z",
+  "suite_sha": "7a0dfcf80cb1a186ad552d9a754f5dd7e61d19c2",
+  "gpu": {
+    "name": "Apple A18 Pro (G17P B1)"
+  },
+  "driver": {
+    "api": "d3d12",
+    "name": "Borealis",
+    "mesa_sha": "d1c183b2c39e8be2a5ffd3b99c350c241b793725",
+    "driver_info": "Mesa 26.3.0-devel, Borealis, derived from Honeykrisp",
+    "icd_build_id": "68d034606c5d6046100fe3c0bd10f81cc9a81672",
+    "icd_sha256": "8619715adc5a16f25215d6465ad9f0a29e93cb013581e2eebf4ffebf281af4e2",
+    "translator": {
+      "name": "vkd3d-proton",
+      "version": "3.2.0",
+      "backend": "vkd3d-proton-native",
+      "libraries": [
+        {
+          "file": "libvkd3d-proton-d3d12.so",
+          "sha256": "bd57aa8218154918105d381d7b4420066bc631b297d675f698d10ff5da0269ed",
+          "build_id": "3300b3f0ac7818f3aa2cb8ff4b2ba89a4273cba1"
+        },
+        {
+          "file": "libvkd3d-proton-d3d12core.so",
+          "sha256": "178ef36bc50412528b6c8a607ae209ae6f99c833a94d450c572aa0df783fb4c0",
+          "build_id": "8ff282360b0074d615abace21d31f7dab6a9838b"
+        }
+      ],
+      "revision": "71cae091b06571e"
+    }
+  },
+  "runner": {
+    "test": "compute.light",
+    "mode": "queue",
+    "warmup_ms": 300,
+    "run_ms": 250,
+    "runs": 5,
+    "timed_runs": 5,
+    "depths": [
+      1
+    ],
+    "verify": true,
+    "executor": {
+      "file": "gpubench-d3d12",
+      "sha256": "8e14650708868d141b8ff4f322dc5e48251bd06b84413d533e645d90deb7dec8",
+      "build_id": "42661065f77e9074de7da76a92b5536ee80337e9"
+    }
+  },
+  "experiment": {
+    "scope": "targeted",
+    "design": "ABBA",
+    "case": "light",
+    "block": 3,
+    "arm": "B",
+    "role": "frozen source overlay",
+    "time_basis": "executor stderr mtime in the original archive",
+    "gpu_faults": 0,
+    "stock_handback": "verified"
+  }
+}

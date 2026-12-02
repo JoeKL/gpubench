@@ -1,0 +1,66 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "neo",
+  "os": "linux",
+  "os_version": "Aurora Fedora Remix 44",
+  "kernel": "7.3.0-41.fc44.aurora.aarch64",
+  "date_utc": "2026-12-02T05:56:27Z",
+  "suite_sha": "7a0dfcf80cb1a186ad552d9a754f5dd7e61d19c2",
+  "gpu": {
+    "name": "Apple A18 Pro (G17P B1)"
+  },
+  "driver": {
+    "api": "d3d11",
+    "name": "Borealis",
+    "mesa_sha": "d1c183b2c39e8be2a5ffd3b99c350c241b793725",
+    "driver_info": "Mesa 26.3.0-devel, Borealis, derived from Honeykrisp",
+    "icd_build_id": "68d034606c5d6046100fe3c0bd10f81cc9a81672",
+    "icd_sha256": "8619715adc5a16f25215d6465ad9f0a29e93cb013581e2eebf4ffebf281af4e2",
+    "translator": {
+      "name": "DXVK",
+      "version": "3.2",
+      "backend": "dxvk-native",
+      "libraries": [
+        {
+          "file": "libdxvk_d3d11.so.0",
+          "sha256": "6991a6ec94d5268059c0cb8f7ce58771bd0b80a9d650a04c580fe90117bd0812",
+          "build_id": "30ed02e9f68047dcdb7ea3130c82512c37088142"
+        },
+        {
+          "file": "libdxvk_dxgi.so.0",
+          "sha256": "0cb790a473fd739933ad09b590e5ffa252d6dd57d9e863350df6865c2184fb4b",
+          "build_id": "d217a98836d320bf39053512f1d3d555fbe43c60"
+        }
+      ]
+    }
+  },
+  "runner": {
+    "test": "render.heavy",
+    "mode": "queue",
+    "warmup_ms": 300,
+    "run_ms": 250,
+    "runs": 5,
+    "timed_runs": 5,
+    "depths": [
+      1,
+      4
+    ],
+    "verify": true,
+    "executor": {
+      "file": "gpubench-d3d11",
+      "sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "build_id": "a92df108a810f55271e36eb6e81d323d9cb2c734"
+    }
+  },
+  "experiment": {
+    "scope": "targeted",
+    "design": "ABBA",
+    "case": "fill",
+    "block": 2,
+    "arm": "B",
+    "role": "frozen source overlay",
+    "time_basis": "executor stderr mtime in the original archive",
+    "gpu_faults": 0,
+    "stock_handback": "verified"
+  }
+}
