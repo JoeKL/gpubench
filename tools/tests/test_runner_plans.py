@@ -313,6 +313,30 @@ def test_d3d_executor_exit_respects_depth_list_limit(tmp_path):
     assert (out / "results.jsonl").read_text().splitlines() == lines
 
 
+@pytest.mark.parametrize(("mode", "depth_option", "status", "failed_depth", "exit_code"), [
+    ("queue", "--depths 1,1", "ok", 1, 2),
+    ("procs", "", "skip", 4, 143),
+    ("queues", "--depths 1,8", "skip", 8, 143),
+])
+def test_d3d_executor_exit_accounts_for_each_attempt(tmp_path, mode, depth_option, status,
+                                                     failed_depth, exit_code):
+    plan = tmp_path / "plan.txt"
+    plan.write_text(f"draws suite render.draws --mode {mode} --param mode=direct {depth_option}\n")
+    executor = tmp_path / "gpubench-d3d12"
+    row = {"lane": "suite", "test": "render.draws", "params": {"mode": "direct"},
+           "mode": mode, "depth": 1, "status": status}
+    completed = json.dumps(row)
+    executor.write_text(f"#!/bin/sh\nprintf '%s\\n' '{completed}'\nexit {exit_code}\n")
+    executor.chmod(0o755)
+    out = tmp_path / "records"
+    subprocess.run(["bash", str(TOOLS / "run-suite.sh"), "--api", "d3d12", "--bin", str(tmp_path),
+                    "--out", str(out), "--plans", str(plan)],
+                   check=True, capture_output=True, text=True, timeout=10)
+    existing, failed = (out / "results.jsonl").read_text().splitlines()
+    assert existing == completed
+    assert json.loads(failed).items() >= dict(row, depth=failed_depth, status="fail").items()
+
+
 def test_direct3d_fixed_depths_on_early_exit(tmp_path):
     plan = tmp_path / "plan.txt"
     plan.write_text("core suite sync.signal --param kind=host --param kind=queue --depths 1,4\n"

@@ -114,10 +114,14 @@ record_failure() { # exit status, whether an invocation-level failure is needed,
       *) depths="" ;;
     esac
     if [[ -n $default_depths ]]; then
-      if [[ $mode == queue ]]; then depths=${depths:-$default_depths}; else depths=""; fi
+      case $mode in
+        queue|queues|procs) depths=${depths:-$default_depths} ;;
+        *) depths="" ;;
+      esac
     fi
     if [[ -n $depths ]]; then
       completed=$(completed_depths "$emitted") || return
+      completed=",$completed"
       # Match the executor's GB_MAX_DEPTHS and discard any unparsed suffix.
       while [[ -n $depths && $count -lt 16 ]]; do
         depth=${depths%%,*}
@@ -130,9 +134,11 @@ record_failure() { # exit status, whether an invocation-level failure is needed,
           pending=""
           break
         fi
-        if ! in_list "$depth" ",$completed"; then
+        if in_list "$depth" "$completed"; then
+          # Repeated depths execute separately. Consume only one result.
+          completed=${completed/,$depth,/,}
+        else
           pending="${pending:+$pending }$depth"
-          completed="$completed$depth,"
         fi
         count=$((count + 1))
         [[ $depths == *,* ]] || break
@@ -189,10 +195,15 @@ for plan in $PLANS; do
     # shellcheck disable=SC2086
     "$exe" --test "$test" $args $ctl > "$result_file" 2>> "$OUT/log.txt" < /dev/null &
     pid=$!
-    ( trap 'kill $sp 2>/dev/null; exit 0' TERM; sleep "$LIMIT" & sp=$!; wait $sp; kill -9 "$pid" 2>/dev/null ) &
-    wd=$!
+    # Get the timer PID before cancelling, even on an immediate executor exit.
+    IFS= read -r timer < <(
+      sleep "$LIMIT" </dev/null >/dev/null 2>&1 &
+      timer=$!
+      printf '%s\n' "$timer"
+      if wait "$timer"; then kill -9 "$pid" 2>/dev/null; fi
+    ) || exit 1
     wait "$pid"; rc=$?
-    kill "$wd" 2>/dev/null; wait "$wd" 2>/dev/null
+    kill "$timer" 2>/dev/null
     if [ "$rc" -eq 0 ]; then
       cat "$result_file" >> "$OUT/results.jsonl" || exit 1
     else
