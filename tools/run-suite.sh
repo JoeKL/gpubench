@@ -68,7 +68,8 @@ completed_depths() {
 }
 record_failure() { # exit status, whether an invocation-level failure is needed, executor options
   local rc=$1 unresolved=$2 depths="" mode=queue params="" depth pending="" invocation
-  local output_lane=$lane sync_kind=host seen_work=0 completed
+  local output_lane=$lane sync_kind=host seen_work=0 completed default_depths=""
+  local param_keys=$'\n' key count=0
   shift 2
   invocation=$(jobj chunk "$(jstr "$chunk")" options "$(jstr "$*")")
   if [[ ($API == d3d11 || $API == d3d12) && ($lane == suite || $lane == "$API") ]]; then
@@ -79,12 +80,17 @@ record_failure() { # exit status, whether an invocation-level failure is needed,
         --mode) mode=$2; shift ;;
         --lane) output_lane=$2; shift ;;
         --param)
-          case $2 in
-            kind=*) sync_kind=${2#*=} ;;
-            work=*) seen_work=1 ;;
-          esac
           if [[ $2 == *=* ]]; then
-            params="${params:+$params,}$(jstr "${2%%=*}"):$(jstr "${2#*=}")"
+            key=$(jstr "${2%%=*}")
+            # gb_param uses the first value when a key is repeated.
+            if [[ $param_keys != *$'\n'"$key"$'\n'* ]]; then
+              param_keys="$param_keys$key"$'\n'
+              case $2 in
+                kind=*) sync_kind=${2#*=} ;;
+                work=*) seen_work=1 ;;
+              esac
+              params="${params:+$params,}$key:$(jstr "${2#*=}")"
+            fi
           fi
           shift ;;
       esac
@@ -101,17 +107,36 @@ record_failure() { # exit status, whether an invocation-level failure is needed,
         if [[ -n $depths && $seen_work == 0 ]]; then
           params="${params:+$params,}\"work\":\"compute.light\""
         fi ;;
-      compute.light|compute.heavy|compute.conv2d|render.light|render.heavy|render.draws|render.deferred|render.shadow|render.postfx|transfer.ops)
-        [[ $mode == queue ]] || depths="" ;;
+      # Defaults shared by suite/d3d11 and suite/d3d12.
+      compute.light|compute.heavy|render.light|render.heavy) default_depths=1,2,4,8,16,32,64 ;;
+      compute.conv2d|render.draws|transfer.ops) default_depths=1,4 ;;
+      render.deferred|render.shadow|render.postfx) default_depths=1,2 ;;
       *) depths="" ;;
     esac
-    if [[ $depths =~ ^[1-9][0-9]*(,[1-9][0-9]*)*$ ]]; then
+    if [[ -n $default_depths ]]; then
+      if [[ $mode == queue ]]; then depths=${depths:-$default_depths}; else depths=""; fi
+    fi
+    if [[ -n $depths ]]; then
       completed=$(completed_depths "$emitted") || return
-      for depth in ${depths//,/ }; do
+      # Match the executor's GB_MAX_DEPTHS and discard any unparsed suffix.
+      while [[ -n $depths && $count -lt 16 ]]; do
+        depth=${depths%%,*}
+        if [[ ! $depth =~ ^[+]?0*([1-9][0-9]*)$ ]]; then
+          pending=""
+          break
+        fi
+        depth=${BASH_REMATCH[1]}
+        if [[ ${#depth} -gt 10 ]] || (( depth > 2147483647 )); then
+          pending=""
+          break
+        fi
         if ! in_list "$depth" ",$completed"; then
           pending="${pending:+$pending }$depth"
           completed="$completed$depth,"
         fi
+        count=$((count + 1))
+        [[ $depths == *,* ]] || break
+        depths=${depths#*,}
       done
     fi
   fi
