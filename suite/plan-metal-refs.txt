@@ -1,0 +1,48 @@
+# gpubench Metal references for the Direct3D and OpenGL default plans.
+# Run on macOS: tools/run-macos.sh --plans suite/plan-metal-refs.txt
+#
+# Each line repeats a workload of suite/plan-d3d.txt, suite/plan-d3d12.txt,
+# suite/plan-gl-90pct.txt or suite/plan-gl-90pct-w2.txt with the same parameters and
+# depths, so each Metal result has the same case identity as the Direct3D or OpenGL
+# result. Workloads that suite/plan.txt already records are left out, so the standard
+# Metal rows remain their reference. The file is kept apart from suite/plan.txt, so
+# the 209-row tools/performance-gate.py reference is unchanged.
+# Both parameter spellings of render.shadow are listed: the Direct3D plan uses the
+# executors' defaults (fmt=d32f, inst=2048) and the OpenGL plan names them. Both run
+# the same workload.
+#
+# These Direct3D and OpenGL cases have no Metal case with the same workload, so they
+# are not listed here:
+#   render.draws direct, instanced and indirect: no Metal render.draws case.
+#   render.draws mode=mdi: OpenGL multi-draw indirect has no Metal entry point.
+#   render.heavy kind=opaque and kind=fill msaa=4: Metal render.heavy has only
+#     kind=fill and kind=geom, without msaa.
+#   compute.image: no Metal compute.image case.
+#   sync.finish: glFinish and glClientWaitSync host waits.
+#   render.deferred mode=split: Direct3D 12 split command lists.
+# tools/tests/test_metal_reference_plan.py keeps this file in step with those plans.
+#
+# chunk        lane   test             arguments
+ref-gfx-a      suite  render.deferred  --param mode=dram --param res=1080p --param msaa=1 --depths 1,2
+ref-gfx-a      suite  render.deferred  --param mode=dram --param res=1080p --param msaa=4 --depths 1,2
+ref-gfx-a      suite  render.postfx    --param res=1440p --param msaa=1 --depths 1,2
+ref-gfx-a      suite  render.postfx    --param res=1440p --param msaa=4 --depths 1,2
+ref-gfx-a      suite  render.postfx    --param res=1080p --param msaa=4 --depths 1,2
+ref-gfx-b      suite  render.shadow    --param mode=depth_only --param res=2048 --depths 1,2
+ref-gfx-b      suite  render.shadow    --param mode=alpha_test --param res=2048 --depths 1,2
+ref-gfx-b      suite  render.shadow    --param mode=depth_only --param fmt=d32f --param res=2048 --param inst=2048 --depths 1,2
+ref-gfx-b      suite  render.shadow    --param mode=alpha_test --param fmt=d32f --param res=2048 --param inst=2048 --depths 1,2
+ref-compute    suite  compute.conv2d   --param kind=gaussian --param res=1080p --depths 1,4
+ref-compute    suite  compute.uber     --param kind=divergent --depths 1,4
+ref-compute    suite  compute.uber     --param kind=uniform --depths 1,4
+ref-xfer       suite  transfer.ops     --param kind=clear_4m --depths 1,4
+ref-xfer       suite  transfer.ops     --param kind=clear_16m --depths 1,4
+ref-xfer       suite  transfer.ops     --param kind=copy_b2i --depths 1,4
+ref-xfer       suite  transfer.ops     --param kind=mipchain --depths 1,2,4
+ref-compress   suite  compress.bw      --param kind=mrt4 --param res=1440p --depths 1,4
+ref-compress   suite  compress.bw      --param kind=rgba32f --param res=1440p --depths 1,4
+ref-compress   suite  compress.bw      --param kind=msaa4 --param res=1440p --depths 1,4
+ref-compress   suite  compress.bw      --param kind=storage --param res=1440p --depths 1,4
+ref-compile    suite  compile.pso      --param kind=compute --param count=32
+ref-compile    suite  compile.pso      --param kind=graphics --param count=32
+ref-compile    suite  compile.pso      --param kind=uber --param count=32
