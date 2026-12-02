@@ -598,16 +598,16 @@ static int run_test(vk_ctx *c, const rt_params *p, const rt_run *r, int test)
       return 0;
    }
    if (test == RT_TEST_ASBUILD && strcmp(p->kind, "blas") && strcmp(p->kind, "refit") && strcmp(p->kind, "tlas")) {
-      rt_result_fail(test, p, r, r->depths[0], "kind must be blas, refit or tlas");
+      rt_result_fail_depths(test, p, r, "kind must be blas, refit or tlas");
       return 0;
    }
    if (test == RT_TEST_RAYS && strcmp(p->kind, "coherent") && strcmp(p->kind, "incoherent")) {
-      rt_result_fail(test, p, r, r->depths[0], "kind must be coherent or incoherent");
+      rt_result_fail_depths(test, p, r, "kind must be coherent or incoherent");
       return 0;
    }
    if (test == RT_TEST_TRAV && strcmp(p->kind, "miss") && strcmp(p->kind, "single") && strcmp(p->kind, "comb") &&
        strcmp(p->kind, "grid") && strcmp(p->kind, "gap")) {
-      rt_result_fail(test, p, r, r->depths[0], "kind must be miss, single, comb, grid or gap");
+      rt_result_fail_depths(test, p, r, "kind must be miss, single, comb, grid or gap");
       return 0;
    }
    for (uint32_t d = 0; d < r->ndepths; d++)

@@ -13,5 +13,6 @@ void rt_result_print(rt_json *j);
 /* Prints a complete skip / fail line. */
 void rt_result_skip(int test, const rt_params *p, const rt_run *r, uint32_t depth, const char *reason);
 void rt_result_fail(int test, const rt_params *p, const rt_run *r, uint32_t depth, const char *error);
+void rt_result_fail_depths(int test, const rt_params *p, const rt_run *r, const char *error);
 /* Test names for --list. */
 void rt_print_list(void);

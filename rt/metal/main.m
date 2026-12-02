@@ -1299,16 +1299,16 @@ static int run_micro(const rt_params *p, const rt_run *r, int test)
       return 0;
    }
    if (test == RT_TEST_ASBUILD && strcmp(p->kind, "blas") && strcmp(p->kind, "refit") && strcmp(p->kind, "tlas")) {
-      rt_result_fail(test, p, r, r->depths[0], "kind must be blas, refit or tlas");
+      rt_result_fail_depths(test, p, r, "kind must be blas, refit or tlas");
       return 0;
    }
    if (test == RT_TEST_RAYS && strcmp(p->kind, "coherent") && strcmp(p->kind, "incoherent")) {
-      rt_result_fail(test, p, r, r->depths[0], "kind must be coherent or incoherent");
+      rt_result_fail_depths(test, p, r, "kind must be coherent or incoherent");
       return 0;
    }
    if (test == RT_TEST_TRAV && strcmp(p->kind, "miss") && strcmp(p->kind, "single") && strcmp(p->kind, "comb") &&
        strcmp(p->kind, "grid") && strcmp(p->kind, "gap")) {
-      rt_result_fail(test, p, r, r->depths[0], "kind must be miss, single, comb, grid or gap");
+      rt_result_fail_depths(test, p, r, "kind must be miss, single, comb, grid or gap");
       return 0;
    }
    for (uint32_t d = 0; d < r->ndepths; d++)
@@ -1720,15 +1720,15 @@ static int run_asupdate(const rt_params *p, const rt_run *r)
       return 0;
    }
    if (strcmp(p->place, "packed") && strcmp(p->place, "separate")) {
-      rt_result_fail(RT_TEST_ASUPDATE, p, r, r->depths[0], "place must be packed or separate");
+      rt_result_fail_depths(RT_TEST_ASUPDATE, p, r, "place must be packed or separate");
       return 0;
    }
    if (strcmp(p->op, "refit") && strcmp(p->op, "build")) {
-      rt_result_fail(RT_TEST_ASUPDATE, p, r, r->depths[0], "op must be refit or build");
+      rt_result_fail_depths(RT_TEST_ASUPDATE, p, r, "op must be refit or build");
       return 0;
    }
    if (p->count < 1 || p->count > RT_ASU_MAX_COUNT) {
-      rt_result_fail(RT_TEST_ASUPDATE, p, r, r->depths[0], "count must be 1..1024");
+      rt_result_fail_depths(RT_TEST_ASUPDATE, p, r, "count must be 1..1024");
       return 0;
    }
    for (uint32_t d = 0; d < r->ndepths; d++)

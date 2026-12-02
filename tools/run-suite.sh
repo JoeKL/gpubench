@@ -43,31 +43,78 @@ in_list() { # in_list item "a,b,c" (empty list = everything)
   case ",$2," in *",$1,"*) return 0;; esac
   return 1
 }
+completed_depths() {
+  # Ignore nested fields, strings and the final unterminated line, if any.
+  LC_ALL=C awk -v complete="$1" '
+    NR > complete { exit }
+    {
+      rest = $0
+      level = 0
+      while (match(rest, /"([^"\\]|\\.)*"|[{}]|\[|\]/)) {
+        token = substr(rest, RSTART, RLENGTH)
+        rest = substr(rest, RSTART + RLENGTH)
+        if (token == "{" || token == "[") level++
+        else if (token == "}" || token == "]") level--
+        else if (level == 1 && token == "\"depth\"" &&
+                 match(rest, /^[[:space:]]*:[[:space:]]*[0-9]+[[:space:]]*[,}]/)) {
+          depth = substr(rest, 1, RLENGTH)
+          gsub(/[^0-9]/, "", depth)
+          printf "%s,", depth
+          break
+        }
+      }
+    }
+  ' "$result_file"
+}
 record_failure() { # exit status, whether an invocation-level failure is needed, executor options
   local rc=$1 unresolved=$2 depths="" mode=queue params="" depth pending="" invocation
+  local output_lane=$lane sync_kind=host seen_work=0 completed
   shift 2
   invocation=$(jobj chunk "$(jstr "$chunk")" options "$(jstr "$*")")
-  case "$API/$lane" in
-    d3d11/suite|d3d12/suite)
-      # Direct3D reports explicit --param values and --depths verbatim.
-      while [ "$#" -gt 1 ]; do
-        case "$1" in
-          --depths) depths=$2; shift ;;
-          --mode) mode=$2; shift ;;
-          --param)
-            if [[ $2 == *=* ]]; then
-              params="${params:+$params,}$(jstr "${2%%=*}"):$(jstr "${2#*=}")"
-            fi
-            shift ;;
+  if [[ ($API == d3d11 || $API == d3d12) && ($lane == suite || $lane == "$API") ]]; then
+    output_lane=suite
+    while [ "$#" -gt 1 ]; do
+      case "$1" in
+        --depths) depths=$2; shift ;;
+        --mode) mode=$2; shift ;;
+        --lane) output_lane=$2; shift ;;
+        --param)
+          case $2 in
+            kind=*) sync_kind=${2#*=} ;;
+            work=*) seen_work=1 ;;
+          esac
+          if [[ $2 == *=* ]]; then
+            params="${params:+$params,}$(jstr "${2%%=*}"):$(jstr "${2#*=}")"
+          fi
+          shift ;;
+      esac
+      shift
+    done
+    case $test in
+      compile.pso) mode=queue; depths=1 ;;
+      sync.signal)
+        case "$API/$sync_kind" in
+          */host|d3d11/query) mode=queue; depths=1 ;;
+          d3d12/queue) mode=queues; depths=2 ;;
+          *) depths="" ;;
         esac
-        shift
+        if [[ -n $depths && $seen_work == 0 ]]; then
+          params="${params:+$params,}\"work\":\"compute.light\""
+        fi ;;
+      compute.light|compute.heavy|compute.conv2d|render.light|render.heavy|render.draws|render.deferred|render.shadow|render.postfx|transfer.ops)
+        [[ $mode == queue ]] || depths="" ;;
+      *) depths="" ;;
+    esac
+    if [[ $depths =~ ^[1-9][0-9]*(,[1-9][0-9]*)*$ ]]; then
+      completed=$(completed_depths "$emitted") || return
+      for depth in ${depths//,/ }; do
+        if ! in_list "$depth" ",$completed"; then
+          pending="${pending:+$pending }$depth"
+          completed="$completed$depth,"
+        fi
       done
-      if [[ $mode == queue && $depths =~ ^[1-9][0-9]*(,[1-9][0-9]*)*$ ]]; then
-        for depth in ${depths//,/ }; do
-          if ! in_list "$depth" "$completed_depths"; then pending="${pending:+$pending }$depth"; fi
-        done
-      fi ;;
-  esac
+    fi
+  fi
   # For executors that normalize the configuration, keep the invocation
   # evidence and leave the exact failed depth unknown.
   if [ -z "$pending" ]; then
@@ -75,7 +122,7 @@ record_failure() { # exit status, whether an invocation-level failure is needed,
     pending=0; mode=queue; params=""
   fi
   for depth in $pending; do
-    jobj schema '"gpubench-result/1"' lane "$(jstr "$lane")" test "$(jstr "$test")" \
+    jobj schema '"gpubench-result/1"' lane "$(jstr "$output_lane")" test "$(jstr "$test")" \
       params "{$params}" mode "$(jstr "$mode")" depth "$depth" status '"fail"' \
       error "$(jstr "executor exited with code $rc; see log.txt")" invocation "$invocation" || return
     printf '\n' || return
@@ -83,7 +130,6 @@ record_failure() { # exit status, whether an invocation-level failure is needed,
 }
 n=0
 result_file=
-depth_field='"depth"[[:space:]]*:[[:space:]]*([0-9]+)[[:space:]]*[,}]'
 trap 'if [ -n "$result_file" ]; then rm -f -- "$result_file"; fi' EXIT
 # Split the list literally before the loop restores globbing for executor arguments.
 set -f
@@ -127,16 +173,14 @@ for plan in $PLANS; do
     else
       # A killed executor may leave a partial JSON line. Keep the complete
       # lines and let the failed read set line to any incomplete tail.
-      emitted=
+      emitted=0
       line=
-      completed_depths=,
       while IFS= read -r line; do
         printf '%s\n' "$line" || exit 1
-        emitted=1
-        if [[ $line =~ $depth_field ]]; then completed_depths="$completed_depths${BASH_REMATCH[1]},"; fi
+        emitted=$((emitted + 1))
       done < "$result_file" >> "$OUT/results.jsonl" || exit 1
       unresolved=0
-      if [ "$rc" -ge 128 ] || [ -z "$emitted" ] || [ -n "$line" ]; then unresolved=1; fi
+      if [ "$rc" -ge 128 ] || [ "$emitted" -eq 0 ] || [ -n "$line" ]; then unresolved=1; fi
       record_failure "$rc" "$unresolved" $args $ctl >> "$OUT/results.jsonl" || exit 1
     fi
     echo "$(date +%T) [$chunk] $lane $test $args: rc=$rc $(( $(date +%s) - t0 ))s"

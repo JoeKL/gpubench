@@ -52,6 +52,12 @@ void rt_result_fail(int test, const rt_params *p, const rt_run *r, uint32_t dept
    rt_result_print(&j);
 }
 
+void rt_result_fail_depths(int test, const rt_params *p, const rt_run *r, const char *error)
+{
+   for (uint32_t d = 0; d < r->ndepths; d++)
+      rt_result_fail(test, p, r, r->depths[d], error);
+}
+
 void rt_print_list(void)
 {
    for (int t = 0; t < RT_TEST_COUNT; t++) printf("%s\n", rt_test_name(t));

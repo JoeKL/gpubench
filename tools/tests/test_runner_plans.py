@@ -263,12 +263,14 @@ def test_suite_runner_maps_a_lane_named_after_the_api_to_its_executor(tmp_path, 
     assert result.stdout.strip() == f"{executor} --test render.draws --depths 1 --verify"
 
 
-@pytest.mark.parametrize("partial", [False, True])
-def test_d3d_executor_exit_keeps_missing_depths_and_parameters(tmp_path, partial):
+@pytest.mark.parametrize(("plan_lane", "lane_option", "partial"),
+                         [("suite", "", False), ("d3d12", "", True), ("suite", "--lane experiment ", True)])
+def test_d3d_executor_exit_keeps_missing_depths_and_parameters(tmp_path, plan_lane, lane_option, partial):
     plan = tmp_path / "plan.txt"
-    plan.write_text("deferred suite render.deferred --param mode=dram --param msaa=4 --depths 1,2\n")
+    plan.write_text(f"deferred {plan_lane} render.deferred {lane_option}--param mode=dram --param msaa=4 --depths 1,4\n")
     executor = tmp_path / "gpubench-d3d12"
-    row = {"lane": "suite", "test": "render.deferred", "depth": 1, "status": "ok"}
+    lane = "experiment" if lane_option else "suite"
+    row = {"info": {"depth": 4}, "lane": lane, "test": "render.deferred", "depth": 1, "status": "ok"}
     prefix = "printf '%s\\n' '" + json.dumps(row) + "'\n" if partial else ""
     executor.write_text("#!/bin/sh\n" + prefix + "exit 139\n")
     executor.chmod(0o755)
@@ -278,14 +280,59 @@ def test_d3d_executor_exit_keeps_missing_depths_and_parameters(tmp_path, partial
          "--out", str(out), "--plans", str(plan)],
         check=True, capture_output=True, text=True, timeout=10,
     )
-    rows = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
-    assert [item["depth"] for item in rows] == [1, 2]
+    lines = (out / "results.jsonl").read_text().splitlines()
+    rows = [json.loads(line) for line in lines]
+    if partial:
+        assert lines[0] == json.dumps(row)
+    assert [item["depth"] for item in rows] == [1, 4]
     assert [item["status"] for item in rows] == ["ok" if partial else "fail", "fail"]
+    assert all(item["lane"] == lane for item in rows)
     for item in rows:
         if item["status"] == "fail":
             assert item["params"] == {"mode": "dram", "msaa": "4"}
             assert item["mode"] == "queue"
             assert item["invocation"]["chunk"] == "deferred"
+
+
+def test_direct3d_fixed_depths_on_early_exit(tmp_path):
+    plan = tmp_path / "plan.txt"
+    plan.write_text("core suite sync.signal --param kind=host --depths 1,4\n"
+                    "core suite sync.signal --param kind=queue --depths 1,4\n"
+                    "core suite compile.pso --param kind=compute --param count=32\n"
+                    "core suite compile.pso --param kind=graphics --param count=32\n")
+    executor = tmp_path / "gpubench-d3d12"
+    completed = {"lane": "suite", "test": "sync.signal", "params": {"kind": "host", "work": "compute.light"},
+                 "depth": 1, "mode": "queue", "status": "fail"}
+    executor.write_text("#!/bin/sh\ncase \"$*\" in *kind=host*) printf '%s\\n' '" + json.dumps(completed)
+                        + "' ;; esac\nexit 1\n")
+    executor.chmod(0o755)
+    out = tmp_path / "records"
+    subprocess.run(["bash", str(TOOLS / "run-suite.sh"), "--api", "d3d12", "--bin", str(tmp_path),
+                    "--out", str(out), "--plans", str(plan)],
+                   check=True, capture_output=True, text=True, timeout=10)
+    rows = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
+    assert rows[0] == completed
+    assert [(row["test"], row["params"]["kind"], row["mode"], row["depth"]) for row in rows] == [
+        ("sync.signal", "host", "queue", 1), ("sync.signal", "queue", "queues", 2),
+        ("compile.pso", "compute", "queue", 1), ("compile.pso", "graphics", "queue", 1),
+    ]
+    assert rows[1]["params"]["work"] == "compute.light"
+
+
+def test_runtime_failure_quotes_invocation_control_characters(tmp_path):
+    tag = 'tag\x1b"ñ'
+    plan = tmp_path / "plan.txt"
+    plan.write_text(f"core rt rt.scene --tag {tag}\n")
+    executor = tmp_path / "gpubench-rt-vk"
+    executor.write_text("#!/bin/sh\nexit 2\n")
+    executor.chmod(0o755)
+    out = tmp_path / "records"
+    subprocess.run(["bash", str(TOOLS / "run-suite.sh"), "--api", "vk", "--bin", str(tmp_path),
+                    "--out", str(out), "--plans", str(plan)],
+                   check=True, capture_output=True, text=True, timeout=10)
+    row = json.loads((out / "results.jsonl").read_text())
+    assert row["invocation"]["options"] == f"--tag {tag}"
+    assert row["lane"] == "rt" and row["depth"] == 0
 
 
 @pytest.mark.parametrize("setting,flag", [(None, True), ("1", True), ("0", False)])
