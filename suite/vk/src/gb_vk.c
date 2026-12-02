@@ -1513,9 +1513,10 @@ gb_run_stream_test(const struct gb_opts *o, const struct gb_stream_test *t)
       int streams = multi ? n : 1;
       struct gb_stream *ss = calloc(streams, sizeof(*ss));
       /* With --verify, each queue's stream uses its own state (n <= nstates here). */
-      void **own = multi && o->verify ? states : &st;
+      void **verify_states = multi ? states : &st;
       for (int i = 0; i < streams; i++) {
-         gb_stream_init(&ss[i], &vk, i, multi ? 1 : n, t->record, t->done, own[i]);
+         void *stream_state = o->verify ? verify_states[i] : st;
+         gb_stream_init(&ss[i], &vk, i, multi ? 1 : n, t->record, t->done, stream_state);
          ss[i].record_output = t->record_output;
          ss[i].first_output = i;
       }
@@ -1527,10 +1528,10 @@ gb_run_stream_test(const struct gb_opts *o, const struct gb_stream_test *t)
       for (int ix = 0; gb_run_step(o, do_timed, t->reset_outputs != NULL, ix, &step); ix++) {
          struct gb_pass p;
          if (o->verify)
-            verify_poison(&vk, t, own, streams);
+            verify_poison(&vk, t, verify_states, streams);
          run_step(t, ss, streams, &step, 0, &p);
          if (o->verify && !p.failed)
-            verify_check(&vk, t, own, streams, &chk);
+            verify_check(&vk, t, verify_states, streams, &chk);
          gb_collect_step(step.timed ? &ti : &u, &p, &step);
          if (u.failed || ti.failed) break;
       }
