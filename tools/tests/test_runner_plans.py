@@ -141,6 +141,27 @@ def test_suite_runner_preserves_executor_failures(tmp_path):
     assert not list(out.glob(".executor.*"))
 
 
+@pytest.mark.parametrize(("limit", "timer_error"), [("1", False), ("150ms", True)])
+def test_suite_runner_stops_executor_when_timer_expires_or_fails(tmp_path, monkeypatch, limit, timer_error):
+    monkeypatch.setenv("GB_LINE_TIMEOUT", limit)
+    plan = tmp_path / "plan.txt"
+    plan.write_text("quick suite render.draws\n")
+    executor = tmp_path / "gpubench-d3d12"
+    executor.write_text("#!/bin/sh\nexec sleep 3\n")
+    executor.chmod(0o755)
+    out = tmp_path / "records"
+
+    result = subprocess.run(
+        ["bash", str(TOOLS / "run-suite.sh"), "--api", "d3d12", "--bin", str(tmp_path),
+         "--out", str(out), "--plans", str(plan)],
+        check=True, capture_output=True, text=True, timeout=10,
+    )
+    rows = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
+    assert [(row["depth"], row["status"]) for row in rows] == [(1, "fail"), (4, "fail")]
+    assert all("code 137" in row["error"] for row in rows)
+    assert ("sleep" in result.stderr) == timer_error
+
+
 @pytest.mark.parametrize(
     "runner, api",
     [("run-linux.sh", "vk"), ("run-linux.sh", "gl"), ("run-linux.sh", "d3d12"), ("run-macos.sh", "mtl")],

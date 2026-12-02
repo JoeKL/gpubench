@@ -197,10 +197,14 @@ for plan in $PLANS; do
     pid=$!
     # Get the timer PID before cancelling, even on an immediate executor exit.
     IFS= read -r timer < <(
-      sleep "$LIMIT" </dev/null >/dev/null 2>&1 &
+      sleep "$LIMIT" </dev/null >/dev/null &
       timer=$!
       printf '%s\n' "$timer"
-      if wait "$timer"; then kill -9 "$pid" 2>/dev/null; fi
+      wait "$timer"
+      case $? in
+        143) ;; # The runner cancels a pending timer with SIGTERM.
+        *) kill -9 "$pid" 2>/dev/null ;;
+      esac
     ) || exit 1
     wait "$pid"; rc=$?
     kill "$timer" 2>/dev/null
