@@ -26,9 +26,43 @@ test("ratios orient throughput and latency in the same direction", () => {
   assert.equal(relative(rate(0), rate(100)), null);
 });
 
-test("unchecked rows count until remeasured", () => {
+test("unchecked rows count against Metal rows with the same check state until remeasured", () => {
   for (const unchecked of [undefined, "unchecked"]) {
-    const [pair] = buildComparisons([run("vulkan", [result(100)]), run("metal", [result(200, { verification: unchecked })])]);
+    const [pair] = buildComparisons([run("vulkan", [result(100, { verification: unchecked })]),
+      run("metal", [result(200, { verification: unchecked })])]);
+    assert.equal(pair.ratio, 0.5);
+  }
+});
+
+test("J700 copy.bw buf2img: a checked Linux row is not scored against an unchecked Metal record", () => {
+  const copy = (median, depth, verification) => ({
+    lane: "suite", test: "copy.bw", params: { kind: "buf2img" }, mode: "queue", depth,
+    status: "ok", primary: "us_per_submit", verification, metrics: { us_per_submit: time(median) },
+  });
+  const metal = run("metal", [copy(1572, 1, "unchecked"), copy(1429, 4, "unchecked")], { date: "2026-10-23" });
+  const checked = run("vulkan", [copy(2674, 1, "verified"), copy(2451, 4, "verified")], { date: "2026-12-03" });
+  const pairs = buildComparisons([metal, checked]);
+  assert.deepEqual(pairs.map(({ linuxMetric, metalMetric, ratio, reason }) =>
+    [linuxMetric.median, metalMetric.median, ratio, reason]), [
+    [2674, 1572, null, "Not comparable · Linux checked vs Metal unchecked"],
+    [2451, 1429, null, "Not comparable · Linux checked vs Metal unchecked"],
+  ]);
+
+  // No checked J700 Metal record exists yet; 2500 us stands in for one.
+  const checkedMetal = run("metal", [copy(2500, 1, "verified")], { date: "2026-12-04" });
+  assert.equal(buildComparisons([checked, checkedMetal])[0].ratio, 2500 / 2674);
+  const unchecked = run("vulkan", [copy(1511, 1, "unchecked")], { date: "2026-12-03" });
+  assert.equal(buildComparisons([metal, unchecked])[0].ratio, 1572 / 1511);
+});
+
+test("rows without a recorded check form their own class and exempt rows match either", () => {
+  const legacy = run("metal", [result(200, { verification: undefined })]);
+  const [mixed] = buildComparisons([run("vulkan", [result(100, { verification: "unchecked" })]), legacy]);
+  assert.equal(mixed.ratio, null);
+  assert.equal(mixed.reason, "Not comparable · Linux unchecked vs Metal check not recorded");
+  for (const metal of ["verified", "unchecked", undefined]) {
+    const [pair] = buildComparisons([run("vulkan", [result(100, { verification: "exempt" })]),
+      run("metal", [result(200, { verification: metal })])]);
     assert.equal(pair.ratio, 0.5);
   }
 });

@@ -38,6 +38,18 @@ export function informational(row) {
   return row?.test === "overlap.passes";
 }
 
+// --verify changes the workload: it fills copy and bandwidth sources and orders
+// reuse of shared outputs. Score checked rows only against checked rows and
+// unchecked against unchecked. Rows imported before the check was recorded are
+// their own class. Workloads with no output to check match either.
+const CHECK_CLASSES = { verified: "checked", unchecked: "unchecked" };
+
+export function checkMismatch(linuxRow, metalRow) {
+  if (linuxRow?.verification === "exempt" || metalRow?.verification === "exempt") return null;
+  const [linux, metal] = [linuxRow, metalRow].map((row) => CHECK_CLASSES[row?.verification] ?? "check not recorded");
+  return linux === metal ? null : `Not comparable · Linux ${linux} vs Metal ${metal}`;
+}
+
 export function verificationIssue(row) {
   // Rows without a recorded check count as valid until they are remeasured.
   return row?.verification === "failed" ? "Output check failed" : null;
@@ -141,7 +153,8 @@ function compareSources(linuxSources, metalSources, hasLinux, hasMetal, unresolv
       .filter(Boolean).join(" · ");
   else if (!canCompare(linux.run) || !canCompare(metal.run)) reason = "Suite revision unavailable";
   else if (linux.row.primary !== metal.row.primary) reason = "Different primary metrics";
-  else if (linuxMetric && metalMetric) ratio = relative(linuxMetric, metalMetric);
+  else reason = checkMismatch(linux.row, metal.row);
+  if (!reason && linuxMetric && metalMetric) ratio = relative(linuxMetric, metalMetric);
   return { ...pair, reason: ratio == null ? reason ?? "Incompatible measurements" : null, ratio };
 }
 
