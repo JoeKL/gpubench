@@ -1,4 +1,4 @@
-import { buildComparisons, canCompare, compatible, geometricMeanRatio, indexRows, informational, relative, resultProblem, unresolvedFailure, workloadKey } from "./comparison.js?v=15";
+import { buildComparisons, canCompare, checkMismatch, compatible, geometricMeanRatio, indexRows, informational, relative, resultProblem, unresolvedFailure, workloadKey } from "./comparison.js?v=16";
 import { BENCHMARK_GROUPS, benchmarkGroup, selectChartCases } from "./groups.js?v=9";
 
 const DEVICES = [
@@ -725,16 +725,18 @@ function render(resetMetrics = false, requestedMetric = metricSelect.value) {
   }
   const metric = metricSelect.value;
   const metal = records.find((record) => record.id === "metal");
-  const metalValues = new Map((metal?.usable ?? [])
+  const metalRows = new Map((metal?.usable ?? [])
     .filter((entry) => canCompare(metal.run, entry))
-    .map((entry) => [entry.depth, entry.metrics[metric]]));
+    .map((entry) => [entry.depth, entry]));
   const shape = records.flatMap((record) => record.usable ?? []).find((entry) => entry.metrics[metric])?.metrics[metric];
   const relativeView = viewSelect.value === "relative";
   const series = records.map((record) => {
     const points = (record.usable ?? []).flatMap((entry) => {
       const value = entry.metrics[metric];
       if (!value || !compatible(value, shape)) return [];
-      const ratio = canCompare(record.run, entry) ? relative(value, metalValues.get(entry.depth)) : null;
+      const reference = metalRows.get(entry.depth);
+      const ratio = canCompare(record.run, entry) && !checkMismatch(entry, reference) ?
+        relative(value, reference?.metrics[metric]) : null;
       const y = relativeView ? (ratio == null ? null : Math.log2(ratio)) : value.median;
       return [{ depth: entry.depth, value, ratio, y }];
     });
