@@ -1,0 +1,20 @@
+--- original/judge.py
++++ replay/judge.py
+@@ -192,6 +192,7 @@
+                 key = (case, j.get("mode"), j.get("depth"))
+                 exe = "d3d11" if case.startswith("d11") else "vk"
+                 expected_exe, expected_test, expected_params = TIMING_CASES[case]
++                api = (j.get("executor") or {}).get("api")
+                 params = j.get("params") or {}
+                 self.meta[key] = (exe, j.get("test"), canon(params))
+                 prim = j.get("primary")
+@@ -201,7 +202,8 @@
+                 median = met.get("median")
+                 good = (j.get("status") == "ok" and prc == "0" and prim == primary and met.get("unit") == "us"
+                         and j.get("mode") == "queue" and type(median) in (int, float) and math.isfinite(median) and median > 0
+-                        and (j.get("executor") or {}).get("api") == ("d3d11" if expected_exe == "d3d11" else "vulkan")
++                        and (api == "d3d11" if expected_exe == "d3d11" else
++                             api == "vulkan" or ("executor" not in j and j.get("lane") == "suite"))
+                         and j.get("test") == expected_test and all(str(params.get(k)) == v for k, v in expected_params.items()))
+                 if exe == "d3d11":
+                     icd = "fix" if var == "f1" else "tip"

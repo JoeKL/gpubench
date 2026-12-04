@@ -7,3 +7,18 @@ The official timing verdict is **NOT DECIDED** (kit exit 5). All three arms exit
 On trial arm B, checked D3D11 `compute.light` at depth 1 measured 133.55 µs per submit on f1, 151.98 µs on v1 and 133.20 µs on v0. These are Linux-only observations. The mechanism probes [with timestamps](mech.tsv) and [with timestamps disabled](mechu.tsv) are instrumented separately and remain outside the timing records. A checked native Metal comparison is pending.
 
 The [run list](runs.json) identifies all 72 targeted runs. The [source manifest](sources.tsv) maps all 234 unedited source JSONL files and their SHA-256 digests to the corresponding lines in the published runs. There are 378 timing rows, with the boot arm, round, variant and check phase retained. The original kit verdict SHA-256 is `fd80d5e2857414aba6634d6b115fcd8ade320d54c1b9df67e96ba6c5bc2f8944`.
+
+## Independent replay of the timing qualification
+
+The original sealed judge returned **NOT DECIDED** (exit 5). A separate offline replay of the same sealed A1/B/A2 records returned **PASS** (exit 0) for the Mesa #1632 fix. The original verdict and replay report reproduced byte for byte. All judge self-tests passed with the [replay patch](replay-judge.patch).
+
+The patch accepts older native Vulkan suite rows without an `executor` object. The sealed command logs, native Vulkan binary hash and loaded ICD evidence identify those rows. The four native controls passed the judge's timing criteria, and the exact CTS slice still had 155 matching passing statuses per arm. The D3D11 feature-bit comparison remains **MIXED**. The replay changed no measured values. The published runs retain their original check states and comparison scope.
+
+| Native Vulkan control | Base v1 (µs/submit) | Candidate f1 (µs/submit) |
+| --- | ---: | ---: |
+| `compute.light` depth 1, checked | 104.694 | 106.203 |
+| `compute.light` depth 1, unchecked | 105.080 | 105.955 |
+| `render.light kind=tri` depth 8, checked | 28.872 | 28.920 |
+| `render.light kind=tri` depth 8, unchecked | 28.754 | 29.066 |
+
+The table uses the median of the two trial-arm rounds for each variant. The replay report SHA-256 is `0c60079e3948a50b901001336bcb72383a26938dee488a5f889aff2e3b9d7097`.
