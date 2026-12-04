@@ -3,15 +3,17 @@
 # run-suite.sh: run plan lines and append result lines to a record directory.
 # Portable (bash 3.2 on stock macOS, no python).
 #
-#   run-suite.sh --api vk|mtl --bin DIR --out RECORD_DIR [--chunks a,b] [--plans "p1 p2"]
+#   run-suite.sh --api vk|mtl|gl --bin DIR --out RECORD_DIR [--chunks a,b] [--plans "p1 p2"]
 #                [--tests t1,t2] [--dry-run]
 #
-# Each plan line is "<chunk> <lane> <test> <args...>". lane "suite" runs
-# gpubench-<api>, any other lane X runs gpubench-X-<api>. Results go to
+# Each plan line is "<chunk> <lane> <test> <args...>". lane "suite", or a lane
+# named after the api (gl), runs gpubench-<api>; any other lane X runs
+# gpubench-X-<api>. Results go to
 # RECORD_DIR/results.jsonl, executor stderr to RECORD_DIR/log.txt, and one
 # progress line per plan line to stdout. Each plan line is killed after
 # GB_LINE_TIMEOUT seconds (default 300). A crash or a nonzero exit before
 # producing a result is recorded as a failure.
+# Standard Vulkan, GL and Metal executions default to --verify. GB_VERIFY=0 opts out.
 set -u
 LIMIT=${GB_LINE_TIMEOUT:-300}
 API=""; BIN=""; OUT=""; CHUNKS=""; PLANS=""; TESTS=""; DRY=""
@@ -29,7 +31,7 @@ while [ $# -gt 0 ]; do
     *) echo "run-suite.sh: unknown argument $1" >&2; exit 2;;
   esac
 done
-[ -n "$API" ] && [ -n "$BIN" ] && [ -n "$OUT" ] || { echo "usage: run-suite.sh --api vk|mtl --bin DIR --out DIR" >&2; exit 2; }
+[ -n "$API" ] && [ -n "$BIN" ] && [ -n "$OUT" ] || { echo "usage: run-suite.sh --api vk|mtl|gl --bin DIR --out DIR" >&2; exit 2; }
 if [ -z "$PLANS" ]; then
   PLANS="$ROOT/suite/plan.txt"
   [ -f "$ROOT/rt/plan.txt" ] && PLANS="$PLANS $ROOT/rt/plan.txt"
@@ -52,7 +54,7 @@ for plan in $PLANS; do
     case "$chunk" in ''|'#'*) continue;; esac
     in_list "$chunk" "$CHUNKS" || continue
     in_list "$test" "$TESTS" || continue
-    if [ "$lane" = suite ]; then exe="$BIN/gpubench-$API"; else exe="$BIN/gpubench-$lane-$API"; fi
+    if [ "$lane" = suite ] || [ "$lane" = "$API" ]; then exe="$BIN/gpubench-$API"; else exe="$BIN/gpubench-$lane-$API"; fi
     n=$((n + 1))
     if [ ! -x "$exe" ]; then
       echo "$(date +%T) [$chunk] $lane $test $args: no executor $exe, skipped"
@@ -64,12 +66,15 @@ for plan in $PLANS; do
     [ -n "${GB_WARMUP_MS:-}" ] && ctl="$ctl --warmup-ms $GB_WARMUP_MS"
     [ -n "${GB_RUNS:-}" ] && ctl="$ctl --runs $GB_RUNS"
     [ -n "${GB_RUN_MS:-}" ] && ctl="$ctl --run-ms $GB_RUN_MS"
-    if [ -n "$DRY" ]; then echo "$exe --test $test $args$ctl"; continue; fi
+    if { [ "$lane" = suite ] || [ "$lane" = "$API" ]; } && [ "${GB_VERIFY:-1}" = 1 ]; then
+      case "$API" in gl|vk|mtl) ctl="$ctl --verify";; esac
+    fi
+    if [ -n "$DRY" ]; then echo "$exe --test $test${args:+ $args}$ctl"; continue; fi
     if [ -z "$result_file" ]; then
       result_file=$(mktemp "$OUT/.executor.XXXXXX") || exit 1
     fi
     t0=$(date +%s)
-    echo "### $(date +%T) $lane $test $args" >> "$OUT/log.txt"
+    echo "### $(date +%T) $lane $test${args:+ $args}$ctl" >> "$OUT/log.txt"
     # shellcheck disable=SC2086
     "$exe" --test "$test" $args $ctl > "$result_file" 2>> "$OUT/log.txt" < /dev/null &
     pid=$!

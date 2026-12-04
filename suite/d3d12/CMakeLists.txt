@@ -16,6 +16,8 @@ else()
     set(GB_D3D12_LIBS PkgConfig::VKD3D_PROTON)
     set(GB_D3D12_INCS)
   endif()
+  # Vulkan types to read the device vkd3d-proton picked
+  list(APPEND GB_D3D12_INCS "${CMAKE_SOURCE_DIR}/rt/third_party")
 endif()
 
 add_executable(gpubench-d3d12
