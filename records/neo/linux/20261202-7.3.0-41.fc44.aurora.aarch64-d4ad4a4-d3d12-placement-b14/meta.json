@@ -1,0 +1,35 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "neo",
+  "os": "linux",
+  "os_version": "Aurora Fedora Remix 44",
+  "kernel": "7.3.0-41.fc44.aurora.aarch64",
+  "date_utc": "2026-12-02T08:47:08Z",
+  "suite_sha": "7a0dfcf80cb1a186ad552d9a754f5dd7e61d19c2",
+  "gpu": {
+    "name": "Apple A18 Pro (G17P B1)"
+  },
+  "driver": {
+    "icd_sha256": "2457c29aa003e73700cc397b9c73dbc8df6223cb1ed344cd84e7221bad71b843",
+    "translator": {
+      "name": "vkd3d-proton",
+      "revision": "4746d5832059de0",
+      "library_hashes": {
+        "libvkd3d-proton-d3d12.so": "9057dc5b97eaf22bf37af4cc99946b64d4acf4a6e8c6fe086c160a9edc71511f",
+        "libvkd3d-proton-d3d12core.so": "7fb4d79cff32d8026ac16866212ec371a1cb80e327b6eb19421ee31a9fdbc906"
+      }
+    },
+    "api": "d3d12",
+    "mesa_sha": "d4ad4a4dce"
+  },
+  "experiment": {
+    "scope": "targeted",
+    "capture": "d3d12-placement",
+    "block": 14,
+    "arm": "aurora",
+    "executor_sha256": "8e14650708868d141b8ff4f322dc5e48251bd06b84413d533e645d90deb7dec8",
+    "gpu_faults": 0,
+    "stock_handback": "verified",
+    "timestamp_basis": "archived stderr file mtime of first invocation"
+  }
+}

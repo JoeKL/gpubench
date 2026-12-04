@@ -1,0 +1,27 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "neo",
+  "os": "linux",
+  "os_version": "Aurora Fedora Remix 44",
+  "kernel": "7.3.0-41.fc44.aurora.aarch64",
+  "date_utc": "2026-12-02T07:44:25Z",
+  "suite_sha": "7a0dfcf80cb1a186ad552d9a754f5dd7e61d19c2",
+  "gpu": {
+    "name": "Apple A18 Pro (G17P B1)"
+  },
+  "driver": {
+    "icd_sha256": "74e767a43464dc645609bdb9d217b7623b78b51e5a867a0748df9207a4396df9",
+    "api": "vulkan",
+    "mesa_sha": "fc2bd3245f9fb93de58a6b60e2e181c96f8a9bb5"
+  },
+  "experiment": {
+    "scope": "targeted",
+    "capture": "tvb-long",
+    "block": 3,
+    "arm": "current",
+    "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+    "gpu_faults": 0,
+    "stock_handback": "verified",
+    "timestamp_basis": "archived stderr file mtime of first invocation"
+  }
+}
