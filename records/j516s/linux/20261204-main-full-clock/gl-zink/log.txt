@@ -1,0 +1,24 @@
+### 15:33:21 gl compress.bw --depths 1,4 --param kind=mrt4 --param res=1440p --verify
+### 15:33:24 gl compress.bw --depths 1,4 --param kind=rgba32f --param res=1440p --verify
+### 15:33:27 gl compress.bw --depths 1,4 --param kind=msaa4 --param res=1440p --verify
+### 15:33:30 gl compress.bw --depths 1,4 --param kind=storage --param res=1440p --verify
+### 15:33:33 gl render.draws --depths 1,4 --param draws=1024 --param mode=direct --verify
+### 15:33:36 gl render.draws --depths 1,4 --param draws=1024 --param mode=mdi --verify
+### 15:33:40 gl render.draws --depths 1,4 --param draws=4096 --param mode=direct --verify
+### 15:33:43 gl render.draws --depths 1,4 --param draws=4096 --param mode=mdi --verify
+### 15:33:46 gl compute.uber --depths 1,4 --param kind=divergent --verify
+### 15:33:49 gl compute.uber --depths 1,4 --param kind=uniform --verify
+### 15:33:52 gl compute.image --depths 1,4 --param res=1080p --verify
+### 15:33:56 gl compile.pso --param kind=compute --param count=32 --verify
+### 15:33:56 gl compile.pso --param kind=graphics --param count=32 --verify
+### 15:33:56 gl compile.pso --param kind=uber --param count=32 --verify
+### 15:33:56 gl sync.finish --param kind=fence --verify
+### 15:33:57 gl sync.finish --param kind=finish --verify
+### 15:33:59 gl render.shadow --depths 1,2 --param mode=depth_only --param fmt=d32f --param res=2048 --param inst=2048 --verify
+### 15:34:02 gl render.shadow --depths 1,2 --param mode=alpha_test --param fmt=d32f --param res=2048 --param inst=2048 --verify
+### 15:34:05 gl transfer.ops --depths 1,4 --param kind=clear_4m --verify
+### 15:34:09 gl transfer.ops --depths 1,4 --param kind=clear_16m --verify
+### 15:34:12 gl transfer.ops --depths 1,4 --param kind=copy_b2i --verify
+### 15:34:15 gl transfer.ops --depths 1,2 --param kind=mipchain --verify
+### 15:34:18 gl render.postfx --depths 1,2 --param res=1080p --param msaa=4 --verify
+### 15:34:22 gl render.postfx --depths 1,2 --param res=1440p --param msaa=4 --verify

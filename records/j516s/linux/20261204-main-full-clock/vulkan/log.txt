@@ -1,0 +1,202 @@
+### 15:27:20 suite submit.empty --depths 1,2,4,8,16,32,64 --verify
+### 15:27:32 suite compute.light --depths 1,2,4,8,16,32,64 --verify
+### 15:27:49 suite render.light --depths 1,2,4,8,16,32,64 --param kind=tri --verify
+### 15:28:06 suite render.light --depths 1,8 --param kind=clear --verify
+### 15:28:11 suite compute.heavy --depths 1,2,4,8,16,32,64 --param kind=alu --verify
+### 15:28:28 suite compute.heavy --depths 1,2,4,8,16,32,64 --param kind=bw --verify
+### 15:28:51 suite render.heavy --depths 1,2,4,8,16,32,64 --param kind=fill --param res=1080p --verify
+### 15:29:09 suite render.heavy --depths 1,4,16,64 --param kind=fill --param res=720p --verify
+### 15:29:19 suite render.heavy --depths 1,4,16,64 --param kind=fill --param res=2160p --verify
+### 15:29:31 suite render.heavy --depths 1,2,4,8,16,32,64 --param kind=geom --param res=1080p --verify
+### 15:29:48 suite compute.light --mode queues --depths 2,4,8 --verify
+### 15:29:55 suite render.light --mode queues --depths 2,4,8 --param kind=tri --verify
+### 15:30:03 suite compute.heavy --mode queues --depths 2,4,8 --param kind=alu --verify
+### 15:30:10 suite compute.light --mode procs  --depths 2,4,8,16 --verify
+### 15:30:22 suite render.light --mode procs  --depths 2,4,8,16 --param kind=tri --verify
+### 15:30:33 suite compute.heavy --mode procs  --depths 2,4,8 --param kind=alu --verify
+### 15:30:42 suite sync.signal --param kind=host --verify
+### 15:30:45 suite sync.signal --param kind=queue --param sema=timeline --verify
+### 15:30:46 suite sync.signal --param kind=queue --param sema=binary --verify
+### 15:30:48 suite copy.bw --depths 1,4 --param kind=buf2buf --verify
+### 15:30:54 suite copy.bw --depths 1,4 --param kind=buf2img --verify
+### 15:31:01 suite copy.bw --depths 1,4 --param kind=fill --verify
+### 15:31:07 suite concurrent.cr --param mode=queues --verify
+### 15:31:12 suite concurrent.cr --param mode=interleave --verify
+### 15:31:16 suite query --depths 1,16 --param kind=timestamp --verify
+### 15:31:23 suite query --depths 1,16 --param kind=occlusion --verify
+### 15:31:29 suite idle.wake --param gap_ms=2 --verify
+### 15:31:29 suite idle.wake --param gap_ms=20 --verify
+### 15:31:30 suite idle.wake --param gap_ms=200 --verify
+### 15:31:32 suite mem.buffer --param size=4096 --verify
+### 15:31:35 suite mem.buffer --param size=65536 --verify
+### 15:31:38 suite mem.buffer --param size=1048576 --verify
+### 15:31:41 suite mem.buffer --param size=16777216 --verify
+### 15:31:44 suite mem.buffer --param size=67108864 --verify
+### 15:31:48 suite mem.image --param dim=256 --verify
+### 15:31:51 suite mem.image --param dim=1024 --verify
+### 15:31:54 suite mem.image --param dim=4096 --verify
+### 15:31:58 suite render.tvb --depths 1,4 --param tris=8192 --verify
+### 15:32:03 suite render.tvb --depths 1,4 --param tris=32768 --verify
+### 15:32:09 suite render.tvb --depths 1,4 --param tris=131072 --verify
+### 15:32:14 rt rt.scene --param preset=raster
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:14 rt rt.scene --param preset=light --depths 1,2
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:14 rt rt.scene --param preset=medium --depths 1,2,3
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:14 rt rt.scene --param preset=solarbay
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:14 rt rt.scene --param preset=heavy
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:14 rt rt.scene --param preset=extreme
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:14 rt rt.scene --param preset=medium --param trace=pipeline
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:14 rt rt.scene --param preset=solarbay --param trace=pipeline
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --param preset=light --stamps frame --tag stamps-frame
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --param preset=medium --stamps frame --tag stamps-frame
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=blas --param tris=1024
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=blas --param tris=4096
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=blas --param tris=16384
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=blas --param tris=65536
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=blas --param tris=262144
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=blas --param tris=1048576
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=blas --param build=fastbuild --param tris=65536
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=blas --param build=fastbuild --param tris=1048576
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=blas --param compact=1 --param tris=65536
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=blas --param compact=1 --param tris=1048576
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=refit --param tris=65536
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=refit --param tris=1048576
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=tlas --param tris=256
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=tlas --param tris=4096
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.asbuild --param kind=tlas --param tris=65536
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.rays --param preset=medium --param kind=coherent --depths 1,2,4,8,16,32,64
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.rays --param preset=medium --param kind=incoherent --depths 1,2,4,8,16,32,64
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.rays --param preset=medium --param kind=coherent --param rays=1048576 --depths 1,4
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.rays --param preset=medium --param kind=incoherent --param rays=1048576 --depths 1,4
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:res --param preset=medium  --param res=1280x720 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:res --param preset=medium  --param res=1920x1080 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:res --param preset=medium  --param res=2560x1440 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:res --param preset=medium  --param res=3840x2160 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:reflective --param preset=medium  --param reflective=0 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:reflective --param preset=medium  --param reflective=0.25 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:reflective --param preset=medium  --param reflective=0.5 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:reflective --param preset=medium  --param reflective=0.75 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:reflective --param preset=medium  --param reflective=1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:rpp --param preset=medium  --param rpp=1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:rpp --param preset=medium  --param rpp=2 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:rpp --param preset=medium  --param rpp=4 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:rpp --param preset=medium  --param rpp=8 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:bounces --param preset=medium  --param bounces=1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:bounces --param preset=medium  --param bounces=2 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:bounces --param preset=medium  --param bounces=3 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:bounces --param preset=medium  --param bounces=4 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:bounces --param preset=medium  --param bounces=6 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:shadows --param preset=medium  --param shadows=0 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:shadows --param preset=medium  --param shadows=1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:tmax --param preset=medium  --param tmax=25 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:tmax --param preset=medium  --param tmax=100 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:tmax --param preset=medium  --param tmax=400 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:tmax --param preset=medium  --param tmax=1600 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:alpha --param preset=medium  --param alpha=0 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:15 rt rt.scene --tag sweep:alpha --param preset=medium  --param alpha=1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:mesh-tris --param preset=medium  --param mesh-tris=5000 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:mesh-tris --param preset=medium  --param mesh-tris=20000 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:mesh-tris --param preset=medium  --param mesh-tris=80000 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:mesh-tris --param preset=medium  --param mesh-tris=160000 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:instances --param preset=medium  --param instances=64 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:instances --param preset=medium  --param instances=256 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:instances --param preset=medium  --param instances=1024 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:instances --param preset=medium  --param instances=4096 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:water-tris --param preset=medium  --param water-tris=8192 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:water-tris --param preset=medium  --param water-tris=32768 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:water-tris --param preset=medium  --param water-tris=131072 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:water-tris --param preset=medium  --param water-tris=524288 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:dyn-patches --param preset=medium --param blas=refit --param dyn-patches=1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:dyn-patches --param preset=medium --param blas=refit --param dyn-patches=4 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:dyn-patches --param preset=medium --param blas=refit --param dyn-patches=8 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:dyn-patches --param preset=medium --param blas=refit --param dyn-patches=16 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:blas --param preset=medium --param dyn-patches=16 --param blas=static --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:blas --param preset=medium --param dyn-patches=16 --param blas=refit --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:blas --param preset=medium --param dyn-patches=16 --param blas=rebuild --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:tlas --param preset=medium  --param tlas=static --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:tlas --param preset=medium  --param tlas=refit --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:tlas --param preset=medium  --param tlas=rebuild --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:moving --param preset=medium --param tlas=rebuild --param moving=0.1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:moving --param preset=medium --param tlas=rebuild --param moving=0.25 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:moving --param preset=medium --param tlas=rebuild --param moving=0.5 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
+### 15:32:16 rt rt.scene --tag sweep:moving --param preset=medium --param tlas=rebuild --param moving=1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp)
