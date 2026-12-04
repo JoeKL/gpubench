@@ -1299,7 +1299,10 @@ run_step(const struct gb_stream_test *t, struct gb_stream *ss, int n, const stru
 {
    uint64_t base[GB_MAX_QUEUES];
    if (t->reset_outputs && !start) {
-      t->reset_outputs(ss->vk, ss->user, n * ss->depth);
+      /* The streams share the first state's outputs, or (--verify) each owns its state's outputs. */
+      bool own = n > 1 && ss[1].user != ss->user;
+      for (int i = 0; i < (own ? n : 1); i++)
+         t->reset_outputs(ss->vk, ss[i].user, own ? ss[i].depth : n * ss->depth);
       if (n > 1) {
          output_dependency(ss[0].queue, ss[0].tl, ++ss[0].value, true);
          for (int i = 1; i < n; i++)
@@ -1320,7 +1323,7 @@ run_step(const struct gb_stream_test *t, struct gb_stream *ss, int n, const stru
       uint64_t used = ss[i].value - base[i];
       for (int slot = 0; slot < ss[i].depth && (uint64_t)slot < used; slot++) {
          struct gb_check check = {0};
-         t->check_output(ss->vk, ss->user, ss[i].first_output + slot, &check);
+         t->check_output(ss->vk, ss[i].user, ss[i].first_output + slot, &check);
          gb_merge_check(&p->check, &check);
       }
    }
@@ -1518,7 +1521,7 @@ gb_run_stream_test(const struct gb_opts *o, const struct gb_stream_test *t)
          void *stream_state = o->verify ? verify_states[i] : st;
          gb_stream_init(&ss[i], &vk, i, multi ? 1 : n, t->record, t->done, stream_state);
          ss[i].record_output = t->record_output;
-         ss[i].first_output = i;
+         ss[i].first_output = o->verify ? 0 : i; /* --verify: outputs of the stream's own state */
       }
       if (!multi && first) {
          first_us = gb_stream_once(ss);
