@@ -1,0 +1,9 @@
+# J700 Mesa #1632 scoped GPU measurements
+
+This Dec 4 run compared [the exact candidate](https://github.com/aurora-silicon/mesa/commit/7edd7c64960b903a4cc99fb6f1e942fe749532db) to [its matched base](https://github.com/aurora-silicon/mesa/commit/4b45185f7f1268301a9fd8a0799b4dfcd43327c6) at GPUBench [`7a0dfcf8`](https://github.com/aurora-silicon/gpubench/commit/7a0dfcf80cb1a186ad552d9a754f5dd7e61d19c2). A1 and A2 ran on stock Fedora `7.3.0-41.fc44.aurora.aarch64`. B ran on trial kernel `7.3.0-pr3681-c1fae1db` with feature word `0x397a6001fc07`. Variant v1 uses the unmasked base, v0 uses the base with bit 30 masked, and f1 uses the unmasked candidate.
+
+The official timing verdict is **NOT DECIDED** (kit exit 5). All three arms exited 0, with zero GPU faults and a verified stock return. The feature-bit comparison is **MIXED**. The judge did not qualify the Vulkan controls, which lack the `executor.api` field its qualification requires. The raw rows remain available for inspection and carry no dashboard score. The [separate CTS slice](cts-summary.txt) passed all 155 cases on each of its three Mesa arms, with identical statuses.
+
+On trial arm B, checked D3D11 `compute.light` at depth 1 measured 133.55 µs per submit on f1, 151.98 µs on v1 and 133.20 µs on v0. These are Linux-only observations. The mechanism probes [with timestamps](mech.tsv) and [with timestamps disabled](mechu.tsv) are instrumented separately and remain outside the timing records. A checked native Metal comparison is pending.
+
+The [run list](runs.json) identifies all 72 targeted runs. The [source manifest](sources.tsv) maps all 234 unedited source JSONL files and their SHA-256 digests to the corresponding lines in the published runs. There are 378 timing rows, with the boot arm, round, variant and check phase retained. The original kit verdict SHA-256 is `fd80d5e2857414aba6634d6b115fcd8ade320d54c1b9df67e96ba6c5bc2f8944`.

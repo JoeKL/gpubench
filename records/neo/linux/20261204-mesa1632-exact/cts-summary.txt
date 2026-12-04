@@ -1,0 +1,43 @@
+c1641 CTS slice (mesa#1632 7edd7c64960b): Apple MacBook Neo [apple,j700 apple,t8140 apple,arm-platform], kernel 7.3.0-pr3681-c1fae1db, boot 783e31fe-1ebb-4139-9078-67bc618053d1, start 2026-12-04T20:27:50Z
+driconf: DRIRC_CONFIGDIR=/usr/share/drirc.d present
+drm features 0x397a6001fc07, bit30=1
+rt list: 10 names, 10 known to this deqp-vk
+wide list: 10 names, 10 known to this deqp-vk
+sample list: 0 names, 0 known to this deqp-vk
+extra list: 135 names, 135 known to this deqp-vk
+chunks 2/2 of 250 cases, 3 processes, wall 26s, process time per arm base 0s head 0s
+rt list (focus: pipeline.*.timestamp) base: 10 cases Pass=10
+rt list (focus: pipeline.*.timestamp) head: 10 cases Pass=10
+rt list (focus: pipeline.*.timestamp) current: 10 cases Pass=10
+wide list base: 10 cases Pass=10
+wide list head: 10 cases Pass=10
+wide list current: 10 cases Pass=10
+extra list base: 135 cases Pass=135
+extra list head: 135 cases Pass=135
+extra list current: 135 cases Pass=135
+sample list base: 0 cases 
+sample list head: 0 cases 
+sample list current: 0 cases 
+per group head: pipeline Pass 10; query_pool Pass 10; synchronization Pass 64; synchronization2 Pass 71
+refused/compile-failed messages (chunks both arms ran): base 0 head 0
+cases with a different result: 0
+failing the same way on both arms: 0 
+scheduled 155 cases, without an entry on both arms: 0 
+cases without a result: 0 
+driver check via /proc/pid/maps: {('base', 'ok'): 2, ('head', 'ok'): 2, ('current', 'ok'): 2}
+kernel lines during the run: 0, GPU fault/reset/timeout lines: 0
+--- RECEIPT c1641 mesa#1632 event store in the open compute stream (bit-30 trial boot) ---
+fix commit 7edd7c64960b903a4cc99fb6f1e942fe749532db
+arm A base aurora-wip 4b45185f7f1268301a9fd8a0799b4dfcd43327c6 tree 46cd83944d44dd98c1425dee84e4e405d1b7ed2b lib d2c038ebad3ea28dee1be99e65aaff0fd2ce2439c64311a8f49e61ef4c84c2ee
+arm B head mesa#1632 7edd7c64960b903a4cc99fb6f1e942fe749532db tree 55934da1c764afae582e3c4dd02db56c808501c5 lib bf2d02daed3ce5fc635519da1be00ae7335612c97d65b0af0061f660715c28a1
+arm C historical aurora-wip b53a39a65d9d45ece16bee9ddb600498fb639314 tree 030da9f941227d47e4690be7d96322a762b25e55 lib 337fd829932efb3a952a5fe4e12c3d14bb630b728f044bc06c38f6a03687414d
+feature word 0x397a6001fc07 bit30=1
+mac Apple MacBook Neo [apple,j700 apple,t8140 apple,arm-platform] kernel 7.3.0-pr3681-c1fae1db boot_id 783e31fe-1ebb-4139-9078-67bc618053d1
+base: cases 155 pass 155 notsupported 0 warn 0 fail 0 crash 0 refused 0 (all chunks 0)
+head: cases 155 pass 155 notsupported 0 warn 0 fail 0 crash 0 refused 0 (all chunks 0)
+current: cases 155 pass 155 notsupported 0 warn 0 fail 0 crash 0 refused 0 (all chunks 0)
+new fails/refusals on head: 0; cases with a different result: 0
+gpu fault/reset/timeout lines in the kernel log during the run: 0
+--- END RECEIPT ---
+end 2026-12-04T20:28:16Z
+VERDICT PASS c1641 mesa#1632 7edd7c64960b on Apple MacBook Neo: 155 cases/arm, 0 differ, 0 new fails, refused base 0 head 0, GPU fault lines 0

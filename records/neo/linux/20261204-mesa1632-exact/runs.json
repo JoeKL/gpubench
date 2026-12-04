@@ -1,0 +1,1226 @@
+[
+  [
+    "neo/d3d11/2026-12-04T20:14:15Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r1-f1-d3d11-unchecked",
+    8,
+    "17e48c50535e118fbbda453a6e604f37748c8512fd46c72e585d466eae9f6386",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 1,
+      "variant": "f1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:12:26Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r1-f1-d3d11-checked",
+    9,
+    "0c26f6cf5bd52ba87b453231971dd8d98e977f5a0589d06f057df8b77caf5a30",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 1,
+      "variant": "f1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:16:34Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r1-f1-vulkan-unchecked",
+    2,
+    "dfb6d3a71839938e18b50b6da1a997c20baad463e4520f7a55f2ad559f80c67b",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 1,
+      "variant": "f1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:16:17Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r1-f1-vulkan-checked",
+    2,
+    "d8e32206a388504cff3c05ea9bb398f90339262fbe5ff84471ade663d949482f",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 1,
+      "variant": "f1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:14:20Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r1-v0-d3d11-unchecked",
+    8,
+    "f6a09ab53ae591a986b61c57d6ee4aa366f5fc530124b79b93d2cb4e7f57c845",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 1,
+      "variant": "v0",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:12:31Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r1-v0-d3d11-checked",
+    9,
+    "2529c7f7018bb3b37d05e7bcb6f4adfcadaebdd0d5d9758ed9ff1db8d5c10db8",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 1,
+      "variant": "v0",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:16:36Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r1-v0-vulkan-unchecked",
+    2,
+    "48f696f27b67b4564335f274bc53dc71e151a56d3a6ed1a0100696c9d361b2ec",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 1,
+      "variant": "v0",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:16:19Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r1-v0-vulkan-checked",
+    2,
+    "edca84df80fcb7693141ecc981cc2866a5585f8897e5fcd7393d74dace494c1f",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 1,
+      "variant": "v0",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:14:10Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r1-v1-d3d11-unchecked",
+    8,
+    "de75179cebb11393d1adbde4cbbe0d67c53d8f19db620b3e407d7c5cc0aa9571",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 1,
+      "variant": "v1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:12:21Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r1-v1-d3d11-checked",
+    9,
+    "5219460acd3bd09735496f591ba8f7bd1a877ea88da7762171a0a59725887c3e",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 1,
+      "variant": "v1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:16:32Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r1-v1-vulkan-unchecked",
+    2,
+    "69f973cce10e12bf748786eacc2e1395b6c1e52ab3bcf9d1ab3f9359f00b401e",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 1,
+      "variant": "v1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:16:14Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r1-v1-vulkan-checked",
+    2,
+    "248ff4b8b560769c7f4cfc40d83c5ecc9ac9fb5d42129d0b968e6be19ba343f3",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 1,
+      "variant": "v1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:19:08Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r2-f1-d3d11-unchecked",
+    8,
+    "0d6ae0e8fbfb4ae8caed6b2577027142d867d895cd64ca04702d131c2d0a1c9c",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 2,
+      "variant": "f1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:17:14Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r2-f1-d3d11-checked",
+    9,
+    "d4cd7ad0536bc22ef16afdab5c8535e247d89c4cbc4d3f30d757883e2b447262",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 2,
+      "variant": "f1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:21:31Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r2-f1-vulkan-unchecked",
+    2,
+    "f76507fe61b19c3eb74af19d9f3a9b49ce9d44927900ead11bfdc6a477e0fecd",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 2,
+      "variant": "f1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:21:19Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r2-f1-vulkan-checked",
+    2,
+    "7502058b9c02361286701b4aed7e54344b7a6e9932e8e076a5b73d69dde8fc38",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 2,
+      "variant": "f1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:19:03Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r2-v0-d3d11-unchecked",
+    8,
+    "c0b6e6bb0edd8128f4e37b15cdbd727d8efbf95893d14e3fee337ed170ccf61b",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 2,
+      "variant": "v0",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:17:09Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r2-v0-d3d11-checked",
+    9,
+    "21f81d13c64e6baec7466abe559415efc9dea1ee3a3f5771c2709bd9abf1caf9",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 2,
+      "variant": "v0",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:21:29Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r2-v0-vulkan-unchecked",
+    2,
+    "ec54122ad65500a64b2aef81fa662d81cd9c1f028b282f4a1a069bd71a65f6b9",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 2,
+      "variant": "v0",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:21:16Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r2-v0-vulkan-checked",
+    2,
+    "847dffdfab09fec815976edb2a2fbb24ed8a59870530c4776d9294db82bda2c0",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 2,
+      "variant": "v0",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:19:13Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r2-v1-d3d11-unchecked",
+    8,
+    "55ecffd4c2e72f08b0c5996196c9a6cda05f01628222b88c999e0efd71c2a8a9",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 2,
+      "variant": "v1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:17:19Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r2-v1-d3d11-checked",
+    9,
+    "3bfddf84fc7856592428a3b1a5fd750af91b504308bbf20877dc078f06af1f07",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 2,
+      "variant": "v1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:21:34Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r2-v1-vulkan-unchecked",
+    2,
+    "f759635a90f94bd14a00577cc891225ad8a0c1c164c56d88feab92152c031489",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 2,
+      "variant": "v1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:21:21Z",
+    "records/neo/linux/20261204-mesa1632-exact/a1-r2-v1-vulkan-checked",
+    2,
+    "851f3e4a0af21665580b64b1c78b1c821a07e6a6150784c52d1d8606624e4760",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A1",
+      "boot_id": "96781cdf-cf0b-4517-9775-ed039c32c8d6",
+      "round": 2,
+      "variant": "v1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:44:17Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r1-f1-d3d11-unchecked",
+    8,
+    "c6b123441d2f951c2689396b3132fed8536a59616c1bbb11be9e2d15b05811be",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 1,
+      "variant": "f1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:42:28Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r1-f1-d3d11-checked",
+    9,
+    "a152d8e307b5aaa05af4ed05a846c1753af2af6a8a253b86d65514a932ee4742",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 1,
+      "variant": "f1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:46:41Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r1-f1-vulkan-unchecked",
+    2,
+    "83bba4d41cbf980366dab03bb1f45202485333b5bd89513ba943a85f6b134db8",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 1,
+      "variant": "f1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:46:29Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r1-f1-vulkan-checked",
+    2,
+    "00025a805794e804a75ff47ef0cd12b9e156d7fe85d2297ed7d298f545a6b00d",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 1,
+      "variant": "f1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:44:22Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r1-v0-d3d11-unchecked",
+    8,
+    "53afbb24c649c32a0a0cf3a3ba4525ee377a39814d6af37d3dd41f138dbfda09",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 1,
+      "variant": "v0",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:42:33Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r1-v0-d3d11-checked",
+    9,
+    "18871fe43c202c43e26198fc491ec10631ad7e65dfa9e9bfbf7e45f132e716a1",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 1,
+      "variant": "v0",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:46:44Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r1-v0-vulkan-unchecked",
+    2,
+    "e18a9a99490c347b08ba776c01671dcb03fa2e35ff0ee67db43d0f18fdcaeb25",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 1,
+      "variant": "v0",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:46:31Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r1-v0-vulkan-checked",
+    2,
+    "c61af8833d05103c76fa971c306ce6a1c4a0d854b0f2290b9d7a6f061ec8e25e",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 1,
+      "variant": "v0",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:44:13Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r1-v1-d3d11-unchecked",
+    8,
+    "57952c20782371280f2a6882c57364f0b96f433cedf710955d2031ab2778cd39",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 1,
+      "variant": "v1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:42:24Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r1-v1-d3d11-checked",
+    9,
+    "ed8ff2846bfe0d1047848450f1fab1c4f31b4159557e1793e93da7790979fc54",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 1,
+      "variant": "v1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:46:39Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r1-v1-vulkan-unchecked",
+    2,
+    "b5bdbda4fc0fbf33f96c397b40501180df6e6a55ed6d54d82885bbdd1ceb17e3",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 1,
+      "variant": "v1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:46:26Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r1-v1-vulkan-checked",
+    2,
+    "4bea6dfeeadb38e44c4c8cdb797fedac134e7b9a389508bd34b31951051eed0b",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 1,
+      "variant": "v1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:49:20Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r2-f1-d3d11-unchecked",
+    8,
+    "8ee2b0c7184605c6dd5c7a8a9907168cead8352e26be28fdeffe182d98ec0289",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 2,
+      "variant": "f1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:47:26Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r2-f1-d3d11-checked",
+    9,
+    "0b155211a09725d8a29525eaadcc3c728feedc4fdda5e861a130a3185f537678",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 2,
+      "variant": "f1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:51:43Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r2-f1-vulkan-unchecked",
+    2,
+    "11532bbd6464d38bdf1589666e56e2533d1a4450e7f8984f4d30a1cd64e1237a",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 2,
+      "variant": "f1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:51:26Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r2-f1-vulkan-checked",
+    2,
+    "5492497be0c15513592b2609b3c3087310b66a43ba1c9d24636bb278aae2901d",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 2,
+      "variant": "f1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:49:15Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r2-v0-d3d11-unchecked",
+    8,
+    "da230c2dec5a54f5775f79329e4708073938f0466d269924e921eeedcc4dacad",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 2,
+      "variant": "v0",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:47:21Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r2-v0-d3d11-checked",
+    9,
+    "95e33725965df03ae87c363533b27b228bcb70a6fe83482910b2048ec07d7c9f",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 2,
+      "variant": "v0",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:51:41Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r2-v0-vulkan-unchecked",
+    2,
+    "2311595e118e1a09f1ce40809fd90d9f95118565e5b9ac94e8fa47e5de59b4f8",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 2,
+      "variant": "v0",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:51:24Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r2-v0-vulkan-checked",
+    2,
+    "9f1da546c429add4ccf473aabd3486f277fc6ebc62b58a2f1b8570dbe4684ae6",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 2,
+      "variant": "v0",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:49:25Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r2-v1-d3d11-unchecked",
+    8,
+    "4659dc244756d989e7970a81634267e329abee85a02c22d585dca745fa0e85bb",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 2,
+      "variant": "v1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:47:31Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r2-v1-d3d11-checked",
+    9,
+    "7c6a5c2d963585e8e8c8c2dcd4dcb7c42885e4cd6135be924a600110a42ce32e",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 2,
+      "variant": "v1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:51:46Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r2-v1-vulkan-unchecked",
+    2,
+    "29971c400fa7f989737ae5baf07b6a5ee5dcd83f841017dc63736ce74ce3e625",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 2,
+      "variant": "v1",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:51:28Z",
+    "records/neo/linux/20261204-mesa1632-exact/a2-r2-v1-vulkan-checked",
+    2,
+    "7ca3bbb4c6209292150d8ca135d7694ff99b3f208c0b05a229aa0a3fa975399b",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "A2",
+      "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+      "round": 2,
+      "variant": "v1",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:30:23Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r1-f1-d3d11-unchecked",
+    8,
+    "c395100884e2650400a4c4cfddbc22e204257eaf7d08ca882530afa3861638e9",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 1,
+      "variant": "f1",
+      "checks_requested": false,
+      "bit30": 1,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:28:34Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r1-f1-d3d11-checked",
+    9,
+    "e93b03da6347065a1729462e4d0e4250217f41652468ac702b18128455c54c84",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 1,
+      "variant": "f1",
+      "checks_requested": true,
+      "bit30": 1,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:32:37Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r1-f1-vulkan-unchecked",
+    2,
+    "e21dbe96df23ec6d97089ec0fbc998ace39d11da0459efc72c02311c89d89ded",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 1,
+      "variant": "f1",
+      "checks_requested": false,
+      "bit30": 1,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:32:19Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r1-f1-vulkan-checked",
+    2,
+    "b4beb0a18a4b67c2f7e2e6410361a64ee422fee1695fac86054305b89fd8f1c3",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 1,
+      "variant": "f1",
+      "checks_requested": true,
+      "bit30": 1,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:30:28Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r1-v0-d3d11-unchecked",
+    8,
+    "8e46985b9d9cdba3b58ac1f7eac3137d4bba1d1cadda2129a95afbb8e030a1b1",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 1,
+      "variant": "v0",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:28:39Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r1-v0-d3d11-checked",
+    9,
+    "13b386e0880968b039fe4b3802d09e6fc7ab3045b26f29686ec29ec23dc90130",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 1,
+      "variant": "v0",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:32:39Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r1-v0-vulkan-unchecked",
+    2,
+    "0393b676116de3afa4a32dfe71e1a82a8cf71542afc5c7e5bed960076223fb94",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 1,
+      "variant": "v0",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:32:22Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r1-v0-vulkan-checked",
+    2,
+    "08938d03cb62aa6901b71baf7021aaa858a34b08be01f15c972efa209fb9c60f",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 1,
+      "variant": "v0",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:30:18Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r1-v1-d3d11-unchecked",
+    8,
+    "6687d5284978c1d552bbff4a2caa66579197b604715d42ba814d5c19ea3e67d5",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 1,
+      "variant": "v1",
+      "checks_requested": false,
+      "bit30": 1,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:28:29Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r1-v1-d3d11-checked",
+    9,
+    "2e247fc2bd75ea6c58bf3a769b1c9f96be09c333bb1eaacb73a8022f98bfebf1",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 1,
+      "variant": "v1",
+      "checks_requested": true,
+      "bit30": 1,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:32:34Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r1-v1-vulkan-unchecked",
+    2,
+    "c41004e4ac7b67e75755c4fa646209b924165e4e5390e9d99326bd1b1c9a3b18",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 1,
+      "variant": "v1",
+      "checks_requested": false,
+      "bit30": 1,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:32:17Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r1-v1-vulkan-checked",
+    2,
+    "3c92cd9b115aff8ae2da4cd66ed93ba96cd9d767dc5ebd4fe479cd21d94b4c8e",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 1,
+      "variant": "v1",
+      "checks_requested": true,
+      "bit30": 1,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:35:10Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r2-f1-d3d11-unchecked",
+    8,
+    "0bfdce90159d12f30992ca2b7665e348fc9d22dbd1634545744451e15fd31b89",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 2,
+      "variant": "f1",
+      "checks_requested": false,
+      "bit30": 1,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:33:16Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r2-f1-d3d11-checked",
+    9,
+    "3c6159c133f436af4f6ccc6123ceb75352c69489c5e934c84a70632a3e8cc7b2",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 2,
+      "variant": "f1",
+      "checks_requested": true,
+      "bit30": 1,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:37:29Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r2-f1-vulkan-unchecked",
+    2,
+    "a3aa4275b9c5fbf36cb5324f159ea5e9796d7a723a0ad88fe17a2367360a7fb0",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 2,
+      "variant": "f1",
+      "checks_requested": false,
+      "bit30": 1,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:37:17Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r2-f1-vulkan-checked",
+    2,
+    "93ffa34f5de2f8407732a80a21db8d92ff598d4bffd0e7582ce1aaddaa54ce4a",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 2,
+      "variant": "f1",
+      "checks_requested": true,
+      "bit30": 1,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:35:06Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r2-v0-d3d11-unchecked",
+    8,
+    "66447022318178a97fb9940856c8b6a36548d00fb1027825bf262cfc5a5f8dbd",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 2,
+      "variant": "v0",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:33:11Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r2-v0-d3d11-checked",
+    9,
+    "e4483dcd1b6b0e798996d6a7b8525fde8fc9ee4044d4ceb10ca9a88c9594670c",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 2,
+      "variant": "v0",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:37:27Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r2-v0-vulkan-unchecked",
+    2,
+    "cc04914b343db6efc7bf6ff54832f80a6c424488e04eb4d8375699f147acf11e",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 2,
+      "variant": "v0",
+      "checks_requested": false,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:37:14Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r2-v0-vulkan-checked",
+    2,
+    "3469fb217684a36d57bc93f8663c525255202b7f1ec4a358436d3b051522570e",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 2,
+      "variant": "v0",
+      "checks_requested": true,
+      "bit30": 0,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:35:15Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r2-v1-d3d11-unchecked",
+    8,
+    "08953634d79c0de0561668a75b1833fa13a08400e923203970119c115edb8a25",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 2,
+      "variant": "v1",
+      "checks_requested": false,
+      "bit30": 1,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/d3d11/2026-12-04T20:33:21Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r2-v1-d3d11-checked",
+    9,
+    "15043f727acea240b339c8e95336f1ee1b78e36e62f5c722d811d65c738928e3",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 2,
+      "variant": "v1",
+      "checks_requested": true,
+      "bit30": 1,
+      "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:37:32Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r2-v1-vulkan-unchecked",
+    2,
+    "ac9d6f45d49d391c7fd1531433b315feec4c60fa29cc356f4659f0bb08df7f34",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 2,
+      "variant": "v1",
+      "checks_requested": false,
+      "bit30": 1,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ],
+  [
+    "neo/vulkan/2026-12-04T20:37:19Z",
+    "records/neo/linux/20261204-mesa1632-exact/b-r2-v1-vulkan-checked",
+    2,
+    "c79b0f101eed447f7e121efc4470560bee6a4c8f7063d57c5f6d648df54dd547",
+    {
+      "capture": "mesa1632-exact",
+      "boot_arm": "B",
+      "boot_id": "783e31fe-1ebb-4139-9078-67bc618053d1",
+      "round": 2,
+      "variant": "v1",
+      "checks_requested": true,
+      "bit30": 1,
+      "executor_sha256": "1cdd07827de15c27a247b13ec9b7a494613afe7fd42988fb5cda76a67443cd36",
+      "timing_qualification": "NOT DECIDED"
+    }
+  ]
+]

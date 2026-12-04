@@ -1,0 +1,33 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "neo",
+  "os": "linux",
+  "os_version": "Aurora Fedora Remix 44",
+  "kernel": "7.3.0-41.fc44.aurora.aarch64",
+  "date_utc": "2026-12-04T20:49:15Z",
+  "suite_sha": "7a0dfcf80cb1a186ad552d9a754f5dd7e61d19c2",
+  "gpu": {
+    "name": "Apple A18 Pro (G17P B1)"
+  },
+  "driver": {
+    "api": "d3d11",
+    "mesa_sha": "4b45185f7f1268301a9fd8a0799b4dfcd43327c6",
+    "icd_sha256": "d2c038ebad3ea28dee1be99e65aaff0fd2ce2439c64311a8f49e61ef4c84c2ee",
+    "translator": "DXVK 3.2 (native)",
+    "translator_library_sha256": {
+      "libdxvk_d3d11.so.0": "6991a6ec94d5268059c0cb8f7ce58771bd0b80a9d650a04c580fe90117bd0812",
+      "libdxvk_dxgi.so.0": "0cb790a473fd739933ad09b590e5ffa252d6dd57d9e863350df6865c2184fb4b"
+    }
+  },
+  "experiment": {
+    "capture": "mesa1632-exact",
+    "boot_arm": "A2",
+    "boot_id": "7f5d588c-a6ca-4179-b6a1-3b4f970d791f",
+    "round": 2,
+    "variant": "v0",
+    "checks_requested": false,
+    "bit30": 0,
+    "executor_sha256": "d706b53ecb046dfd4d2d6dd34fb5e1ef504fb53f3bb13df8e82f0cf42beefa68",
+    "timing_qualification": "NOT DECIDED"
+  }
+}

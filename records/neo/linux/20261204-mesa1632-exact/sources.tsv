@@ -1,0 +1,235 @@
+run_id	boot_arm	source_file	first_run_row	rows	source_sha256	executor_arguments
+neo/d3d11/2026-12-04T20:14:15Z	A1	r1.d11tri.u.f1.jsonl	1	2	a74eb38c3ed60dc4aa11daf8c1e54013ec362aa28680381501c9fb69cfb0e69e	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:14:15Z	A1	r1.d11opq.u.f1.jsonl	3	1	806da42dd2183bd3f7b6328bee6a34632bcd619339fd1d5c34ace9997c79a441	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:14:15Z	A1	r1.d11fill.u.f1.jsonl	4	2	7069b67b932de7987923494a2a833d0bdc2783240027f2b21166d21cda591d1c	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:14:15Z	A1	r1.d11cl.u.f1.jsonl	6	3	c33edc6c0e26ccf81e9a22deb4b5a20b87a2c3d86b1a3bf1ad32439c596f050c	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:12:26Z	A1	r1.d11tri.c.f1.jsonl	1	2	c1c909bb202ab0d7ec290dd547f0b4905dd14bae02716d89948641b6404cdddb	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:12:26Z	A1	r1.d11opq.c.f1.jsonl	3	1	78138804b9047085cf32f64386a1b00ca9c5155988042ea11e8f58ef9a8f2518	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:12:26Z	A1	r1.d11fill.c.f1.jsonl	4	2	a089d0760ac64c452d033cc88eb1264db96b1378977bc47016a82b49881b9542	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:12:26Z	A1	r1.d11cl.c.f1.jsonl	6	3	2432a659d66fe79f93f0df95b41ea89c23598d77ed7923c6062e7247c4ed5c4c	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:12:26Z	A1	r1.d11sync.c.f1.jsonl	9	1	d465a3e4f5aabcd6f3f45985b0bd1be0657b5e97e25054d67970d80d83ffb072	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:16:34Z	A1	r1.vktri.u.f1.jsonl	1	1	f94737e9707310dbe7b152c092ab37ca0c0f2cb9832ec5b8b591f2ab3de832ef	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:16:34Z	A1	r1.vkcl.u.f1.jsonl	2	1	4ec91a65c44eefbb3f34c463c0945e7e100b3d55534de3032daa0a77b2283848	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:16:17Z	A1	r1.vktri.c.f1.jsonl	1	1	8ed7f12b15089e6927e0a8d24b973a4af299c3c56b9093132f0845adde322144	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:16:17Z	A1	r1.vkcl.c.f1.jsonl	2	1	7991d7b9cff1a7e8ed38d8ccdb249279719feb18b4debc52e0645427c47098e9	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:14:20Z	A1	r1.d11tri.u.v0.jsonl	1	2	d38865d1943c7a4d2ef36b6525b7809d70c541d6f73200cbbdbca73ac401daa7	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:14:20Z	A1	r1.d11opq.u.v0.jsonl	3	1	f8472af1005f45131cbd6df31a5e2318cc5583c07bd3ddb221899f312de3ff0d	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:14:20Z	A1	r1.d11fill.u.v0.jsonl	4	2	f0b80282719283633199011b4ef3232ff3c1b7173b7351f692970798513aef35	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:14:20Z	A1	r1.d11cl.u.v0.jsonl	6	3	13e47c7c9fbc3babe64fdc6af117822c238c2812d308b6e3dd9aa7b15dc05076	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:12:31Z	A1	r1.d11tri.c.v0.jsonl	1	2	75f22ab614507817436431e3b8fa1746287977f55ab7b30a0a56853986b385f7	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:12:31Z	A1	r1.d11opq.c.v0.jsonl	3	1	5d9e0ee125ad637ff3306ca3fea04bd3d331d3d78a4d454fbbba703e0abbe36c	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:12:31Z	A1	r1.d11fill.c.v0.jsonl	4	2	1eddca2385b2bbfd5397faddc428072d4d7de444b2a4a58fc9bc98de7ccdae8e	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:12:31Z	A1	r1.d11cl.c.v0.jsonl	6	3	e0657c921b8987fe19ca0a360f2ccc0f1fd6e72d2b4aa8eb7bba4644ab9a8f78	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:12:31Z	A1	r1.d11sync.c.v0.jsonl	9	1	c9e53b0fd6b073fef60a11e3a868d4b65b2b7ae2d4099058c86a44fcd0e1165b	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:16:36Z	A1	r1.vktri.u.v0.jsonl	1	1	3268187ca2dadad5960be6820f7cc98dc572636dd536af8cebfd64d25efb2703	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:16:36Z	A1	r1.vkcl.u.v0.jsonl	2	1	f354232648f8a336b38d45ce042aa51842911e52eaa0d68bceaaa32db92a6e38	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:16:19Z	A1	r1.vktri.c.v0.jsonl	1	1	1d05f5139c9593a670bbe062435b5ab3e30526129335a2c894f16dbd1d8b0241	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:16:19Z	A1	r1.vkcl.c.v0.jsonl	2	1	ffd992aa3b8fcb6aeff9347ced48ed0d202d75b47e60c44aaec9d287cfbe1d37	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:14:10Z	A1	r1.d11tri.u.v1.jsonl	1	2	c646e2c6a039651b4d4bf926ebd284be3340207ae3af774440050fc6225e05b5	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:14:10Z	A1	r1.d11opq.u.v1.jsonl	3	1	6e326c7ec605c55b92d6fa00763af7e4b7f1370e2181a273704b3c44a4fe39ae	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:14:10Z	A1	r1.d11fill.u.v1.jsonl	4	2	7f0e5341731677d2208472c26d126ed9e921089afb42793b091cec0d931c7fdd	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:14:10Z	A1	r1.d11cl.u.v1.jsonl	6	3	30fdf66510ee17a62730273092b71516fa1dc983813222e0d542b91610ed2485	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:12:21Z	A1	r1.d11tri.c.v1.jsonl	1	2	b0f1360c0132cf7cf3895d9685d0b5449e2d6d2f5e9211c15d5f9305d34121b2	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:12:21Z	A1	r1.d11opq.c.v1.jsonl	3	1	8b5649fc0a1e0658b6287bbf05720ef0214f6f5f7ae76e576b14c0b4011dda5e	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:12:21Z	A1	r1.d11fill.c.v1.jsonl	4	2	85c42096160d3d14a8b55a95ebfe42bdb671cbb1084148005d82c5d9b3728d18	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:12:21Z	A1	r1.d11cl.c.v1.jsonl	6	3	22229e89d69b2ab9d0c68c0231b9abfe75cae7e5b4fbf56d2a19ff8be62ef5a0	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:12:21Z	A1	r1.d11sync.c.v1.jsonl	9	1	b26f46cba46182d718e38c76eff9f63da167d0dbae4251577998b307ef2ee5ba	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:16:32Z	A1	r1.vktri.u.v1.jsonl	1	1	a110d2ff7b5dc34834602d5ba08a0661f7c5d646daaafb600d464f5351182a3a	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:16:32Z	A1	r1.vkcl.u.v1.jsonl	2	1	6b375b7be656f3107ba79c827a4aba0357374b0b0702cde11d590113bebe6ccd	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:16:14Z	A1	r1.vktri.c.v1.jsonl	1	1	fd40dd1a992f7db5b644d58be7f97bbd94bb259fab0cb6ad4b3a668ecfc39374	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:16:14Z	A1	r1.vkcl.c.v1.jsonl	2	1	f91a028c929cbf1eb7dfa280f0122b00048176c2c304c6c64c59526731880473	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:19:08Z	A1	r2.d11tri.u.f1.jsonl	1	2	7a58bb3ea32bf2670227cebac865f089f108ba47b2ee3383e0e60a3d483b3ff6	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:19:08Z	A1	r2.d11opq.u.f1.jsonl	3	1	7b4d88d791f287f27456da412a1841fd509125e105f62f2034beea0a00740e68	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:19:08Z	A1	r2.d11fill.u.f1.jsonl	4	2	347fd20da014c3e108608ba044d562fe95fe63c1ebcac5963de6f020388b20ca	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:19:08Z	A1	r2.d11cl.u.f1.jsonl	6	3	766e16fda1d604fa0405da0cbbb5b274456d86f863186cffebe7c50f1151f6fb	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:17:14Z	A1	r2.d11tri.c.f1.jsonl	1	2	1292a26e65bd41514bba1c391e72cbf09f06f52f79b7a52dac620ad004e52923	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:17:14Z	A1	r2.d11opq.c.f1.jsonl	3	1	57b71f768c6e00f1030dcf3b78d85fd59fd46f0854e7382e5a463f529dbb7d38	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:17:14Z	A1	r2.d11fill.c.f1.jsonl	4	2	50866357e29b82f51d8c0dbb83e14036d803a4883f9e8a7e3d0b6bbc1add5e88	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:17:14Z	A1	r2.d11cl.c.f1.jsonl	6	3	afbb854f418f9aea4de07f63b2c949165b200f760e8eb6c50b48e052fa256861	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:17:14Z	A1	r2.d11sync.c.f1.jsonl	9	1	fe9249703331f3232cf09d77342f2f3c8430220953169374a81da91ab9b1497a	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:21:31Z	A1	r2.vktri.u.f1.jsonl	1	1	593564391e6e2d4a545f8e439dcca290284e439cc10ad5eebebfd65f163caeec	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:21:31Z	A1	r2.vkcl.u.f1.jsonl	2	1	70591e882449e638f22d7e3c120fdad92e79785e18c396c6b01699822320c4a0	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:21:19Z	A1	r2.vktri.c.f1.jsonl	1	1	4c851938355c922d75e92c62a270cc280a246fbe63cd9bb025cad5913e2098ba	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:21:19Z	A1	r2.vkcl.c.f1.jsonl	2	1	4028ce994e3580ac449c92c1d885b263a1a92a5e1399e54165f19a98454c1f33	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:19:03Z	A1	r2.d11tri.u.v0.jsonl	1	2	445f198fc2d5691be84dc9b0e30d6f156452fd52f8d443a57e50daffeb123e0a	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:19:03Z	A1	r2.d11opq.u.v0.jsonl	3	1	2f2f020fe20abd0922496e96e7ddb56dfe6a9bb6eed22d0410cba777713a7007	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:19:03Z	A1	r2.d11fill.u.v0.jsonl	4	2	d6aee09def6d95672bbb50d5883002b6e9a8b26b8c02c310c99cd5cdc94b95e7	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:19:03Z	A1	r2.d11cl.u.v0.jsonl	6	3	71a70c8b004d78f9a6da1a5f5cee45d840f3b2840d66b8a0abcaea12d9ea0a92	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:17:09Z	A1	r2.d11tri.c.v0.jsonl	1	2	664e241db7e0f77022f1c012a246aff55cc10b74b664fe3c5281ea81aeb5a74d	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:17:09Z	A1	r2.d11opq.c.v0.jsonl	3	1	adf90f07396cf92f4be24ea58ff0fe8dd5aba2b4df44866db14ac93971065a8b	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:17:09Z	A1	r2.d11fill.c.v0.jsonl	4	2	5e48206b91e1ebb164dd81c350e668fac758f3085d026766b227e711d9672d95	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:17:09Z	A1	r2.d11cl.c.v0.jsonl	6	3	e6ea673e42dc9032e3225afc88a2339cb3a7db63bd74d89173ecff1d1b426234	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:17:09Z	A1	r2.d11sync.c.v0.jsonl	9	1	dfc39ffb0e78fa209ec8ed8b0157981a1222ff6126ef55d035ae8d92ba8d4282	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:21:29Z	A1	r2.vktri.u.v0.jsonl	1	1	85fd4b9582a2b0d8e3088b82524d2aa5524998dd38063fbfc345573575a8844d	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:21:29Z	A1	r2.vkcl.u.v0.jsonl	2	1	7b44dfb1ca9c9ab42baf03ce15fd9052868a2c08243af8aa06196cb53ec50570	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:21:16Z	A1	r2.vktri.c.v0.jsonl	1	1	44d82058ab26a8a9036b426a1c78aec0d39713e17bea294d3f685e996690a787	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:21:16Z	A1	r2.vkcl.c.v0.jsonl	2	1	928594ba7a106e46598c3713a914ccf983f06ccdd490e5b77ca09ad865dd37f0	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:19:13Z	A1	r2.d11tri.u.v1.jsonl	1	2	5183498a844be766f3aaa851a804796eb2f91c6975a98d4c0bcd9c8354a58c42	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:19:13Z	A1	r2.d11opq.u.v1.jsonl	3	1	630e56e47f701064144a5a86b935d682ec973843acdc50a2cd03eb2b895cfc5d	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:19:13Z	A1	r2.d11fill.u.v1.jsonl	4	2	9ba944472c4c5693a9a071cf5a8a77a492fe82ff9cc4ccfc78bbeaf1aacb5ce9	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:19:13Z	A1	r2.d11cl.u.v1.jsonl	6	3	8d6f73aadb4405467cd6e57f770f8d447eb317f93d50b15ec454603638078a90	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:17:19Z	A1	r2.d11tri.c.v1.jsonl	1	2	1bb285f0e5d8fb67672227ec3b522a3b490a2a59012104e66a3fc4663aeeac7f	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:17:19Z	A1	r2.d11opq.c.v1.jsonl	3	1	fdba1bed4b9c750e1efa3afb22050bb76213a85ae31c8dc876a6c93d0c5f0184	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:17:19Z	A1	r2.d11fill.c.v1.jsonl	4	2	ff3499525313d08b3f4b29100b0c31234f518ba48fac65c851a75a57c52411ae	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:17:19Z	A1	r2.d11cl.c.v1.jsonl	6	3	8283a9bc8c8423176ccbaf577108491346c731f906556c8fccc37f2bc99b9560	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:17:19Z	A1	r2.d11sync.c.v1.jsonl	9	1	13753a3333883b78551ed364578deb9243e7788ae0d30c38b9ec86989f2d392f	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:21:34Z	A1	r2.vktri.u.v1.jsonl	1	1	969e109ddf6649d1908fe5c1cb714bfd597abdff3e38384b8a7a4d078ca45b22	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:21:34Z	A1	r2.vkcl.u.v1.jsonl	2	1	9e5bcc981fd5e4e2d336de6ca326b65ee1c1e01b7f225b28251d36540ca8cf8e	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:21:21Z	A1	r2.vktri.c.v1.jsonl	1	1	ecbe6933d4bb920c8460998b9624400a36a34bda0e2532114c504b7b7676fc2a	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:21:21Z	A1	r2.vkcl.c.v1.jsonl	2	1	d9ca1722c8814d4d66e6199ad7462b6de6b6dbcc776501ea6c0b72e8413efbc2	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:44:17Z	A2	r1.d11tri.u.f1.jsonl	1	2	a73757152e68aaeb19aceffd7f1ef74c729627655f394da195bcde4326372885	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:44:17Z	A2	r1.d11opq.u.f1.jsonl	3	1	fb1167f6cdf8126cd19a52a1307f546db70a9c972ffd0959ce71f024eca6b245	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:44:17Z	A2	r1.d11fill.u.f1.jsonl	4	2	d803b109eec3252cbef3b75709a6e7bb784b7c4f518cf887b0559d0bcfd73efd	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:44:17Z	A2	r1.d11cl.u.f1.jsonl	6	3	cd4652afbeff64fc860bf94daaec082b5e0d376801ac9a25a28719801ac5c79a	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:42:28Z	A2	r1.d11tri.c.f1.jsonl	1	2	6a886970ba6bd82bece41709cd13146b110b543c4835a2662b9df13e8b445e33	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:42:28Z	A2	r1.d11opq.c.f1.jsonl	3	1	9a328e3e5e0c365393aa0100137f628f414e269aad342e1ab7f625af6bf04626	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:42:28Z	A2	r1.d11fill.c.f1.jsonl	4	2	c732886daa07f68d2df4e3840332e3e9d5b8ba2b9a5085f5e8fe23376fb84d2f	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:42:28Z	A2	r1.d11cl.c.f1.jsonl	6	3	21c1dc111c0855d5cc426a1a15f606681731cd5ca2b8b72ac00f61a7e2dacb5c	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:42:28Z	A2	r1.d11sync.c.f1.jsonl	9	1	c63216338cbdca6550ecd558b67bd157e4626284c438b63b39971ecc7cdb6f71	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:46:41Z	A2	r1.vktri.u.f1.jsonl	1	1	8723a6c95e751816f72ddab79d16568e231a6cbd72accd67ba96e3cf7421081f	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:46:41Z	A2	r1.vkcl.u.f1.jsonl	2	1	0c326f81c4655f17361c32c01cb6be9623df7c10fb650870c85c67b2de85789f	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:46:29Z	A2	r1.vktri.c.f1.jsonl	1	1	429724391980c4eb933c01fcfd87c2ca635c2f6710a0350029e1613182b5cde0	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:46:29Z	A2	r1.vkcl.c.f1.jsonl	2	1	efd2b7a38aa30bd753645d03980d903ae0334b87caf917b06f69dc8cb93f7018	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:44:22Z	A2	r1.d11tri.u.v0.jsonl	1	2	28ffafcc02da69d817c1a64835d702394db6588dcb813dd0f8f960f68a0e64c6	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:44:22Z	A2	r1.d11opq.u.v0.jsonl	3	1	2f9ab3ec8b8a3e92737dded15c489656ae1c02e95d42d89097d83c918db7d922	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:44:22Z	A2	r1.d11fill.u.v0.jsonl	4	2	feff3ad3aafa43d90aabc645de6c5488f696532dbd2762d0fc793d1e509b070f	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:44:22Z	A2	r1.d11cl.u.v0.jsonl	6	3	8515ba4afe2f41bd4ee7584968db45623235ac73b109e7a0e41f01fc6c34940b	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:42:33Z	A2	r1.d11tri.c.v0.jsonl	1	2	881b42ecb390ada4a636c813eb4531bdfc31a97973da9c085c7d271ec7ccb5c0	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:42:33Z	A2	r1.d11opq.c.v0.jsonl	3	1	9bed7bf608bab55497b7f11f21e3e59aab39408dd533f738a42c689d4c4f9f6c	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:42:33Z	A2	r1.d11fill.c.v0.jsonl	4	2	0e4eb24b771dfd6588fcd35a92618feb3efef4456ff0c46365e4b6806cd6f05f	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:42:33Z	A2	r1.d11cl.c.v0.jsonl	6	3	684a98a178ccf6b45f9358bf382b685a1bf1d9582531be017d2aad224614c271	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:42:33Z	A2	r1.d11sync.c.v0.jsonl	9	1	2d5959b39df3a319388ece0c56f67440f6fe8849145e3fd40f5f976fce5addcd	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:46:44Z	A2	r1.vktri.u.v0.jsonl	1	1	6292b70ab51d5436c3ad8cda4479e1b1910a392601f6f687bab8d3c4b7ca954c	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:46:44Z	A2	r1.vkcl.u.v0.jsonl	2	1	add37530180ab5ef15841f42e2cfcba102c7f481c7aa4609bbcefd0113aa30ea	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:46:31Z	A2	r1.vktri.c.v0.jsonl	1	1	53474a33ad321290d6ed80a66acdef682dee0a4fbc5ecf470043256ca34feac4	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:46:31Z	A2	r1.vkcl.c.v0.jsonl	2	1	db6d13f1e2cd32303d8013e0c29aba48bb8c1db094c725ba0f7e6a54e372a860	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:44:13Z	A2	r1.d11tri.u.v1.jsonl	1	2	60007da0186e92ef705bc6769227083a69b2cf054d6206d84e6fa0c34d46c78f	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:44:13Z	A2	r1.d11opq.u.v1.jsonl	3	1	1d662aa93b0cdc84060371012a069295e5c7380605560feee587b7a52e5423fc	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:44:13Z	A2	r1.d11fill.u.v1.jsonl	4	2	c850ff5f7bbf5f78ce2629cac0939094902e6498bc515d8a06e025e8ae7806fc	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:44:13Z	A2	r1.d11cl.u.v1.jsonl	6	3	05914e900de13b018ad1677631e4aa31db26f0dd80906915c68c72ad03072f82	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:42:24Z	A2	r1.d11tri.c.v1.jsonl	1	2	d889673cc1325d922af0b2e76d2460687ab19f3a55eb927e83a7cf1261c36e87	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:42:24Z	A2	r1.d11opq.c.v1.jsonl	3	1	35742d9c3f4170bce57503d3635fb9439c1201e3a667d4446fc3728f2c860785	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:42:24Z	A2	r1.d11fill.c.v1.jsonl	4	2	11349729b4ee252cea77224b6d887ff2f662c1f8ec48fe706bd8bf2186b7de0c	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:42:24Z	A2	r1.d11cl.c.v1.jsonl	6	3	16e4c134bf04a9f2a35f9f0baec0e46e4bba81fd237b2ee70add49ca3abed465	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:42:24Z	A2	r1.d11sync.c.v1.jsonl	9	1	7a954d089c473a3ee039f71671e2728992a8aca13e14b8b90613fdc6a2511a05	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:46:39Z	A2	r1.vktri.u.v1.jsonl	1	1	9d661dbc77931d361d67753157236fb88e6e6e5dabec1945f82373a3b0981521	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:46:39Z	A2	r1.vkcl.u.v1.jsonl	2	1	2a5337aa65ec24e7a65ab60af0899fa3e3797d19ebba68b3ce35ed4ead8b4691	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:46:26Z	A2	r1.vktri.c.v1.jsonl	1	1	de3453aedd5dc0d85b4943f74dace6e9d52fe433567bd60edb2079bef4a8be45	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:46:26Z	A2	r1.vkcl.c.v1.jsonl	2	1	d46c43351657f7dbe94ee1e3482376aebaccc60bf450da6b5267b2ea55345ce7	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:49:20Z	A2	r2.d11tri.u.f1.jsonl	1	2	d89b16c0cd396ddc1eb4413d38bb4417ae78e040a211addb50a264ce7ba57470	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:49:20Z	A2	r2.d11opq.u.f1.jsonl	3	1	77aee57865ca142240fd60d1a238b5b23e65e9c0e7fa503f2acdf4415282d6cc	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:49:20Z	A2	r2.d11fill.u.f1.jsonl	4	2	b2a4debcabc209c0e6e5bc35df828ebde61357c86d80b7b894a31df447ccad49	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:49:20Z	A2	r2.d11cl.u.f1.jsonl	6	3	e4c3544e8f137ade446f435756d47a85f958845f6db25b6289d9d9fbc9f0234a	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:47:26Z	A2	r2.d11tri.c.f1.jsonl	1	2	d2fc1e8c7c7ca68d466a3b36bd220fa821cbc078cfe91fcb57ef5f903e4eed19	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:47:26Z	A2	r2.d11opq.c.f1.jsonl	3	1	5bccbba728b9db26c34ffe8f7caba9e5295141b1c221c9cf4bb683627311da51	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:47:26Z	A2	r2.d11fill.c.f1.jsonl	4	2	d1c6fc6a7ef70e72122d795bbaed224159110ecafe23ae7cac0c961475fede8b	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:47:26Z	A2	r2.d11cl.c.f1.jsonl	6	3	89137c86ccb3207d90cf52fc635841865bf3c81bd0f0a10197242275089dfcc9	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:47:26Z	A2	r2.d11sync.c.f1.jsonl	9	1	448c4d0bc0d80fdb27b884fb869f1072db8865bc93db494d1b8b2f63c95aa1c2	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:51:43Z	A2	r2.vktri.u.f1.jsonl	1	1	de45a2013d29e181bbf3cf968fa58edf3110f4e777607cfb5cde451d9b7a98cf	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:51:43Z	A2	r2.vkcl.u.f1.jsonl	2	1	a6ded46d80e55958125fcaa080f2daa9007458b3e249c27578b36c18114b9df0	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:51:26Z	A2	r2.vktri.c.f1.jsonl	1	1	1307b88058ccd1e67b9757e0ffaf0ddc1f6933983d64582d0e7f601cde4baa61	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:51:26Z	A2	r2.vkcl.c.f1.jsonl	2	1	166c8b90306a7a72e2bed189776f6d0dcc00841dd75c79b8defcde4b30edded1	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:49:15Z	A2	r2.d11tri.u.v0.jsonl	1	2	1349ef52293d89075bd29bb508ccf427ffb502c28175863242169c2b6ce62492	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:49:15Z	A2	r2.d11opq.u.v0.jsonl	3	1	10e572eea504b1cde11cd9762afe5763975a440a1bdc21867e7a6fcd8e30d0b0	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:49:15Z	A2	r2.d11fill.u.v0.jsonl	4	2	d27f307b0eb84511750067daa2d852a218e1fe4a297020212a83c626f4317706	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:49:15Z	A2	r2.d11cl.u.v0.jsonl	6	3	0e0e897c46c90a0dc1ab8020840b84c1cbab1b6b232209c35815e4b077bba11b	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:47:21Z	A2	r2.d11tri.c.v0.jsonl	1	2	b26e3bd0418e19a981c8b85ef777c155eebd3a9137804616018a99580fb19f60	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:47:21Z	A2	r2.d11opq.c.v0.jsonl	3	1	e326e8d6f5e086caf4b81660dc2b73ba4faac6fdfc5b08f6abfb5d5b2c5684ee	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:47:21Z	A2	r2.d11fill.c.v0.jsonl	4	2	2eded2d8617e70e7135b9b2c5a39d588c19a586f289aababc52a33d496853602	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:47:21Z	A2	r2.d11cl.c.v0.jsonl	6	3	7ec55b5865634f095a3e05e6d74e22294e20d1ebe4ecfaa9c3e6e0860c82340b	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:47:21Z	A2	r2.d11sync.c.v0.jsonl	9	1	80630433c014ff8fc9d19b29e2dc53124c37814d899d010ef1733718a972b244	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:51:41Z	A2	r2.vktri.u.v0.jsonl	1	1	a4b54afcbc204feb4eecaeae5c65aafd2f949de3341bcf61b8e78d641ad19a57	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:51:41Z	A2	r2.vkcl.u.v0.jsonl	2	1	469ce95aef93fec9fc79cb6cf23f79d995acd813c88d28c596e26340e6191e97	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:51:24Z	A2	r2.vktri.c.v0.jsonl	1	1	d2fc343e078ed10e40d4702ac596f153c701cdbd097e2b03a0391c4a8643a248	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:51:24Z	A2	r2.vkcl.c.v0.jsonl	2	1	e47da6024b59f68f4bd835757fca0cf93bb1f46cfb76187ef70b2b1b539c2f17	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:49:25Z	A2	r2.d11tri.u.v1.jsonl	1	2	0b809a1cc58c35483d482e2251af5c02afb387c4e0c333056c34f661c8012fcc	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:49:25Z	A2	r2.d11opq.u.v1.jsonl	3	1	e9cad341032ace35bb684540eeb986b3aaed290f14f0adb83f913f54124277d9	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:49:25Z	A2	r2.d11fill.u.v1.jsonl	4	2	2ec394bf9cbab8aefaeb1d0791f44ba8f320d4649ab032871ec8f2fe30752f5f	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:49:25Z	A2	r2.d11cl.u.v1.jsonl	6	3	8c6c20ec8677d8e3edc170316f4ecb8fbe1d9662ddc3d69be34642adb2d6ca15	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:47:31Z	A2	r2.d11tri.c.v1.jsonl	1	2	c2451de9d9a24a4552ef73c75726fc9fdeded28e04b145ae0b9c3e35f563beba	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:47:31Z	A2	r2.d11opq.c.v1.jsonl	3	1	f8c12fae041e422c1f5eaa378eb50815e43aa802c138cc960f149de6334d690c	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:47:31Z	A2	r2.d11fill.c.v1.jsonl	4	2	1e120785bd5379a9aa764f3acbe3196b1209f49ae796c04a9f1eacbb9808e56e	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:47:31Z	A2	r2.d11cl.c.v1.jsonl	6	3	0ac0b9f284a65b4aaefa0958feda097337889827a4949ef25b3809d9a50b21d0	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:47:31Z	A2	r2.d11sync.c.v1.jsonl	9	1	225e12438af689336ade3091a65b5733fa5157419893fccebe923f6cf28a399f	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:51:46Z	A2	r2.vktri.u.v1.jsonl	1	1	86725689fc1f303082e920b6f51a3332b31f518eb4528bafcf5cba05357dafa9	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:51:46Z	A2	r2.vkcl.u.v1.jsonl	2	1	619ef20a6a03282e56115a7c7adb4e577771aeca91f4f2b19f29d130fd89fc51	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:51:28Z	A2	r2.vktri.c.v1.jsonl	1	1	86a657acc231b1f3ab7e9fc93686f12aa2eafc3f4cac42bd1136740a7bdde615	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:51:28Z	A2	r2.vkcl.c.v1.jsonl	2	1	c4c03bd3bd9eebbd7b3a856c342643407a22afc45ef5f73daea3fe93fd3b8100	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:30:23Z	B	r1.d11tri.u.f1.jsonl	1	2	8953254034acbe65510975c32d80b672afb0fd288f0ba966b406cd40be6cabf9	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:30:23Z	B	r1.d11opq.u.f1.jsonl	3	1	c070edc19e5172c0142d3260e12d5da383c12994680500aea95aea1802386e6e	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:30:23Z	B	r1.d11fill.u.f1.jsonl	4	2	2703fdd6b30bea0cfee50349c4036b5edafe81c37fbdfcacc8b22d616fc8fd94	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:30:23Z	B	r1.d11cl.u.f1.jsonl	6	3	6e9fa258d24a5eae28aa891b0e4bae23afd6fdca5a442c8c214b6a7064c19eca	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:28:34Z	B	r1.d11tri.c.f1.jsonl	1	2	2547494a43042c5ece8cd44e1ea10ef4b39bce15e83e71bc7f5e9b405f2a7825	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:28:34Z	B	r1.d11opq.c.f1.jsonl	3	1	aefd6ff80a07556b6e208d491e1b5ce1a762c26e0ef2227f9827fc75a3c600b6	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:28:34Z	B	r1.d11fill.c.f1.jsonl	4	2	8f1b38c8909b2bbd90c68b2ffcd4d479eac1ba00830b2d423ad1855e5fde8a19	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:28:34Z	B	r1.d11cl.c.f1.jsonl	6	3	c98f14177c68a7d47c0a375af9759af17918fd0575cde3336fe50d1d18e025df	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:28:34Z	B	r1.d11sync.c.f1.jsonl	9	1	6fdf9d2312c32cc6245a5c965a845e1f45ef38ef95142bd7324994565fb55061	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:32:37Z	B	r1.vktri.u.f1.jsonl	1	1	642bdd63555db4c46674b97e75faf49fd1b80399fbeafdf5807b771a82ab1d9f	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:32:37Z	B	r1.vkcl.u.f1.jsonl	2	1	a3e8d20d11bfffcdefde6c24e4a6cc4aadcb79a32beab6819a592a24cce0d14f	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:32:19Z	B	r1.vktri.c.f1.jsonl	1	1	f97727ca0e78998b1301fa21ef3b2e3ab63896bb5a4520e63c1e111c0e8cbe38	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:32:19Z	B	r1.vkcl.c.f1.jsonl	2	1	965276450bb6deb7fa63bd46b21eead93a7232a1225ffd2749220999635ad2db	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:30:28Z	B	r1.d11tri.u.v0.jsonl	1	2	87199b65e719cb7e66e5bb2e1cae737ad500fdcab60090bc6a73626508a17501	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:30:28Z	B	r1.d11opq.u.v0.jsonl	3	1	cb5e11bfa3c39a789ad70d0d3656eca75cf390eb1f0c7696d575a7712f9c0fcb	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:30:28Z	B	r1.d11fill.u.v0.jsonl	4	2	0c6cd5a1f7e8b898361757e81a6e04c97e0347c45cb0da0be337215ad1c6598b	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:30:28Z	B	r1.d11cl.u.v0.jsonl	6	3	3bc6ce3bb21c779097ab5f0234cf0bfa79251bad1a4a6edeec35bfc86eca3d76	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:28:39Z	B	r1.d11tri.c.v0.jsonl	1	2	0afa9359d2bcdc2d84a82a240ca6bde3b9e54e3b218d06f5052a9b050d5f50cd	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:28:39Z	B	r1.d11opq.c.v0.jsonl	3	1	0ffbb61addd06683ca21395caa7faccc2f6640760977206aaa7492242237e805	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:28:39Z	B	r1.d11fill.c.v0.jsonl	4	2	9e0fbcc6a6c080e39f26e74bacae4bad89736ae07587c777b88adaeba3f44041	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:28:39Z	B	r1.d11cl.c.v0.jsonl	6	3	6537635de540905d88b7c466f519e74b95173df336cc8a2dd5c80c4de95d1cac	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:28:39Z	B	r1.d11sync.c.v0.jsonl	9	1	a7154ab164934675b917eaf11b56537eca01174a64d96c9cf59987144b741d91	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:32:39Z	B	r1.vktri.u.v0.jsonl	1	1	ef91359488329d4f4936e4b1c02b68831a8d7b380de2ae7e53dea2d88c10891d	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:32:39Z	B	r1.vkcl.u.v0.jsonl	2	1	cf9841834ab4bef9ed4e68d1daa5689a2c8c63bc9d0b43538b7f2ee8af0ac709	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:32:22Z	B	r1.vktri.c.v0.jsonl	1	1	32f5d12ee162a11166acbf890d67794e654cadac438c892757f0bc45cda5a6be	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:32:22Z	B	r1.vkcl.c.v0.jsonl	2	1	f5625c59254a6558d1feb1d267e854654800e1e30fcbbb82327a639b03bfcf05	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:30:18Z	B	r1.d11tri.u.v1.jsonl	1	2	ab6e9436885ddb719b40957d517617f0042e28ca4f557f55e4691667dd2331fb	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:30:18Z	B	r1.d11opq.u.v1.jsonl	3	1	46ef9951548688fc414d0ae5453efa808f0892368df09f59b8fa970da99a0ca6	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:30:18Z	B	r1.d11fill.u.v1.jsonl	4	2	5cd4384cf10ac511c1f7baca2a938f8b7085f75435c58f7518bf07d9930e09b1	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:30:18Z	B	r1.d11cl.u.v1.jsonl	6	3	1ed4008c7ba83da411c1d5727c8eaf744516e49481788b66c97dfa75a83c868d	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:28:29Z	B	r1.d11tri.c.v1.jsonl	1	2	e1f1bf81ee3df051cf385641dbd54a4429184c42e57f897e5e801bc861692907	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:28:29Z	B	r1.d11opq.c.v1.jsonl	3	1	1f04ee97165ac6cd140f45681acc8867b4e9f55f350b3a0c0963d55590994d00	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:28:29Z	B	r1.d11fill.c.v1.jsonl	4	2	585ca4eb78207854b720a4d9d9d60d0f9fce56097f5d57eafee26da6be25dff8	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:28:29Z	B	r1.d11cl.c.v1.jsonl	6	3	57d42766b194a0ef23f53ee8ce52162e15aa356bb1a831afea28aeef14690475	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:28:29Z	B	r1.d11sync.c.v1.jsonl	9	1	c807cc461544f7f353b293f8308bd944c46a9754234849b35480650cbe44afd9	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:32:34Z	B	r1.vktri.u.v1.jsonl	1	1	7d4cf1f8ee8e56f7ec8d3c82bb15cb6e95234a81ced3d3963baa624ef05f0823	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:32:34Z	B	r1.vkcl.u.v1.jsonl	2	1	e6fac10155f621bed22b77fe3b80688a20f5ffbd2dc6a9cc95540f7f377e7886	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:32:17Z	B	r1.vktri.c.v1.jsonl	1	1	ddde91acc107b132f49ce5bbed85d05abeb729ad62046fb59f68253bbd6498c6	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:32:17Z	B	r1.vkcl.c.v1.jsonl	2	1	70d6b3d7f3c1ea858337108ad2f666ae403d57c3b98a00480b8c274e03fc3668	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:35:10Z	B	r2.d11tri.u.f1.jsonl	1	2	9ce11e97e523e176888fa338ee50113c5063ff84bf38cdb56ff337b321839bfd	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:35:10Z	B	r2.d11opq.u.f1.jsonl	3	1	8786b6b9798c2b137b7bb8f218252a0fa023a165e26bdae79bac274469450f61	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:35:10Z	B	r2.d11fill.u.f1.jsonl	4	2	b233fea1a72ed3607391eaff2ac69bb90b2b0483a79a818ec5fee7100c7fedb4	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:35:10Z	B	r2.d11cl.u.f1.jsonl	6	3	4394b570d193ac66830dddb486ae231e6909857fc36cc8eb0d82a45307efaca5	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:33:16Z	B	r2.d11tri.c.f1.jsonl	1	2	1397efefe7f7f11a51a1074f5c8f5676013fdc5ce64507a8598942cf84cf4f24	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:33:16Z	B	r2.d11opq.c.f1.jsonl	3	1	b58cf412c69d332f2253e781fa728fa1eff94f5f95423d29108298d6b218ac05	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:33:16Z	B	r2.d11fill.c.f1.jsonl	4	2	43bb913139d95506ecce633318d5e04b458e087530403447b9898d0242c369bd	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:33:16Z	B	r2.d11cl.c.f1.jsonl	6	3	993fa584dee9457c4a4e80c40c80b07951cb8082f3a6502013f85c3bb79f0b7e	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:33:16Z	B	r2.d11sync.c.f1.jsonl	9	1	8b9362668c8d6c5e712eea0f8f5a8b973b89aa8603e303e2a40af8ce5446bb7f	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:37:29Z	B	r2.vktri.u.f1.jsonl	1	1	8fdcd143fb0760ade880695b660ac452099a625b2ad80f168dcde9bf06ed55b3	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:37:29Z	B	r2.vkcl.u.f1.jsonl	2	1	df16da0afaa33fd61abe19222145d3582150edc7deedeb2385d71eab30ce6109	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:37:17Z	B	r2.vktri.c.f1.jsonl	1	1	d2f37b32e252514e2f82e4aad173aaac8f056880cf3ba36817cf168141482e29	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:37:17Z	B	r2.vkcl.c.f1.jsonl	2	1	2966da5bea488ef83a39c08a55c8237a0967e4ab84cd4df48cc9edf4b75d5b1b	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:35:06Z	B	r2.d11tri.u.v0.jsonl	1	2	e2d5e42c93feb9a93f28d038e6d65416372022207616c12838c6bb627ccc9c4f	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:35:06Z	B	r2.d11opq.u.v0.jsonl	3	1	533b67b27154d44c5d9b4ac57449ca36c404b5d3e4a4eb0d377c61538637db77	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:35:06Z	B	r2.d11fill.u.v0.jsonl	4	2	7f3e776fe9a84961a7a1598fb43b7c9c7d7807135b6c3d297ad6bc7b4ab951b5	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:35:06Z	B	r2.d11cl.u.v0.jsonl	6	3	ad5ea9a08b9f39c0bb109cf2f2749308c4c40679e408c248bc95ca6a37b6856e	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:33:11Z	B	r2.d11tri.c.v0.jsonl	1	2	f3a12aab386ad8fc32760fbb8e021b1b3732c7d6997a3e39542e926535bf09e9	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:33:11Z	B	r2.d11opq.c.v0.jsonl	3	1	d778a800abc379dd302bc1f3e09ff475484b1835373c7515c7157031072c1a6e	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:33:11Z	B	r2.d11fill.c.v0.jsonl	4	2	48e6537cf5012267d79a5d093cf6d556c06aefe9db9e4883d17bbed21bac1b21	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:33:11Z	B	r2.d11cl.c.v0.jsonl	6	3	3674191b4bc840fc5cbc60910fbba928e33a3ea9dda77fe9ce9c83006bb23dfa	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:33:11Z	B	r2.d11sync.c.v0.jsonl	9	1	976b9537aee342eaf0dd7a1f3c682c93b2a74e13ba29e36051821f9d5a0b25f7	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:37:27Z	B	r2.vktri.u.v0.jsonl	1	1	4f4473883599b19c1ca485654816d31cdbd07b3aa634cafa02847e244be4af5f	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:37:27Z	B	r2.vkcl.u.v0.jsonl	2	1	77bc80bfa3b0d17e600b323c4570a5b09bb98c6749cc29034a78ab60a3deab42	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:37:14Z	B	r2.vktri.c.v0.jsonl	1	1	f5b4f8b449ff302e6ff073d3f57f937bacddfff724e13a25508f1be8050fe845	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:37:14Z	B	r2.vkcl.c.v0.jsonl	2	1	e16961e321fcad9de8f1a8b1420d974339cdb07b56c86e491892047ed98e4b38	--test compute.light --depths 1 --verify
+neo/d3d11/2026-12-04T20:35:15Z	B	r2.d11tri.u.v1.jsonl	1	2	2713d3449fd4db47594580ec42e8745dc63a8c08ba75016b822a3be834394179	--test render.light --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:35:15Z	B	r2.d11opq.u.v1.jsonl	3	1	456986a6f127aed5c5360c4a2215a2d503db22c7209bf92f5b61e25ae8cad44c	--test render.heavy --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:35:15Z	B	r2.d11fill.u.v1.jsonl	4	2	09c033edf97cd1e6a6061a9bea093a6c499220fac27806d56bd12c1ed1a4f308	--test render.heavy --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:35:15Z	B	r2.d11cl.u.v1.jsonl	6	3	4225568e6b92c1040a038683e8100e007c3b82aacf6024068eb38f2259ea69b3	--test compute.light --depths 1,8,32
+neo/d3d11/2026-12-04T20:33:21Z	B	r2.d11tri.c.v1.jsonl	1	2	5ad78bb00f5b5e8b6bb59bfba248608964a2b2245bc9a1aa04b6e92353c7a3ec	--test render.light --verify --param kind=tri --depths 8,32
+neo/d3d11/2026-12-04T20:33:21Z	B	r2.d11opq.c.v1.jsonl	3	1	3de8a89ab9974d04e48f5f8012d0702a265a8f7ebc25769676bf6a38de6563fe	--test render.heavy --verify --param kind=opaque --param res=1080p --depths 4
+neo/d3d11/2026-12-04T20:33:21Z	B	r2.d11fill.c.v1.jsonl	4	2	36c74dc842cc5976bbd11f52d15bf2110176c19608a0a2236cbe7b63fa683b8a	--test render.heavy --verify --param kind=fill --param res=1080p --depths 1,4
+neo/d3d11/2026-12-04T20:33:21Z	B	r2.d11cl.c.v1.jsonl	6	3	6f0b9d6c6a0a213671df52692c6a84c41bb9cfaa0b27c94e534d9d9ce1bd6cbf	--test compute.light --verify --depths 1,8,32
+neo/d3d11/2026-12-04T20:33:21Z	B	r2.d11sync.c.v1.jsonl	9	1	3ce3a86f01f4b88064dc958fc577dec7b2b95523d055ab28dd03d4880cc9dc93	--test sync.signal --verify --param kind=host
+neo/vulkan/2026-12-04T20:37:32Z	B	r2.vktri.u.v1.jsonl	1	1	e81ed15cb26720f7480d945452e43797d13fb33ad15cd3aa0a4265c07280bfad	--test render.light --param kind=tri --depths 8
+neo/vulkan/2026-12-04T20:37:32Z	B	r2.vkcl.u.v1.jsonl	2	1	322451f9504574a4e2dbce253ad0e516746fe9914578996ecbdf82976799f2b1	--test compute.light --depths 1
+neo/vulkan/2026-12-04T20:37:19Z	B	r2.vktri.c.v1.jsonl	1	1	fb38d48ff9ed29c3f09ce50fb560da0bbb90739f016cccf19bcab2ba0a7977ac	--test render.light --param kind=tri --depths 8 --verify
+neo/vulkan/2026-12-04T20:37:19Z	B	r2.vkcl.c.v1.jsonl	2	1	787cd094df43c64a9888ccfeee127b4661905137859fc98e54c25cb32f8498da	--test compute.light --depths 1 --verify
