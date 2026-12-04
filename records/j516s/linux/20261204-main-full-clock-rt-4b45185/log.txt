@@ -1,0 +1,374 @@
+### 15:53:22 rt rt.scene --param preset=raster
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 104.5 ms
+check: CPU reference in 95.2 ms
+### 15:53:32 rt rt.scene --param preset=light --depths 1,2
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 31961 unique tris, 261693 instanced tris, 80 instances, 22 BLAS
+pipelines created in 0.5 ms
+check: CPU reference in 13.8 ms
+### 15:53:51 rt rt.scene --param preset=medium --depths 1,2,3
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.8 ms
+check: CPU reference in 116.2 ms
+### 15:54:21 rt rt.scene --param preset=solarbay
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 349350 unique tris, 9170400 instanced tris, 400 instances, 28 BLAS
+pipelines created in 0.7 ms
+check: CPU reference in 132.4 ms
+### 15:54:31 rt rt.scene --param preset=heavy
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 609398 unique tris, 15437504 instanced tris, 528 instances, 32 BLAS
+pipelines created in 0.7 ms
+check: CPU reference in 280.4 ms
+### 15:54:41 rt rt.scene --param preset=extreme
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 1692233 unique tris, 30713043 instanced tris, 528 instances, 40 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 763.7 ms
+check: sample 996 (pixel 1460,620): gpu hdr 5c000005 cnt 00050901, cpu hdr 5c000005/ff000007 cnt 00040801/00ffffff
+check:   ray 0: gpu c00001d3 51933, cpu c00001d3 51933 (mask ffffffff 00000000)
+check:   ray 1: gpu c0000027 58039, cpu 00000000 0 (mask ffffffff ffffffff)
+check:   ray 2: gpu 00000000 0, cpu ffffffff 4294967295 (mask ffffffff ffffffff)
+check:   ray 3: gpu c00001d3 52278, cpu c00001d3 52278 (mask ffffffff 00000000)
+check:   ray 4: gpu 00000000 0, cpu 00000000 0 (mask ffffffff ffffffff)
+check:   ray 5: gpu ffffffff 4294967295, cpu ffffffff 4294967295 (mask ffffffff ffffffff)
+check:   ray 6: gpu c00001d3 52279, cpu c00001d3 52279 (mask ffffffff 00000000)
+check:   ray 7: gpu 00000000 0, cpu 00000000 0 (mask ffffffff ffffffff)
+check:   ray 8: gpu ffffffff 4294967295, cpu ffffffff 4294967295 (mask ffffffff ffffffff)
+check:   ray 9: gpu c00001d3 54003, cpu c00001d3 54003 (mask ffffffff 00000000)
+check:   ray 10: gpu 00000000 0, cpu 00000000 0 (mask ffffffff ffffffff)
+check:   ray 11: gpu ffffffff 4294967295, cpu ffffffff 4294967295 (mask ffffffff ffffffff)
+check: sample 1060 (pixel 1460,660): gpu hdr 5c000005 cnt 00060901, cpu hdr 5c000005/ff000007 cnt 00040801/000000ff
+check:   ray 0: gpu 400001d3 46428, cpu 400001d3 46428 (mask ffffffff 00000000)
+check:   ray 1: gpu 00000000 0, cpu 00000000 0 (mask 00000000 00000000)
+check:   ray 3: gpu c00001d3 47461, cpu c00001d3 47461 (mask 3fffffff 00000000)
+check:   ray 4: gpu 00000000 0, cpu 00000000 0 (mask 00000000 00000000)
+check:   ray 6: gpu 400001d3 47465, cpu 400001d3 47465 (mask ffffffff 00000000)
+check:   ray 7: gpu 00000000 0, cpu 00000000 0 (mask ffffffff ffffffff)
+check:   ray 8: gpu ffffffff 4294967295, cpu ffffffff 4294967295 (mask ffffffff ffffffff)
+check:   ray 9: gpu c00001d3 45376, cpu c00001d3 45376 (mask ffffffff 00000000)
+check:   ray 10: gpu c000014c 51412, cpu 00000000 0 (mask ffffffff ffffffff)
+check:   ray 11: gpu 40000108 57108, cpu ffffffff 4294967295 (mask ffffffff ffffffff)
+### 15:54:53 rt rt.scene --param preset=medium --param trace=pipeline
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 120.5 ms
+check: CPU reference in 117.4 ms
+### 15:55:03 rt rt.scene --param preset=solarbay --param trace=pipeline
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 349350 unique tris, 9170400 instanced tris, 400 instances, 28 BLAS
+pipelines created in 2.2 ms
+check: CPU reference in 129.4 ms
+### 15:55:13 rt rt.scene --param preset=light --stamps frame --tag stamps-frame
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 31961 unique tris, 261693 instanced tris, 80 instances, 22 BLAS
+pipelines created in 0.5 ms
+check: CPU reference in 14.9 ms
+### 15:55:22 rt rt.scene --param preset=medium --stamps frame --tag stamps-frame
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 106.2 ms
+### 15:55:32 rt rt.asbuild --param kind=blas --param tris=1024
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:55:35 rt rt.asbuild --param kind=blas --param tris=4096
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:55:37 rt rt.asbuild --param kind=blas --param tris=16384
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:55:39 rt rt.asbuild --param kind=blas --param tris=65536
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:55:42 rt rt.asbuild --param kind=blas --param tris=262144
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:55:44 rt rt.asbuild --param kind=blas --param tris=1048576
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:55:47 rt rt.asbuild --param kind=blas --param build=fastbuild --param tris=65536
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:55:49 rt rt.asbuild --param kind=blas --param build=fastbuild --param tris=1048576
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:55:51 rt rt.asbuild --param kind=blas --param compact=1 --param tris=65536
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:55:54 rt rt.asbuild --param kind=blas --param compact=1 --param tris=1048576
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:55:56 rt rt.asbuild --param kind=refit --param tris=65536
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:55:59 rt rt.asbuild --param kind=refit --param tris=1048576
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:56:01 rt rt.asbuild --param kind=tlas --param tris=256
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:56:03 rt rt.asbuild --param kind=tlas --param tris=4096
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:56:06 rt rt.asbuild --param kind=tlas --param tris=65536
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:56:08 rt rt.rays --param preset=medium --param kind=coherent --depths 1,2,4,8,16,32,64
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:56:25 rt rt.rays --param preset=medium --param kind=incoherent --depths 1,2,4,8,16,32,64
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:56:41 rt rt.rays --param preset=medium --param kind=coherent --param rays=1048576 --depths 1,4
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:56:46 rt rt.rays --param preset=medium --param kind=incoherent --param rays=1048576 --depths 1,4
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+### 15:56:51 rt rt.scene --tag sweep:res --param preset=medium  --param res=1280x720 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 137.9 ms
+### 15:56:56 rt rt.scene --tag sweep:res --param preset=medium  --param res=1920x1080 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 115.1 ms
+### 15:57:01 rt rt.scene --tag sweep:res --param preset=medium  --param res=2560x1440 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 102.1 ms
+### 15:57:07 rt rt.scene --tag sweep:res --param preset=medium  --param res=3840x2160 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 89.7 ms
+### 15:57:12 rt rt.scene --tag sweep:reflective --param preset=medium  --param reflective=0 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 109.7 ms
+### 15:57:17 rt rt.scene --tag sweep:reflective --param preset=medium  --param reflective=0.25 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 115.4 ms
+### 15:57:23 rt rt.scene --tag sweep:reflective --param preset=medium  --param reflective=0.5 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.7 ms
+check: CPU reference in 117.2 ms
+### 15:57:28 rt rt.scene --tag sweep:reflective --param preset=medium  --param reflective=0.75 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 121.3 ms
+### 15:57:33 rt rt.scene --tag sweep:reflective --param preset=medium  --param reflective=1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.7 ms
+check: CPU reference in 123.3 ms
+### 15:57:39 rt rt.scene --tag sweep:rpp --param preset=medium  --param rpp=1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.7 ms
+check: CPU reference in 106.1 ms
+### 15:57:44 rt rt.scene --tag sweep:rpp --param preset=medium  --param rpp=2 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 1.2 ms
+check: CPU reference in 123.6 ms
+### 15:57:49 rt rt.scene --tag sweep:rpp --param preset=medium  --param rpp=4 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 1.2 ms
+check: CPU reference in 139.1 ms
+### 15:57:55 rt rt.scene --tag sweep:rpp --param preset=medium  --param rpp=8 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 157.6 ms
+### 15:58:00 rt rt.scene --tag sweep:bounces --param preset=medium  --param bounces=1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.7 ms
+check: CPU reference in 116.0 ms
+### 15:58:06 rt rt.scene --tag sweep:bounces --param preset=medium  --param bounces=2 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 119.0 ms
+### 15:58:11 rt rt.scene --tag sweep:bounces --param preset=medium  --param bounces=3 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 122.4 ms
+### 15:58:16 rt rt.scene --tag sweep:bounces --param preset=medium  --param bounces=4 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 123.7 ms
+### 15:58:22 rt rt.scene --tag sweep:bounces --param preset=medium  --param bounces=6 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 113.6 ms
+### 15:58:27 rt rt.scene --tag sweep:shadows --param preset=medium  --param shadows=0 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 107.0 ms
+### 15:58:32 rt rt.scene --tag sweep:shadows --param preset=medium  --param shadows=1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 120.2 ms
+### 15:58:38 rt rt.scene --tag sweep:tmax --param preset=medium  --param tmax=25 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.7 ms
+check: CPU reference in 115.8 ms
+### 15:58:43 rt rt.scene --tag sweep:tmax --param preset=medium  --param tmax=100 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 118.3 ms
+### 15:58:48 rt rt.scene --tag sweep:tmax --param preset=medium  --param tmax=400 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 1.2 ms
+check: CPU reference in 116.2 ms
+### 15:58:54 rt rt.scene --tag sweep:tmax --param preset=medium  --param tmax=1600 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 103.1 ms
+### 15:58:59 rt rt.scene --tag sweep:alpha --param preset=medium  --param alpha=0 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 118.4 ms
+### 15:59:04 rt rt.scene --tag sweep:alpha --param preset=medium  --param alpha=1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 1.2 ms
+check: CPU reference in 107.5 ms
+### 15:59:10 rt rt.scene --tag sweep:mesh-tris --param preset=medium  --param mesh-tris=5000 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 81692 unique tris, 1285090 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.5 ms
+check: CPU reference in 71.4 ms
+### 15:59:15 rt rt.scene --tag sweep:mesh-tris --param preset=medium  --param mesh-tris=20000 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 106.1 ms
+### 15:59:20 rt rt.scene --tag sweep:mesh-tris --param preset=medium  --param mesh-tris=80000 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 828168 unique tris, 20394428 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 297.4 ms
+### 15:59:26 rt rt.scene --tag sweep:mesh-tris --param preset=medium  --param mesh-tris=160000 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 1628886 unique tris, 40892977 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 542.5 ms
+### 15:59:32 rt rt.scene --tag sweep:instances --param preset=medium  --param instances=64 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 1306740 instanced tris, 80 instances, 26 BLAS
+pipelines created in 0.7 ms
+check: CPU reference in 106.0 ms
+### 15:59:37 rt rt.scene --tag sweep:instances --param preset=medium  --param instances=256 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.5 ms
+check: CPU reference in 115.4 ms
+### 15:59:42 rt rt.scene --tag sweep:instances --param preset=medium  --param instances=1024 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 20415732 instanced tris, 1040 instances, 26 BLAS
+pipelines created in 1.2 ms
+check: CPU reference in 181.4 ms
+### 15:59:48 rt rt.scene --tag sweep:instances --param preset=medium  --param instances=4096 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 81564442 instanced tris, 4112 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 485.7 ms
+check: sample 1896 (pixel 1215,885): gpu hdr 5c000007 cnt 00010101, cpu hdr 5c000007/ff000007 cnt 00010101/00ffffff
+check:   ray 0: gpu 40000a2c 12239, cpu c0000a2c 12438 (mask ffffffff 00000000)
+### 15:59:54 rt rt.scene --tag sweep:water-tris --param preset=medium  --param water-tris=8192 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 207244 unique tris, 5103898 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 103.8 ms
+### 15:59:59 rt rt.scene --tag sweep:water-tris --param preset=medium  --param water-tris=32768 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 1.2 ms
+check: CPU reference in 116.0 ms
+### 16:00:05 rt rt.scene --tag sweep:water-tris --param preset=medium  --param water-tris=131072 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 330124 unique tris, 5226778 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 141.7 ms
+### 16:00:10 rt rt.scene --tag sweep:water-tris --param preset=medium  --param water-tris=524288 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 723340 unique tris, 5619994 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 258.4 ms
+### 16:00:16 rt rt.scene --tag sweep:dyn-patches --param preset=medium --param blas=refit --param dyn-patches=1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.7 ms
+check: CPU reference in 102.9 ms
+### 16:00:21 rt rt.scene --tag sweep:dyn-patches --param preset=medium --param blas=refit --param dyn-patches=4 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.7 ms
+check: CPU reference in 118.3 ms
+### 16:00:26 rt rt.scene --tag sweep:dyn-patches --param preset=medium --param blas=refit --param dyn-patches=8 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 117.3 ms
+### 16:00:32 rt rt.scene --tag sweep:dyn-patches --param preset=medium --param blas=refit --param dyn-patches=16 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.7 ms
+check: CPU reference in 114.5 ms
+### 16:00:37 rt rt.scene --tag sweep:blas --param preset=medium --param dyn-patches=16 --param blas=static --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 1.2 ms
+check: CPU reference in 104.4 ms
+### 16:00:42 rt rt.scene --tag sweep:blas --param preset=medium --param dyn-patches=16 --param blas=refit --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 121.6 ms
+### 16:00:48 rt rt.scene --tag sweep:blas --param preset=medium --param dyn-patches=16 --param blas=rebuild --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.5 ms
+check: CPU reference in 117.4 ms
+### 16:00:53 rt rt.scene --tag sweep:tlas --param preset=medium  --param tlas=static --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 110.2 ms
+### 16:00:58 rt rt.scene --tag sweep:tlas --param preset=medium  --param tlas=refit --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 1.2 ms
+check: CPU reference in 115.8 ms
+### 16:01:04 rt rt.scene --tag sweep:tlas --param preset=medium  --param tlas=rebuild --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 104.6 ms
+### 16:01:09 rt rt.scene --tag sweep:moving --param preset=medium --param tlas=rebuild --param moving=0.1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 118.6 ms
+### 16:01:14 rt rt.scene --tag sweep:moving --param preset=medium --param tlas=rebuild --param moving=0.25 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.5 ms
+check: CPU reference in 116.5 ms
+### 16:01:20 rt rt.scene --tag sweep:moving --param preset=medium --param tlas=rebuild --param moving=0.5 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 114.3 ms
+### 16:01:25 rt rt.scene --tag sweep:moving --param preset=medium --param tlas=rebuild --param moving=1 --warmup-ms 800 --runs 3 --run-ms 700
+device: Apple M3 Pro (G15S B1) (Mesa 26.3.0-devel (git-4b45185f7f), Borealis, derived from Honeykrisp)
+rt.scene: 231820 unique tris, 5128474 instanced tris, 272 instances, 26 BLAS
+pipelines created in 0.6 ms
+check: CPU reference in 118.2 ms
