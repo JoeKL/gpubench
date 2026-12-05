@@ -1,0 +1,14 @@
+{
+  "rows": 1,
+  "checked": 1,
+  "results_sha256": "d915994182a37a47c1ef28aa0a24564bd1f1835657a11631d3574a10cac0c3f4",
+  "fault_deltas": {
+    "failed": 0,
+    "degraded": 0,
+    "render_failed": 0,
+    "compute_failed": 0,
+    "recoveries": 0,
+    "hang_kills": 0
+  },
+  "same_stock_boot": true
+}

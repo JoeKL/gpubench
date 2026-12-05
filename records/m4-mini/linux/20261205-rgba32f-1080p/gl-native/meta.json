@@ -1,0 +1,40 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "m4-mini",
+  "os": "linux",
+  "os_version": "Arch Linux ARM",
+  "kernel": "7.3.0-j773g-w4248",
+  "boot_id": "58e94350-f30c-47ac-8165-a0a61644702f",
+  "gpu": {
+    "name": "Apple M4 (G16G B0)"
+  },
+  "driver": {
+    "api": "gl",
+    "renderer": "Apple M4 (G16G B0)",
+    "vendor": "Mesa",
+    "version": "4.6 (Core Profile) Mesa 26.3.0-devel (git-d4ad4a4dce)",
+    "suite_sha": "7a0dfcf",
+    "loader_driver_override": "asahi",
+    "compute": true,
+    "timer_queries": true,
+    "fma": true,
+    "timer_bits": 64
+  },
+  "suite_sha": "7a0dfcf80cb1a186ad552d9a754f5dd7e61d19c2",
+  "date_utc": "2026-12-05T17:46:28Z",
+  "runner": {
+    "scope": "targeted",
+    "test": "compress.bw",
+    "params": {
+      "kind": "rgba32f",
+      "res": "1080p"
+    },
+    "mode": "queue",
+    "depth": 4,
+    "warmup_ms": 300,
+    "runs": 5,
+    "run_ms": 250,
+    "verify": false
+  },
+  "notes": "Stock J773g at 1920\u00d71080; retained coverage record. This timing block has no inline check. A separate fixed-frame test matched the CPU reference CRC 388d90ab. No same-suite 1080p Metal reference was available."
+}
