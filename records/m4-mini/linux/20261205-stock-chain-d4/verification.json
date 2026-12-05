@@ -1,0 +1,32 @@
+{
+  "cpu_reference_crc": "565ba704",
+  "words_checked": 1024,
+  "gpu_before": {
+    "failed": 0,
+    "render_failed": 0,
+    "compute_failed": 0,
+    "recoveries": 0,
+    "hang_kills": 0,
+    "jobs": 57478,
+    "job_cmds": 94175
+  },
+  "gpu_after": {
+    "failed": 0,
+    "render_failed": 0,
+    "compute_failed": 0,
+    "recoveries": 0,
+    "hang_kills": 0,
+    "jobs": 109269,
+    "job_cmds": 145966
+  },
+  "gpu_delta": {
+    "failed": 0,
+    "render_failed": 0,
+    "compute_failed": 0,
+    "recoveries": 0,
+    "hang_kills": 0,
+    "jobs": 51791,
+    "job_cmds": 51791
+  },
+  "kernel_fault_matches": 0
+}
