@@ -1,4 +1,4 @@
-import { buildComparisons, canCompare, checkMismatch, compatible, geometricMeanRatio, indexRows, informational, relative, resultProblem, unresolvedFailure, workloadKey } from "./comparison.js?v=16";
+import { buildComparisons, canCompare, checkMismatch, compatible, geometricMeanRatio, indexRows, informational, relative, resultProblem, unresolvedFailure, workloadKey } from "./comparison.js?v=17";
 import { BENCHMARK_GROUPS, benchmarkGroup, selectChartCases } from "./groups.js?v=9";
 
 const DEVICES = [
@@ -159,10 +159,11 @@ function recordsFor(key) {
       return { run, rows, indexed, usable };
     }).filter((record) => record.rows.length);
     const pinned = candidates.find((record) => state.pinned.get(api.id) === record.run.id);
-    const latest = candidates.find((record) => !record.run.comparisonIssue) ?? candidates[0];
+    const defaults = candidates.filter((record) => !record.run.selectableOnly);
+    const latest = defaults.find((record) => !record.run.comparisonIssue) ?? defaults[0];
     const referenceRow = latest?.rows[0];
     const unresolved = referenceRow && !pinned && runs.find((run) => run.date > latest.run.date &&
-      !run.comparisonIssue && run.rows.some((row) => unresolvedFailure(row) &&
+      !run.comparisonIssue && !run.selectableOnly && run.rows.some((row) => unresolvedFailure(row) &&
         row.lane === referenceRow.lane && row.test === referenceRow.test));
     if (unresolved) return { ...api, candidates, run: unresolved, referenceRow, unresolved: true };
     const takesPriority = latest && [...latest.indexed.values()]

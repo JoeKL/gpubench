@@ -30,7 +30,7 @@ export function geometricMeanRatio(ratios) {
 }
 
 export function canCompare(run, row) {
-  return Boolean(run?.suite && !run.suite.includes("+dirty") && !run.comparisonIssue &&
+  return Boolean(run?.suite && !run.suite.includes("+dirty") && !run.comparisonIssue && !run.selectableOnly &&
     (!row || (!row.comparisonIssue && !informational(row) && row.verification !== "failed")));
 }
 
@@ -160,6 +160,7 @@ function compareSources(linuxSources, metalSources, hasLinux, hasMetal, unresolv
 
 export function buildComparisons(runs) {
   const results = [];
+  runs = runs.filter((run) => !run.selectableOnly);
   const published = new Set(runs.map((run) => `${run.device}/${run.api}`));
   const unresolved = new Map();
   for (const run of runs) {

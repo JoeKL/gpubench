@@ -309,3 +309,16 @@ test("provisional Metal rows retain measurements and a fresh recapture supersede
   assert.deepEqual(buildComparisons([metal, recapture, ...captures])
     .filter((pair) => pair.metal.row.depth === 8).map((pair) => pair.ratio), [1.25, 1.25, 1.25]);
 });
+
+test("selectable-only runs preserve an older unscored default and cannot add default coverage", () => {
+  const historical = run("gl-native", [result(150)], { suite: "123abcd+dirty" });
+  const metal = run("metal", [result(100)]);
+  const targeted = run("gl-native", [result(120), result(130, { depth: 2 })], {
+    date: "2026-12-05",
+    comparisonIssue: "Targeted overlay",
+    selectableOnly: true,
+  });
+  assert.deepEqual(buildComparisons([historical, metal, targeted]), buildComparisons([historical, metal]));
+  assert.deepEqual(buildComparisons([targeted]), []);
+  assert.equal(canCompare({ ...targeted, comparisonIssue: undefined }), false);
+});

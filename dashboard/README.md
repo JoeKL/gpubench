@@ -23,6 +23,8 @@ git commit -s -m "dashboard: publish GPU benchmark results"
 git push origin gpu-dashboard
 ```
 
+Use `import-record.py --selectable-only` for a targeted run that should appear in Run Records while leaving all default comparison sources and coverage intact.
+
 The importer replaces the entry for that device, API and UTC timestamp. It projects medians, percentiles, sample counts and record identifiers from the inputs. The feed omits hostnames, environment variables, system logs and raw samples. Focused runs extracted from mixed experiment logs retain the captured result rows and use the artifact capture time if the start time is unavailable. The SHA-256 covers the imported `results.jsonl`, including when it was extracted from an experiment log.
 
 The site reads the public GitHub feed on page load, so data-only commits appear after GitHub's cache refresh without a Pages upload. A copy of the feed ships with each deployment. Future imports require the saved artifacts from a device thread.
