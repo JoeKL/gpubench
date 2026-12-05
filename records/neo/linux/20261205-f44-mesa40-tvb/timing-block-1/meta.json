@@ -1,0 +1,71 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "neo",
+  "os": "linux",
+  "os_version": "Fedora Linux 44",
+  "kernel": "7.3.0-41.fc44.aurora.aarch64",
+  "boot_id": "acabd4d3-20ab-4fc2-9c0d-595b50aa954a",
+  "gpu": {
+    "name": "Apple A18 Pro (G17P B1)"
+  },
+  "driver": {
+    "schema": "gpubench-info/1",
+    "api": "vulkan",
+    "device_name": "Apple A18 Pro (G17P B1)",
+    "driver_name": "Borealis",
+    "driver_info": "Mesa 26.3.0-devel (git-932669a560), Borealis, derived from Honeykrisp",
+    "api_version": "1.4.363",
+    "driver_version": "0x6802063",
+    "vendor_id": "0x10005",
+    "device_id": "0x8140",
+    "timestamp_period_ns": 1,
+    "queue_count": 8,
+    "device_local_heap_bytes": 3917479936,
+    "mesa_sha": "932669a560f1ffbcb5b00a3d3ca546f6d2759eec"
+  },
+  "suite_sha": "7a0dfcf80cb1a186ad552d9a754f5dd7e61d19c2",
+  "date_utc": "2026-12-05T15:28:00Z",
+  "runner": {
+    "scope": "targeted",
+    "warmup_ms": 300,
+    "runs": 5,
+    "run_ms": 250,
+    "invocations": [
+      {
+        "test": "render.tvb",
+        "params": {
+          "tris": "32768"
+        },
+        "mode": "queue",
+        "depth": 1
+      },
+      {
+        "test": "render.tvb",
+        "params": {
+          "tris": "32768"
+        },
+        "mode": "queue",
+        "depth": 4
+      },
+      {
+        "test": "render.tvb",
+        "params": {
+          "tris": "131072"
+        },
+        "mode": "queue",
+        "depth": 1
+      },
+      {
+        "test": "render.tvb",
+        "params": {
+          "tris": "131072"
+        },
+        "mode": "queue",
+        "depth": 4
+      }
+    ],
+    "timestamps": "off",
+    "verify": false
+  },
+  "notes": "J700 render.tvb timing-block-1, signed F44 Mesa -40 private Vulkan overlay on stock -41. Same historical Metal window, workload and depths. Earlier Metal is timing-only."
+}
