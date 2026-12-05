@@ -1,0 +1,21 @@
+{
+  "original_files_in_order": [
+    {
+      "file": "gl-postfx.jsonl",
+      "sha256": "d0e396e58d46345ede06024f4fc27e08ffe49794b3fc6b8e55b385183cb6a149"
+    }
+  ],
+  "results_sha256": "d0e396e58d46345ede06024f4fc27e08ffe49794b3fc6b8e55b385183cb6a149",
+  "rpm_sha256": {
+    "mesa-aurora-dri-drivers-26.3.0-40.fc44.aurora.aarch64.rpm": "410c220cb6d0d0217af305cc10a80fb1cf41f19aa708d5bbc39a2e87ebe5dd8e",
+    "mesa-aurora-vulkan-drivers-26.3.0-40.fc44.aurora.aarch64.rpm": "93a68f349c5b0211fe6e8322db6a4672742db0592db53ca36e2e8170eb45077a"
+  },
+  "rows": 2,
+  "checked": 2,
+  "gpu_faults": 0,
+  "pmu_before": "00",
+  "pmu_after": "00",
+  "stock_sha256": "14a17e39fefae3f6a9dd1077a974b515a7b5474b0aa44c818391e5c54780a7ee",
+  "stock_restored": true,
+  "target_scratch_removed": true
+}

@@ -1,0 +1,97 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "neo",
+  "os": "linux",
+  "os_version": "Fedora Linux 44",
+  "kernel": "7.3.0-41.fc44.aurora.aarch64",
+  "boot_id": "acabd4d3-20ab-4fc2-9c0d-595b50aa954a",
+  "gpu": {
+    "name": "Apple A18 Pro (G17P B1)"
+  },
+  "driver": {
+    "api": "vulkan",
+    "device": "Apple A18 Pro (G17P B1)",
+    "driver": {
+      "name": "Borealis",
+      "info": "Mesa 26.3.0-devel (git-932669a560), Borealis, derived from Honeykrisp",
+      "version": "26.2.99",
+      "api_version": "1.4.363",
+      "mesa_sha": "932669a560"
+    },
+    "gpu": {
+      "name": "Apple A18 Pro (G17P B1)",
+      "vendor_id": 65541,
+      "device_id": 33088
+    },
+    "rt": {
+      "acceleration_structure": true,
+      "ray_query": true,
+      "ray_tracing_pipeline": true,
+      "pipeline_executable_properties": true,
+      "max_primitive_count": 536870911,
+      "max_instance_count": 16777215,
+      "scratch_alignment": 128,
+      "max_recursion": 31,
+      "group_handle_size": 32
+    },
+    "timestamp_period_ns": 1,
+    "mesa_sha": "932669a560f1ffbcb5b00a3d3ca546f6d2759eec"
+  },
+  "suite_sha": "7a0dfcf80cb1a186ad552d9a754f5dd7e61d19c2",
+  "date_utc": "2026-12-05T15:15:45Z",
+  "runner": {
+    "scope": "targeted",
+    "warmup_ms": 300,
+    "runs": 5,
+    "run_ms": 250,
+    "invocations": [
+      {
+        "test": "rt.asbuild",
+        "params": {
+          "kind": "tlas",
+          "build": "fasttrace",
+          "tris": 256
+        },
+        "mode": "queue",
+        "depth": 1
+      },
+      {
+        "test": "rt.asbuild",
+        "params": {
+          "kind": "tlas",
+          "build": "fasttrace",
+          "tris": 65536
+        },
+        "mode": "queue",
+        "depth": 1
+      },
+      {
+        "test": "rt.scene",
+        "params": {
+          "preset": "medium",
+          "res": "1920x1080",
+          "mesh-tris": 20000,
+          "meshes": 10,
+          "instances": 256,
+          "water-tris": 32768,
+          "seed": 1234,
+          "tmax": 400,
+          "alpha": true,
+          "blas": "refit",
+          "dyn-patches": 4,
+          "tlas": "rebuild",
+          "moving": 0.1,
+          "reflective": 0.5,
+          "rpp": 1,
+          "bounces": 1,
+          "shadows": true,
+          "trace": "query",
+          "camera": "fixed"
+        },
+        "mode": "queue",
+        "depth": 1
+      }
+    ]
+  },
+  "notes": "Signed F44 Mesa -40 private Vulkan overlay, stock -41 kernel. Two TLAS timing rows and one independently checked rt.scene row. Historical Metal TLAS uses an older suite and is timing-only."
+}
