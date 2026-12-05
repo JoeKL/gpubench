@@ -1,0 +1,25 @@
+{
+  "os": "linux",
+  "os_version": "Arch Linux ARM",
+  "kernel": "7.3.0-j773g-w4248",
+  "boot_id": "17af5e42-e7ad-4e64-9d3a-3041df21f98b",
+  "schema": "gpubench-record/1",
+  "device": "m4-mini",
+  "suite_sha": "7a0dfcf80cb1a186ad552d9a754f5dd7e61d19c2",
+  "date_utc": "2026-12-05T15:12:05Z",
+  "gpu": {
+    "name": "Apple M4 (G16G B0)"
+  },
+  "driver": {
+    "api": "gl",
+    "renderer": "Apple M4 (G16G B0)",
+    "vendor": "Mesa",
+    "version": "4.6 (Core Profile) Mesa 26.3.0-devel (git-d4ad4a4dce)",
+    "suite_sha": "unknown",
+    "loader_driver_override": "asahi",
+    "compute": true,
+    "timer_queries": true,
+    "fma": true,
+    "timer_bits": 64
+  }
+}

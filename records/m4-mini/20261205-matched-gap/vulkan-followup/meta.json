@@ -1,0 +1,27 @@
+{
+  "os": "linux",
+  "os_version": "Arch Linux ARM",
+  "kernel": "7.3.0-j773g-w4248",
+  "boot_id": "02617363-33b5-4cec-a95a-3161ead07f29",
+  "schema": "gpubench-record/1",
+  "device": "m4-mini",
+  "suite_sha": "7a0dfcf80cb1a186ad552d9a754f5dd7e61d19c2",
+  "date_utc": "2026-12-05T15:25:05Z",
+  "gpu": {
+    "name": "Apple M4 (G16G B0)"
+  },
+  "driver": {
+    "schema": "gpubench-info/1",
+    "api": "vulkan",
+    "device_name": "Apple M4 (G16G B0)",
+    "driver_name": "Borealis",
+    "driver_info": "Mesa 26.3.0-devel (git-d4ad4a4dce), Borealis, derived from Honeykrisp",
+    "api_version": "1.4.363",
+    "driver_version": "0x6802063",
+    "vendor_id": "0x10005",
+    "device_id": "0x8132",
+    "timestamp_period_ns": 1,
+    "queue_count": 8,
+    "device_local_heap_bytes": 12393119744
+  }
+}
