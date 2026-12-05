@@ -1,0 +1,72 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "neo",
+  "os": "linux",
+  "os_version": "Fedora Linux 44",
+  "kernel": "7.3.0-41.fc44.aurora.aarch64",
+  "boot_id": "acabd4d3-20ab-4fc2-9c0d-595b50aa954a",
+  "gpu": {
+    "name": "Apple A18 Pro (G17P B1)"
+  },
+  "driver": {
+    "api": "gl-native",
+    "renderer": "Apple A18 Pro (G17P B1)",
+    "vendor": "Mesa",
+    "version": "4.6 (Core Profile) Mesa 26.3.0-devel (git-932669a560)",
+    "suite_sha": "7a0dfcf",
+    "loader_driver_override": "",
+    "compute": true,
+    "timer_queries": true,
+    "fma": true,
+    "timer_bits": 64,
+    "mesa_sha": "932669a560f1ffbcb5b00a3d3ca546f6d2759eec"
+  },
+  "suite_sha": "7a0dfcf80cb1a186ad552d9a754f5dd7e61d19c2",
+  "date_utc": "2026-12-05T15:31:13Z",
+  "runner": {
+    "scope": "targeted",
+    "warmup_ms": 300,
+    "runs": 5,
+    "run_ms": 250,
+    "invocations": [
+      {
+        "test": "render.heavy",
+        "params": {
+          "kind": "fill",
+          "res": "1080p"
+        },
+        "mode": "queue",
+        "depth": 2
+      },
+      {
+        "test": "render.heavy",
+        "params": {
+          "kind": "fill",
+          "res": "1080p"
+        },
+        "mode": "queue",
+        "depth": 4
+      },
+      {
+        "test": "render.heavy",
+        "params": {
+          "kind": "fill",
+          "res": "720p"
+        },
+        "mode": "queue",
+        "depth": 4
+      },
+      {
+        "test": "render.heavy",
+        "params": {
+          "kind": "fill",
+          "res": "2160p"
+        },
+        "mode": "queue",
+        "depth": 4
+      }
+    ],
+    "verify": false
+  },
+  "notes": "J700 render.heavy fill timing-block-2, signed F44 Mesa -40 private native GL overlay on stock -41. Same workload, resolutions, depths and window settings as the older timing-only Metal reference."
+}

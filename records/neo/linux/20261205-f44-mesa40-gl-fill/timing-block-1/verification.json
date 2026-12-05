@@ -1,0 +1,25 @@
+{
+  "results_sha256": "ca8df68819dc43dfb19923b6f40038ba31e70f206e74e8c441f7ced0aba8efb4",
+  "rows": 4,
+  "checked": 0,
+  "original_files_in_order": [
+    {
+      "file": "1-1080p.jsonl",
+      "sha256": "3916d9953f8a4fbb448128c37af1116733452a021d8e6e2faec6319656debb50"
+    },
+    {
+      "file": "1-720p.jsonl",
+      "sha256": "62a9d82191d2c0622877fa9bdb4dfb1c20dc1bfd0746707229273c1786d4b463"
+    },
+    {
+      "file": "1-2160p.jsonl",
+      "sha256": "94bfce1065ddbf23ed16a42d9d86f7088ab3ef0f2c3ca23cca8cdb0a5d083227"
+    }
+  ],
+  "gpu_faults": 0,
+  "pmu_before": "00",
+  "pmu_after": "00",
+  "stock_restored": true,
+  "reciprocal_route_restored": true,
+  "target_scratch_removed": true
+}
