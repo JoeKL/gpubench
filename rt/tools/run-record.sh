@@ -69,7 +69,7 @@ mv "$D/results.jsonl.log" "$D/log.txt" 2>/dev/null
 [ -n "${PM:-}" ] && sudo -n kill "$PM" 2>/dev/null
 S1=$(state)
 CHUNKS=$(grep -v '^[[:space:]]*#' "$PLAN" | awk 'NF >= 3 && $2 == "rt" { print $1 }' | uniq | grep -E "$RE" | awk 'BEGIN { ORS = "" } { if (NR > 1) print ","; print "\"" $1 "\"" }')
-ENVJ=$(env | grep -E '^(VK_DRIVER_FILES|VK_ICD_FILENAMES|MESA_|AURORA_|BOREALIS_|HK_|AGX_|ASAHI_)' | sed -e 's/"/\\"/g' -e 's/^\([^=]*\)=\(.*\)$/"\1":"\2"/' | awk 'BEGIN { ORS = "" } { if (NR > 1) print ","; print }')
+ENVJ=$(env | awk '/^(VK_DRIVER_FILES|VK_ICD_FILENAMES|MESA_|AURORA_|BOREALIS_|HK_|AGX_|ASAHI_)/ { i=index($0,"="); if (!i) next; k=substr($0,1,i-1); v=substr($0,i+1); gsub(/\\/,"\\\\",v); gsub(/"/,"\\\"",v); gsub(/\t/,"\\t",v); gsub(/\r/,"\\r",v); if (n++) printf ","; printf "\"%s\":\"%s\"", k, v }')
 if [ "$OS" = macos ]; then
    KMOD=null; HEALTH=null; FW=null
 else
