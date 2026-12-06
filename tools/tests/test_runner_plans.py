@@ -417,3 +417,12 @@ def test_gl_pair_runner_verifies_every_row_by_default(tmp_path, monkeypatch, set
     runs = [line.split() for line in calls.read_text().splitlines() if "--test" in line.split()]
     assert len(runs) == 18  # nine workloads, native GL and Zink
     assert all(("--verify" in run) == flag for run in runs)
+
+
+def test_shell_scripts_parse_with_system_bash():
+    for script in sorted(TOOLS.glob("*.sh")):
+        result = subprocess.run(
+            ["/bin/bash", "-n", str(script)],
+            capture_output=True, text=True, timeout=10,
+        )
+        assert result.returncode == 0, f"{script.name}: {result.stderr}"
