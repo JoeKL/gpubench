@@ -32,7 +32,8 @@ set(GB_SHADERS
   blur_fp32_h.comp blur_fp32_v.comp corner_ring.comp desc_search.comp chain_step.comp msaa_merge.frag
   pass_chain.frag
   tile_reduce8.comp tile_reduce16.comp tile_reduce32.comp
-  small_dispatch_p0.comp small_dispatch_p32.comp small_dispatch_p128.comp)
+  small_dispatch_p0.comp small_dispatch_p32.comp small_dispatch_p128.comp
+  dx11_draw.vert dx11_draw.frag tiny_pass.frag)
 set(spv_files)
 foreach(s IN LISTS GB_SHADERS)
   set(out ${CMAKE_CURRENT_BINARY_DIR}/spv/${s}.spv)
@@ -58,7 +59,7 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/shaders.c
           -P ${GB_SHADER_DIR}/embed.cmake
   DEPENDS ${spv_files} ${GB_SHADER_DIR}/embed.cmake VERBATIM)
 
-add_executable(gpubench-vk src/main.c src/tests.c src/tests_wave1.c src/tests_wave2.c src/tests_wave3.c src/tests_rebind.c src/tests_gtav.c src/gb_wave1_ref.c src/gb_wave2_ref.c src/gb_wave3_ref.c src/gb_games_ref.c ${CMAKE_CURRENT_BINARY_DIR}/shaders.c)
+add_executable(gpubench-vk src/main.c src/tests.c src/tests_wave1.c src/tests_wave2.c src/tests_wave3.c src/tests_rebind.c src/tests_gtav.c src/gb_wave1_ref.c src/gb_wave2_ref.c src/gb_wave3_ref.c src/gb_games_ref.c src/tests_aaa_native.c ${CMAKE_CURRENT_BINARY_DIR}/shaders.c)
 target_include_directories(gpubench-vk PRIVATE src)
 target_compile_options(gpubench-vk PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 target_compile_definitions(gpubench-vk PRIVATE GB_SUITE_SHA="${GB_SUITE_SHA}")
