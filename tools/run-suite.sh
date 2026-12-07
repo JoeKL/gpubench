@@ -201,10 +201,10 @@ for plan in $PLANS; do
       timer=$!
       printf '%s\n' "$timer"
       wait "$timer"
-      case $? in
-        143) ;; # The runner cancels a pending timer with SIGTERM.
-        *) kill -9 "$pid" 2>/dev/null ;;
-      esac
+      if [ "$?" -ne 143 ]; then
+        # The runner cancels a pending timer with SIGTERM (143).
+        kill -9 "$pid" 2>/dev/null
+      fi
     ) || exit 1
     wait "$pid"; rc=$?
     kill "$timer" 2>/dev/null
