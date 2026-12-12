@@ -35,10 +35,10 @@ Stage each Mesa build as an isolated install and describe it with an environment
 {"LD_LIBRARY_PATH": "<install>/usr/lib64:<kit>/fleet/replaylibs",
  "LIBGL_DRIVERS_PATH": "<install>/usr/lib64/dri", "GBM_BACKENDS_PATH": "<install>/usr/lib64/gbm",
  "VK_DRIVER_FILES": "<install>/icd.json", "__EGL_VENDOR_LIBRARY_FILENAMES": "<install>/egl.json",
- "MESA_SHADER_CACHE_DIR": "<install>/cache", "MESA_LOADER_DRIVER_OVERRIDE": "asahi"}
+ "MESA_SHADER_CACHE_DIR": "<install>/cache", "MESA_LOADER_DRIVER_OVERRIDE": "aurora"}
 ```
 
-- **ICD and EGL files:** `icd.json` names the install's `libvulkan_asahi.so` and `egl.json` its `libEGL_mesa.so.0`.
+- **ICD and EGL files:** `icd.json` names the install's `libvulkan_aurora.so` (or `libvulkan_asahi.so` before Mesa's rename) and `egl.json` its `libEGL_mesa.so.0`.
 - **Identity check:** the gate requires `git-<revision>` from the requested SHA in both the GL and the Vulkan info strings, Borealis as the Vulkan driver, and native (not zink or software) GL.
 - **Running:** put `fleet/bin` first in `PATH`.
 - **Before each run:** check that no other GPU workload is running and that no unit has failed.
