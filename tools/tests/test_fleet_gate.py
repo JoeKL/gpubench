@@ -320,3 +320,37 @@ def test_fleet_kit_refuses_what_the_manifest_does_not_pin(tmp_path, monkeypatch,
     with pytest.raises(ValueError, match=reason):
         kit.main(["--boards","b1","--bin",str(bins),"--captures",str(caps),"--out",str(tmp_path/"k.tar.gz")])
     assert not (tmp_path/"k.tar.gz").exists()
+
+
+def test_batch_enrollment_defaults_to_aurora_driver(tmp_path, monkeypatch):
+    import shutil
+    stage = tmp_path / "kit"
+    stage.mkdir()
+    for name in ("batch-gate.py", "fleet-boards.json"):
+        shutil.copyfile(TOOLS / name, stage / name)
+    shutil.copyfile(TOOLS / "batch-enrollment/run.py", stage / "run.py")
+    if "PIL" not in sys.modules:
+        try:
+            import PIL  # noqa: F401
+        except ImportError:
+            stub = SimpleNamespace(Image=object, ImageChops=object, ImageFilter=object)
+            monkeypatch.setitem(sys.modules, "PIL", stub)
+    spec = importlib.util.spec_from_file_location("enroll_run_test", stage / "run.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    snap = dict(boot="boot-1", kernel="7.3.0", kernel_notes_sha256="0" * 64,
+                compatible="apple,j700", sensors={})
+    monkeypatch.setattr(mod, "snapshot", lambda: snap)
+    monkeypatch.setattr(mod.gate, "info", lambda *a, **kw: {"device_name": "Apple GPU"})
+    monkeypatch.setattr(mod.subprocess, "run", lambda cmd: SimpleNamespace(returncode=0))
+
+    out_dir = tmp_path / "out"
+    monkeypatch.setattr(sys, "argv", [
+        "run.py", "--board", "j700", "--sha", "deadbeef",
+        "--corpus", str(tmp_path / "corpus"), "--out", str(out_dir),
+    ])
+    assert mod.main() == 0
+    written = json.loads((out_dir / "env.json").read_text())
+    assert written["MESA_LOADER_DRIVER_OVERRIDE"] == "aurora"
+

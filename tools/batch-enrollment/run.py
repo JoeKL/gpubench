@@ -27,7 +27,7 @@ def snapshot():
     values = {}
     for pattern in ("class/power_supply/*/online", "class/thermal/thermal_zone*/temp",
                     "class/devfreq/*/cur_freq", "devices/system/cpu/cpufreq/policy*/scaling_cur_freq",
-                    "module/asahi/srcversion", "module/aurora/srcversion"):
+                    "module/aurora/srcversion", "module/asahi/srcversion"):
         for path in src.glob(pattern):
             try:
                 values[str(path)] = path.read_text().strip()
@@ -113,7 +113,7 @@ def main():
     config["LD_LIBRARY_PATH"] = os.pathsep.join(filter(None, [libs, str(kit/"replaylibs")]))
     config["PATH"] = str(kit/"bin") + os.pathsep + os.environ["PATH"]
     config["MESA_SHADER_CACHE_DIR"] = str(args.out/"cache")
-    config.setdefault("MESA_LOADER_DRIVER_OVERRIDE", "asahi")
+    config.setdefault("MESA_LOADER_DRIVER_OVERRIDE", "aurora")
     arm = args.out/"env.json"
     write(arm, config)
     env = gate.environment(arm)
