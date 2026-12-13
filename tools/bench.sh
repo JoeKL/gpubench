@@ -3,7 +3,8 @@
 # bench.sh: build, then record every API this machine can run, with output checks on.
 #
 #   tools/bench.sh [--apis LIST] [--device NAME] [--note TEXT] [--no-build]
-#                  [--out-root DIR] [-- extra run-linux.sh/run-macos.sh arguments]
+#                  [--out-root DIR] [--upload] [--upload-url URL] [--yes]
+#                  [-- extra run-linux.sh/run-macos.sh arguments]
 #
 # Linux: --apis defaults to every executor in build/bin, from vk, gl (native),
 # zink (GL through Zink) and d3d11/d3d12 (DXVK and vkd3d-proton; put their
@@ -17,14 +18,18 @@ set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
 APIS=""; BUILD=1; PASS=(); OUTROOT="$ROOT/records"
+UPLOAD=0; UPLOAD_URL=""; UPLOAD_YES=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --apis) APIS=$(echo "$2" | tr ',' ' '); shift 2;;
     --device|--note) PASS+=("$1" "$2"); shift 2;;
     --out-root) OUTROOT=$2; PASS+=("$1" "$2"); shift 2;;
     --no-build) BUILD=0; shift;;
+    --upload) UPLOAD=1; shift;;
+    --upload-url) UPLOAD_URL=$2; shift 2;;
+    --yes) UPLOAD_YES=1; shift;;
     --) shift; PASS+=("$@"); break;;
-    -h|--help) sed -n '3,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0;;
+    -h|--help) sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0;;
     *) echo "bench.sh: unknown argument $1 (see --help)" >&2; exit 2;;
   esac
 done
@@ -78,4 +83,16 @@ else
 fi
 
 echo; echo "records (also in $LIST):"; cat "$LIST"
+if [ "$UPLOAD" = 1 ]; then
+  if [ -s "$LIST" ]; then
+    up_args=(--last --out-root "$OUTROOT")
+    [ -n "$UPLOAD_URL" ] && up_args+=(--url "$UPLOAD_URL")
+    [ "$UPLOAD_YES" = 1 ] && up_args+=(--yes)
+    python3 "$HERE/upload.py" "${up_args[@]}" || FAILED="$FAILED upload"
+  else
+    echo "bench.sh: --upload requested but no records were written" >&2
+  fi
+elif [ -s "$LIST" ]; then
+  echo "Optional: share these results with Aurora Silicon: tools/upload.py --last"
+fi
 [ -z "$FAILED" ] || { echo "runner failed for:$FAILED" >&2; exit 1; }
