@@ -25,6 +25,21 @@ tools/bench.sh --device my-device
 
 On Linux that is Vulkan (with the ray-tracing plan), native GL, GL through Zink, and Direct3D 11/12 when their executors are built; `--apis vk,gl` picks a subset. On macOS it builds and runs the Metal executors. Each API writes one record under `records/<device>/`, and `records/last-bench.txt` lists them. Copy `records/` to a checkout of the `gpu-dashboard` branch and run `dashboard/publish.sh records/last-bench.txt` to put the runs on gpu.aurorasilicon.org. Arguments after `--` go to `run-linux.sh` or `run-macos.sh`, for example `-- --chunks core-a`.
 
+### Optional result upload
+
+Nothing is uploaded automatically. To share benchmark results with Aurora Silicon's telemetry collector (`https://telemetry.aurorasilicon.org`), pass `--upload` to `bench.sh` or run `tools/upload.py` after inspecting the local record:
+
+```sh
+# Build, run, and prompt to upload sanitized results at the end
+tools/bench.sh --device my-device --upload
+
+# Or inspect first, then upload the last run
+tools/upload.py --last --dry-run
+tools/upload.py --last
+```
+
+`tools/upload.py` strips hostnames and local home paths from `meta.json`, compresses the JSON payload with gzip, and prompts for confirmation unless `--yes` is passed. Pass `--summary-only` to share metadata and pass/skip/fail totals without individual result rows.
+
 The steps it runs are below.
 
 ### macOS
