@@ -1,0 +1,109 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "neo",
+  "os": "linux",
+  "os_version": "Aurora Fedora Remix 45",
+  "os_build": null,
+  "kernel": "7.3.0+",
+  "kernel_module": {
+    "name": "aurora",
+    "build_id": "a03c88f49f019e16cb60ee9150f31d09c4e3a34a",
+    "srcversion": null,
+    "params": {
+      "g17_mesh_tvb_floor": "1",
+      "g17p_diag_knobs": "0x78009000\npowerups Ok(0)\nstate Ok(0)\nidleoff Ok(0)\nkeepon Ok(0)",
+      "g17p_host_path": "0xf0ffe pct=50 applied=0 streak=0 idle=0 busy=0 starved=0 fed=0 boosts=0 boosted_ns=0 active=false policies=0 depth=2 early=0 settle_skip=0 ring_hits=0 tail=0 obs_skip=0 mirrors=0 proof_hits=0 proof_batches=0 proof_fallbacks=0 pct_p=0 pct_e=0 big_cpus=0x0 applied_khz=0/0 nudges=0 nudge_fails=0 fwdeps=0/0/0 early_deps=0 agg_first=0",
+      "g18_app_a731": "0",
+      "g18_app_d514": "4294967295",
+      "g18_app_d62a": "1",
+      "g18_app_pool_test": "0",
+      "g18_app_preempt_mode": "1",
+      "g18_app_prepare_test": "0",
+      "g18_app_sma_pair": "393232",
+      "g18_app_sma_units": "0",
+      "g18_msaa4_fragment_word": "851977",
+      "m3_compute_batch_override": "0",
+      "m3_consistent_perf": "0",
+      "m3_mixed_batch": "0",
+      "m3_pipeline_depth": "0",
+      "m3_render_batch_budget_us": "18446744073709551615",
+      "m3_render_batch_override": "0",
+      "m3_render_internal_timestamps": "1",
+      "m3_render_stamp_coalesce": "0",
+      "m3_retire_mmio": "18446744073709551615"
+    }
+  },
+  "driver": {
+    "schema": "gpubench-info/1",
+    "api": "vulkan",
+    "device_name": "Apple A18 Pro (G17P B1)",
+    "driver_name": "Borealis",
+    "driver_info": "Mesa 27.0.0-devel (git-32a0aee893), Borealis",
+    "api_version": "1.4.370",
+    "driver_version": "0x6863063",
+    "vendor_id": "0x10005",
+    "device_id": "0x8140",
+    "timestamp_period_ns": 1,
+    "queue_count": 8,
+    "device_local_heap_bytes": 7825522688
+  },
+  "mesa_sha": "32a0aee",
+  "gpu": {
+    "name": "Apple A18 Pro (G17P B1)"
+  },
+  "firmware": null,
+  "date_utc": "2026-12-16T07:42:42Z",
+  "host": "neo",
+  "suite_sha": "5c8be3c",
+  "runner": {
+    "plans": "suite/plan.txt rt/plan.txt",
+    "chunks": "core-a,core-b,core-c,multi,feat,mem,tvb,rt-scene-a,rt-scene-b,rt-scene-c,rt-pipe,rt-stamps,rt-asbuild,rt-rays,rt-sweep-res,rt-sweep-reflective,rt-sweep-rpp,rt-sweep-bounces,rt-sweep-shadows,rt-sweep-tmax,rt-sweep-alpha,rt-sweep-mesh-tris,rt-sweep-instances,rt-sweep-water-tris,rt-sweep-dyn-patches,rt-sweep-blas,rt-sweep-tlas,rt-sweep-moving",
+    "env": {
+      "GB_VERIFY": "1",
+      "MESA_LOADER_DRIVER_OVERRIDE": "zink",
+      "VK_DRIVER_FILES": "aurora_icd.aarch64.json"
+    },
+    "duration_s": 788
+  },
+  "state_before": {
+    "thermal": {
+      "thermal_zone0:macsmc-battery": 24300,
+      "thermal_zone1:cpu-e0-thermal": 35985,
+      "thermal_zone2:cpu-e1-thermal": 36050,
+      "thermal_zone3:cpu-p0-thermal": 38399,
+      "thermal_zone4:cpu-p1-thermal": 38440,
+      "thermal_zone5:cpu-p2-thermal": 36201,
+      "thermal_zone6:cpu-p3-thermal": 38596
+    },
+    "cpufreq_khz": {
+      "policy0": 744000,
+      "policy1": 1788000
+    },
+    "devfreq": {},
+    "loadavg": "0.16 0.09 0.10 2/722 11591"
+  },
+  "state_after": {
+    "thermal": {
+      "thermal_zone0:macsmc-battery": 29300,
+      "thermal_zone1:cpu-e0-thermal": 85710,
+      "thermal_zone2:cpu-e1-thermal": 89064,
+      "thermal_zone3:cpu-p0-thermal": 81987,
+      "thermal_zone4:cpu-p1-thermal": 82391,
+      "thermal_zone5:cpu-p2-thermal": 80572,
+      "thermal_zone6:cpu-p3-thermal": 82876
+    },
+    "cpufreq_khz": {
+      "policy0": 744000,
+      "policy1": 1464000
+    },
+    "devfreq": {},
+    "loadavg": "0.11 0.28 0.29 1/722 14712"
+  },
+  "health": {
+    "gpu_log_lines": "",
+    "gpu_other_lines": "",
+    "desktop_alive": null,
+    "stopped": null
+  },
+  "notes": "Neo (A18 Pro / G17P) Borealis Vulkan 209-row standard + RT sweep on saved 7.3.0+ with process-local Mesa 32a0aee overlay, AC power, default run controls"
+}
