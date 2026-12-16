@@ -29,6 +29,7 @@ These are macOS measurements.
   - [J713 (M4 Air / G16G), Mesa e186063](j713/linux/20261216-7.3.0+-e186063/): 209 ok, 0 skip, 0 fail.
   - [J616s (M4 Pro / G16S), Mesa 07d1abe](j616s/linux/20261216-7.3.0+-07d1abe/): 208 ok, 1 fail (`rt.scene` `instances=4096` census mismatch).
   - [Neo (A18 Pro / G17P), Mesa e186063](neo/linux/20261216-7.3.0+-e186063/): 111 suite ok, 98 RT skip (`VK_KHR_acceleration_structure/ray_query` absent on `e186063`).
+  - [K114s (M5 Pro / G17S), Mesa e186063](k114s/linux/20261216-7.3.0+-e186063/): 209 ok, 0 skip, 0 fail.
 
 ## Provenance
 
