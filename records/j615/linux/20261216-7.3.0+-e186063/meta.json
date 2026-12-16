@@ -1,0 +1,110 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "j615",
+  "os": "linux",
+  "os_version": "Aurora Fedora Remix 45",
+  "os_build": null,
+  "kernel": "7.3.0+",
+  "kernel_module": {
+    "name": "aurora",
+    "build_id": "a03c88f49f019e16cb60ee9150f31d09c4e3a34a",
+    "srcversion": null,
+    "params": {
+      "g17_mesh_tvb_floor": "1",
+      "g17p_diag_knobs": "0x78009000\npowerups none (no G17P fw-data region)\nstate none (no G17P fw-data region)\nidleoff none (no G17P fw-data region)\nkeepon none (no G17P fw-data region)",
+      "g17p_host_path": "0xf0ffe pct=50 applied=0 streak=0 idle=0 busy=0 starved=0 fed=0 boosts=0 boosted_ns=0 active=false policies=0 depth=2 early=0 settle_skip=0 ring_hits=0 tail=0 obs_skip=0 mirrors=0 proof_hits=0 proof_batches=0 proof_fallbacks=0 pct_p=0 pct_e=0 big_cpus=0x0 applied_khz=0/0 nudges=0 nudge_fails=0 fwdeps=0/0/0 early_deps=0 agg_first=0",
+      "g18_app_a731": "0",
+      "g18_app_d514": "4294967295",
+      "g18_app_d62a": "1",
+      "g18_app_pool_test": "0",
+      "g18_app_preempt_mode": "1",
+      "g18_app_prepare_test": "0",
+      "g18_app_sma_pair": "393232",
+      "g18_app_sma_units": "0",
+      "g18_msaa4_fragment_word": "851977",
+      "m3_compute_batch_override": "0",
+      "m3_consistent_perf": "0",
+      "m3_mixed_batch": "0",
+      "m3_pipeline_depth": "0",
+      "m3_render_batch_budget_us": "18446744073709551615",
+      "m3_render_batch_override": "0",
+      "m3_render_internal_timestamps": "1",
+      "m3_render_stamp_coalesce": "0",
+      "m3_retire_mmio": "18446744073709551615"
+    }
+  },
+  "driver": {
+    "schema": "gpubench-info/1",
+    "api": "vulkan",
+    "device_name": "Apple M3 (G15G C0)",
+    "driver_name": "Borealis",
+    "driver_info": "Mesa 26.3.0-devel (git-e186063e44), Borealis, derived from Honeykrisp",
+    "api_version": "1.4.363",
+    "driver_version": "0x6802063",
+    "vendor_id": "0x10005",
+    "device_id": "0x8122",
+    "timestamp_period_ns": 1,
+    "queue_count": 8,
+    "device_local_heap_bytes": 7826571264
+  },
+  "mesa_sha": "e186063",
+  "gpu": {
+    "name": "Apple M3 (G15G C0)"
+  },
+  "firmware": null,
+  "date_utc": "2026-12-16T02:44:36Z",
+  "host": "j615",
+  "suite_sha": "5c8be3c",
+  "runner": {
+    "plans": "suite/plan.txt rt/plan.txt",
+    "chunks": "core-a,core-b,core-c,multi,feat,mem,tvb,rt-scene-a,rt-scene-b,rt-scene-c,rt-pipe,rt-stamps,rt-asbuild,rt-rays,rt-sweep-res,rt-sweep-reflective,rt-sweep-rpp,rt-sweep-bounces,rt-sweep-shadows,rt-sweep-tmax,rt-sweep-alpha,rt-sweep-mesh-tris,rt-sweep-instances,rt-sweep-water-tris,rt-sweep-dyn-patches,rt-sweep-blas,rt-sweep-tlas,rt-sweep-moving",
+    "env": {
+      "GB_VERIFY": "1",
+      "VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/asahi_icd.aarch64.json"
+    },
+    "duration_s": 799
+  },
+  "state_before": {
+    "thermal": {
+      "thermal_zone0:macsmc-battery": 28200,
+      "thermal_zone1:cpu-e0-thermal": 36331,
+      "thermal_zone2:cpu-e1-thermal": 43213,
+      "thermal_zone3:cpu-p0-thermal": 38473,
+      "thermal_zone4:cpu-p1-thermal": 38551,
+      "thermal_zone5:cpu-p2-thermal": 39415,
+      "thermal_zone6:cpu-p3-thermal": 38251,
+      "thermal_zone7:macsmc_soc_die": 43213
+    },
+    "cpufreq_khz": {
+      "policy0": 2616000,
+      "policy1": 1476000
+    },
+    "devfreq": {},
+    "loadavg": "0.06 0.33 0.21 1/827 5614"
+  },
+  "state_after": {
+    "thermal": {
+      "thermal_zone0:macsmc-battery": 35700,
+      "thermal_zone1:cpu-e0-thermal": 61394,
+      "thermal_zone2:cpu-e1-thermal": 66026,
+      "thermal_zone3:cpu-p0-thermal": 62681,
+      "thermal_zone4:cpu-p1-thermal": 62319,
+      "thermal_zone5:cpu-p2-thermal": 64790,
+      "thermal_zone6:cpu-p3-thermal": 63686,
+      "thermal_zone7:macsmc_soc_die": 66026
+    },
+    "cpufreq_khz": {
+      "policy0": 696000,
+      "policy1": 1044000
+    },
+    "devfreq": {},
+    "loadavg": "0.69 0.71 0.54 1/834 10517"
+  },
+  "health": {
+    "gpu_log_lines": "",
+    "gpu_other_lines": "     67 aurora-g16 N.gpu: M4 cooling: ceiling S6 below the top S8 at N mC\n     20 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 3 decisions\n     12 aurora-g16 N.gpu: M4 cooling: ceiling S5 below the top S8 at N mC\n      9 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 2 decisions\n      8 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 6 decisions\n      8 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 5 decisions\n      8 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 4 decisions\n      5 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 8 decisions\n      4 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 12 decisions\n      3 aurora-g16 N.gpu: M4 cooling: ceiling S7 below the top S8 at N mC\n      3 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 9 decisions\n      2 aurora-g16 N.gpu: M4 cooling: ceiling S1 below the top S8 at N mC\n      2 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 28 decisions\n      2 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 17 decisions\n      2 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 16 decisions\n      2 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 15 decisions\n      2 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 13 decisions\n      2 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 11 decisions\n      2 aurora-g16 N.gpu: M4 cooling: back at the top S8 at N mC after 10 decisions\n      1 aurora-g16 N.gpu: M4 cooling: ceiling S4 below the top S8 at N mC",
+    "desktop_alive": null,
+    "stopped": null
+  },
+  "notes": "VK-VS-METAL saved drm-asahi Borealis, standard suite + RT plans, default controls"
+}

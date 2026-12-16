@@ -1,0 +1,100 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "j713",
+  "os": "linux",
+  "os_version": "Aurora Fedora Remix 45",
+  "os_build": null,
+  "kernel": "7.3.0+",
+  "kernel_module": {
+    "name": "aurora",
+    "build_id": "a03c88f49f019e16cb60ee9150f31d09c4e3a34a",
+    "srcversion": null,
+    "params": {
+      "g17_mesh_tvb_floor": "1",
+      "g17p_diag_knobs": "0x78009000\npowerups none (no G17P fw-data region)\nstate none (no G17P fw-data region)\nidleoff none (no G17P fw-data region)\nkeepon none (no G17P fw-data region)",
+      "g17p_host_path": "0xf0ffe pct=50 applied=0 streak=0 idle=0 busy=0 starved=0 fed=0 boosts=0 boosted_ns=0 active=false policies=0 depth=2 early=0 settle_skip=0 ring_hits=0 tail=0 obs_skip=0 mirrors=0 proof_hits=0 proof_batches=0 proof_fallbacks=0 pct_p=0 pct_e=0 big_cpus=0x0 applied_khz=0/0 nudges=0 nudge_fails=0 fwdeps=0/0/0 early_deps=0 agg_first=0",
+      "g18_app_a731": "0",
+      "g18_app_d514": "4294967295",
+      "g18_app_d62a": "1",
+      "g18_app_pool_test": "0",
+      "g18_app_preempt_mode": "1",
+      "g18_app_prepare_test": "0",
+      "g18_app_sma_pair": "393232",
+      "g18_app_sma_units": "0",
+      "g18_msaa4_fragment_word": "851977",
+      "m3_compute_batch_override": "0",
+      "m3_consistent_perf": "0",
+      "m3_mixed_batch": "0",
+      "m3_pipeline_depth": "0",
+      "m3_render_batch_budget_us": "18446744073709551615",
+      "m3_render_batch_override": "0",
+      "m3_render_internal_timestamps": "1",
+      "m3_render_stamp_coalesce": "0",
+      "m3_retire_mmio": "18446744073709551615"
+    }
+  },
+  "driver": {
+    "schema": "gpubench-info/1",
+    "api": "vulkan",
+    "device_name": "Apple M4 (G16G B0)",
+    "driver_name": "Borealis",
+    "driver_info": "Mesa 26.3.0-devel (git-e186063e44), Borealis, derived from Honeykrisp",
+    "api_version": "1.4.363",
+    "driver_version": "0x6802063",
+    "vendor_id": "0x10005",
+    "device_id": "0x8132",
+    "timestamp_period_ns": 1,
+    "queue_count": 8,
+    "device_local_heap_bytes": 16191062016
+  },
+  "mesa_sha": "e186063",
+  "gpu": {
+    "name": "Apple M4 (G16G B0)"
+  },
+  "firmware": "01-ba1b359c",
+  "date_utc": "2026-12-16T02:43:06Z",
+  "host": "j713",
+  "suite_sha": "5c8be3c",
+  "runner": {
+    "plans": "suite/plan.txt rt/plan.txt",
+    "chunks": "core-a,core-b,core-c,multi,feat,mem,tvb,rt-scene-a,rt-scene-b,rt-scene-c,rt-pipe,rt-stamps,rt-asbuild,rt-rays,rt-sweep-res,rt-sweep-reflective,rt-sweep-rpp,rt-sweep-bounces,rt-sweep-shadows,rt-sweep-tmax,rt-sweep-alpha,rt-sweep-mesh-tris,rt-sweep-instances,rt-sweep-water-tris,rt-sweep-dyn-patches,rt-sweep-blas,rt-sweep-tlas,rt-sweep-moving",
+    "env": {
+      "GB_VERIFY": "1",
+      "VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/asahi_icd.aarch64.json"
+    },
+    "duration_s": 780
+  },
+  "state_before": {
+    "thermal": {
+      "thermal_zone0:macsmc_soc_die": 38442,
+      "thermal_zone1:macsmc-battery": 26400,
+      "thermal_zone2:apple-pmp-die": 40500
+    },
+    "cpufreq_khz": {
+      "policy0": 2868000,
+      "policy1": 2172000
+    },
+    "devfreq": {},
+    "loadavg": "0.14 0.11 0.08 2/831 7110"
+  },
+  "state_after": {
+    "thermal": {
+      "thermal_zone0:macsmc_soc_die": 81604,
+      "thermal_zone1:macsmc-battery": 32100,
+      "thermal_zone2:apple-pmp-die": 86250
+    },
+    "cpufreq_khz": {
+      "policy0": 912000,
+      "policy1": 900000
+    },
+    "devfreq": {},
+    "loadavg": "0.66 0.69 0.49 1/845 11690"
+  },
+  "health": {
+    "gpu_log_lines": "",
+    "gpu_other_lines": "",
+    "desktop_alive": null,
+    "stopped": null
+  },
+  "notes": "VK-VS-METAL saved drm-asahi Borealis, standard suite + RT plans, default controls"
+}
