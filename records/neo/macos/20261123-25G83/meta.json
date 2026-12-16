@@ -1,0 +1,46 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "neo",
+  "os": "macos",
+  "os_version": "26.6.2",
+  "os_build": "25G83",
+  "kernel": "Darwin Kernel Version 25.6.0: Fri Jul 31 19:16:38 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T8140",
+  "kernel_module": null,
+  "driver": {
+    "schema": "gpubench-info/1",
+    "api": "metal",
+    "device_name": "Apple A18 Pro",
+    "os_version": "Version 26.6.2 (Build 25G83)",
+    "os_build": "25G83",
+    "hw_model": "Mac17,5",
+    "gpu_family": "apple9",
+    "recommended_working_set_bytes": 5726633984,
+    "unified_memory": true,
+    "counter_sampling_stage_boundary": true
+  },
+  "mesa_sha": null,
+  "gpu": {
+    "name": "Apple A18 Pro"
+  },
+  "firmware": null,
+  "date_utc": "2026-11-23T10:48:10Z",
+  "host": "neo",
+  "suite_sha": "ae90a40",
+  "runner": {
+    "chunks": "core-a,core-b,core-c,multi,feat,mem,tvb,rt-scene-a,rt-scene-b,rt-scene-c,rt-pipe,rt-stamps,rt-asbuild,rt-rays,rt-sweep-res,rt-sweep-reflective,rt-sweep-rpp,rt-sweep-bounces,rt-sweep-shadows,rt-sweep-tmax,rt-sweep-alpha,rt-sweep-mesh-tris,rt-sweep-instances,rt-sweep-water-tris,rt-sweep-dyn-patches,rt-sweep-blas,rt-sweep-tlas,rt-sweep-moving",
+    "env": {},
+    "duration_s": 738
+  },
+  "state_before": {
+    "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+    "powermetrics": "Current pressure level: Moderate\nGPU HW active frequency: 338 MHz\nGPU HW active residency:   3.76% (338 MHz: 3.8% 492 MHz:   0% 618 MHz:   0% 796 MHz:   0% 928 MHz:   0% 952 MHz:   0% 1056 MHz:   0% 1053 MHz:   0% 1170 MHz:   0% 1152 MHz:   0% 1278 MHz:   0% 1204 MHz:   0% 1338 MHz:   0% 1326 MHz:   0% 1470 MHz:   0%)\nGPU SW requested state: (P1 : 100% P2 :   0% P3 :   0% P4 :   0% P5 :   0% P6 :   0% P7 :   0% P8 :   0% P9 :   0% P10 :   0% P11 :   0% P12 :   0% P13 :   0% P14 :   0% P15 :   0%)\nGPU SW state: (SW_P1 : 3.8% SW_P2 :   0% SW_P3 :   0% SW_P4 :   0% SW_P5 :   0% SW_P6 :   0% SW_P7 :   0% SW_P8 :   0% SW_P9 :   0% SW_P10 :   0% SW_P11 :   0% SW_P12 :   0% SW_P13 :   0% SW_P14 :   0% SW_P15 :   0%)\nGPU idle residency:  96.24%\nGPU Power: 2 mW",
+    "loadavg": "{ 6.43 1.77 0.65 }"
+  },
+  "state_after": {
+    "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+    "powermetrics": "Current pressure level: Moderate\nGPU HW active frequency: 493 MHz\nGPU HW active residency:   4.06% (338 MHz: 2.9% 492 MHz: .15% 618 MHz: .13% 796 MHz: .32% 928 MHz: .16% 952 MHz:   0% 1056 MHz: .16% 1053 MHz:   0% 1170 MHz: .19% 1152 MHz:   0% 1278 MHz: .06% 1204 MHz:   0% 1338 MHz:   0% 1326 MHz:   0% 1470 MHz:   0%)\nGPU SW requested state: (P1 :  62% P2 : 4.3% P3 : 4.1% P4 : 9.7% P5 : 4.8% P6 : 4.9% P7 : 6.7% P8 : 2.6% P9 : 1.0% P10 :   0% P11 :   0% P12 :   0% P13 :   0% P14 :   0% P15 :   0%)\nGPU SW state: (SW_P1 : 2.9% SW_P2 : .15% SW_P3 : .13% SW_P4 : .32% SW_P5 : .16% SW_P6 : .16% SW_P7 : .19% SW_P8 : .06% SW_P9 :   0% SW_P10 :   0% SW_P11 :   0% SW_P12 :   0% SW_P13 :   0% SW_P14 :   0% SW_P15 :   0%)\nGPU idle residency:  95.94%\nGPU Power: 10 mW",
+    "loadavg": "{ 0.47 1.30 1.06 }"
+  },
+  "health": null,
+  "notes": "Native macOS, standard suite and RT plans with default run controls"
+}
