@@ -1,0 +1,139 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "j616s",
+  "os": "linux",
+  "os_version": "Aurora Fedora Remix 45",
+  "os_build": null,
+  "kernel": "7.3.0+",
+  "kernel_module": {
+    "name": "aurora",
+    "build_id": "a03c88f49f019e16cb60ee9150f31d09c4e3a34a",
+    "srcversion": null,
+    "params": {
+      "g17_mesh_tvb_floor": "1",
+      "g17p_diag_knobs": "0x78009000\npowerups none (no G17P fw-data region)\nstate none (no G17P fw-data region)\nidleoff none (no G17P fw-data region)\nkeepon none (no G17P fw-data region)",
+      "g17p_host_path": "0xf0ffe pct=50 applied=0 streak=0 idle=0 busy=0 starved=0 fed=0 boosts=0 boosted_ns=0 active=false policies=0 depth=2 early=0 settle_skip=0 ring_hits=0 tail=0 obs_skip=0 mirrors=0 proof_hits=0 proof_batches=0 proof_fallbacks=0 pct_p=0 pct_e=0 big_cpus=0x0 applied_khz=0/0 nudges=0 nudge_fails=0 fwdeps=0/0/0 early_deps=0 agg_first=0",
+      "g18_app_a731": "0",
+      "g18_app_d514": "4294967295",
+      "g18_app_d62a": "1",
+      "g18_app_pool_test": "0",
+      "g18_app_preempt_mode": "1",
+      "g18_app_prepare_test": "0",
+      "g18_app_sma_pair": "393232",
+      "g18_app_sma_units": "0",
+      "g18_msaa4_fragment_word": "851977",
+      "m3_compute_batch_override": "0",
+      "m3_consistent_perf": "0",
+      "m3_mixed_batch": "0",
+      "m3_pipeline_depth": "0",
+      "m3_render_batch_budget_us": "18446744073709551615",
+      "m3_render_batch_override": "0",
+      "m3_render_internal_timestamps": "1",
+      "m3_render_stamp_coalesce": "0",
+      "m3_retire_mmio": "18446744073709551615"
+    }
+  },
+  "driver": {
+    "schema": "gpubench-info/1",
+    "api": "vulkan",
+    "device_name": "Apple M4 Pro (G16S B1)",
+    "driver_name": "Borealis",
+    "driver_info": "Mesa 27.0.0-devel (git-32a0aee893), Borealis",
+    "api_version": "1.4.370",
+    "driver_version": "0x6863063",
+    "vendor_id": "0x10005",
+    "device_id": "0x6040",
+    "timestamp_period_ns": 1,
+    "queue_count": 8,
+    "device_local_heap_bytes": 24371003392
+  },
+  "mesa_sha": "32a0aee",
+  "gpu": {
+    "name": "Apple M4 Pro (G16S B1)"
+  },
+  "firmware": null,
+  "date_utc": "2026-12-16T08:28:40Z",
+  "host": "j616s",
+  "suite_sha": "5c8be3c",
+  "runner": {
+    "plans": "suite/plan.txt rt/plan.txt",
+    "chunks": "core-a,core-b,core-c,multi,feat,mem,tvb,rt-scene-a,rt-scene-b,rt-scene-c,rt-pipe,rt-stamps,rt-asbuild,rt-rays,rt-sweep-res,rt-sweep-reflective,rt-sweep-rpp,rt-sweep-bounces,rt-sweep-shadows,rt-sweep-tmax,rt-sweep-alpha,rt-sweep-mesh-tris,rt-sweep-instances,rt-sweep-water-tris,rt-sweep-dyn-patches,rt-sweep-blas,rt-sweep-tlas,rt-sweep-moving",
+    "env": {
+      "GB_VERIFY": "1",
+      "VK_DRIVER_FILES": "aurora_icd.aarch64.json"
+    },
+    "duration_s": 771
+  },
+  "state_before": {
+    "thermal": {
+      "thermal_zone0:macsmc-battery": 25700,
+      "thermal_zone1:cpu-die-thermal": 42859,
+      "thermal_zone10:cpu-p04-thermal": 35233,
+      "thermal_zone11:cpu-p05-thermal": 38796,
+      "thermal_zone12:cpu-p10-thermal": 35560,
+      "thermal_zone13:cpu-p11-thermal": 42859,
+      "thermal_zone14:cpu-p12-thermal": 35360,
+      "thermal_zone15:cpu-p13-thermal": 42718,
+      "thermal_zone16:cpu-p14-thermal": 35128,
+      "thermal_zone17:cpu-p15-thermal": 38859,
+      "thermal_zone2:cpu-e0-thermal": 35147,
+      "thermal_zone3:cpu-e1-thermal": 39953,
+      "thermal_zone4:cpu-e2-thermal": 34948,
+      "thermal_zone5:cpu-e3-thermal": 39359,
+      "thermal_zone6:cpu-p00-thermal": 35127,
+      "thermal_zone7:cpu-p01-thermal": 38890,
+      "thermal_zone8:cpu-p02-thermal": 35336,
+      "thermal_zone9:cpu-p03-thermal": 42468
+    },
+    "cpufreq_khz": {
+      "policy0": 1260000,
+      "policy1": 2352000,
+      "policy9": 1260000
+    },
+    "devfreq": {},
+    "loadavg": "0.08 0.08 0.13 1/931 21317"
+  },
+  "state_after": {
+    "thermal": {
+      "thermal_zone0:macsmc-battery": 30600,
+      "thermal_zone1:cpu-die-thermal": 86145,
+      "thermal_zone10:cpu-p04-thermal": 73239,
+      "thermal_zone11:cpu-p05-thermal": 76953,
+      "thermal_zone12:cpu-p10-thermal": 71617,
+      "thermal_zone13:cpu-p11-thermal": 75765,
+      "thermal_zone14:cpu-p12-thermal": 72613,
+      "thermal_zone15:cpu-p13-thermal": 79578,
+      "thermal_zone16:cpu-p14-thermal": 73408,
+      "thermal_zone17:cpu-p15-thermal": 77531,
+      "thermal_zone18:gpu0-thermal": 85100,
+      "thermal_zone19:gpu1-thermal": 81981,
+      "thermal_zone2:cpu-e0-thermal": 72525,
+      "thermal_zone20:gpu2-thermal": 85871,
+      "thermal_zone21:gpu3-thermal": 84500,
+      "thermal_zone22:gpu4-thermal": 84770,
+      "thermal_zone23:gpu5-thermal": 86145,
+      "thermal_zone24:gpu6-thermal": 85113,
+      "thermal_zone3:cpu-e1-thermal": 76750,
+      "thermal_zone4:cpu-e2-thermal": 72871,
+      "thermal_zone5:cpu-e3-thermal": 77125,
+      "thermal_zone6:cpu-p00-thermal": 71984,
+      "thermal_zone7:cpu-p01-thermal": 75968,
+      "thermal_zone8:cpu-p02-thermal": 73113,
+      "thermal_zone9:cpu-p03-thermal": 79734
+    },
+    "cpufreq_khz": {
+      "policy0": 1260000,
+      "policy1": 2112000,
+      "policy9": 1260000
+    },
+    "devfreq": {},
+    "loadavg": "0.55 0.49 0.43 1/942 25572"
+  },
+  "health": {
+    "gpu_log_lines": "",
+    "gpu_other_lines": "      1 aurora: G17 capacity refusal LowerVa count=1 at g17/object.rs:570",
+    "desktop_alive": null,
+    "stopped": null
+  },
+  "notes": "J616s (M4 Pro / G16S) Borealis Vulkan 209-row standard + RT sweep on saved 7.3.0+ with process-local Mesa 32a0aee overlay, AC power, default run controls"
+}
