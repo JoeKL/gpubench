@@ -1,0 +1,49 @@
+{
+  "schema": "gpubench-record/1",
+  "device": "j616s",
+  "os": "macos",
+  "os_version": "27.0",
+  "os_build": "26A428",
+  "kernel": "Darwin Kernel Version 27.0.0: Tue Aug 11 21:05:48 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T6041",
+  "kernel_module": null,
+  "driver": {
+    "schema": "gpubench-info/1",
+    "api": "metal",
+    "device_name": "Apple M4 Pro",
+    "os_version": "Version 27.0 (Build 26A428)",
+    "os_build": "26A428",
+    "hw_model": "Mac16,7",
+    "gpu_family": "apple9",
+    "recommended_working_set_bytes": 19069665280,
+    "unified_memory": true,
+    "counter_sampling_stage_boundary": true
+  },
+  "mesa_sha": null,
+  "gpu": {
+    "name": "Apple M4 Pro"
+  },
+  "firmware": null,
+  "date_utc": "2026-12-16T06:59:37Z",
+  "host": "j616s",
+  "suite_sha": "5c8be3c",
+  "runner": {
+    "plans": "suite/plan.txt rt/plan.txt",
+    "chunks": "multi",
+    "env": {
+      "GB_VERIFY": "0"
+    },
+    "duration_s": 63
+  },
+  "state_before": {
+    "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+    "powermetrics": "Current pressure level: Nominal\nGPU HW active frequency: 0 MHz\nGPU HW active residency:   0.00% (338 MHz:   0% 618 MHz:   0% 796 MHz:   0% 924 MHz:   0% 952 MHz:   0% 1056 MHz:   0% 1062 MHz:   0% 1182 MHz:   0% 1182 MHz:   0% 1312 MHz:   0% 1242 MHz:   0% 1380 MHz:   0% 1326 MHz:   0% 1470 MHz:   0% 1578 MHz:   0%)\nGPU SW requested state: (P1 :   0% P2 :   0% P3 :   0% P4 :   0% P5 :   0% P6 :   0% P7 :   0% P8 :   0% P9 :   0% P10 :   0% P11 :   0% P12 :   0% P13 :   0% P14 :   0% P15 :   0%)\nGPU SW state: (SW_P1 :   0% SW_P2 :   0% SW_P3 :   0% SW_P4 :   0% SW_P5 :   0% SW_P6 :   0% SW_P7 :   0% SW_P8 :   0% SW_P9 :   0% SW_P10 :   0% SW_P11 :   0% SW_P12 :   0% SW_P13 :   0% SW_P14 :   0% SW_P15 :   0%)\nGPU idle residency: 100.00%\nGPU Power: 0 mW",
+    "loadavg": "{ 19.17 10.17 6.16 }"
+  },
+  "state_after": {
+    "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+    "powermetrics": "Current pressure level: Nominal\nGPU HW active frequency: 615 MHz\nGPU HW active residency:   5.76% (338 MHz: 4.5% 618 MHz:   0% 796 MHz:   0% 924 MHz:   0% 952 MHz:   0% 1056 MHz:   0% 1062 MHz:   0% 1182 MHz:   0% 1182 MHz:   0% 1312 MHz:   0% 1242 MHz:   0% 1380 MHz:   0% 1326 MHz:   0% 1470 MHz:   0% 1578 MHz: 1.3%)\nGPU SW requested state: (P1 :  70% P2 :   0% P3 :   0% P4 :   0% P5 :   0% P6 :   0% P7 :   0% P8 :   0% P9 :   0% P10 :  30% P11 :   0% P12 :   0% P13 :   0% P14 :   0% P15 :   0%)\nGPU SW state: (SW_P1 : 4.5% SW_P2 :   0% SW_P3 :   0% SW_P4 :   0% SW_P5 :   0% SW_P6 :   0% SW_P7 :   0% SW_P8 :   0% SW_P9 :   0% SW_P10 : 1.3% SW_P11 :   0% SW_P12 :   0% SW_P13 :   0% SW_P14 :   0% SW_P15 :   0%)\nGPU idle residency:  94.24%\nGPU Power: 55 mW",
+    "loadavg": "{ 10.08 9.23 6.08 }"
+  },
+  "health": null,
+  "notes": "Native macOS 27.0 (26A428) supplement 2026-12-16: multi chunk (queues/procs) with GB_VERIFY=0, internal display, AC power"
+}
