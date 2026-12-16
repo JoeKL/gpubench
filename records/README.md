@@ -43,3 +43,4 @@ python3 tools/compare.py RECORD_A RECORD_B --labels A,B --out comparison.md
 ```
 
 Only matching `(lane, test, parameters, mode, depth)` configurations join. Do not treat a missing configuration as zero. Differences in hardware, OS version, clocks, thermal state, and compiler output must be considered before attributing a gap to a driver path. GPU timestamp passes can change scheduling and throughput; use the untimed primary metric for submission throughput and inspect timed results separately.
+- `k114s/linux/20261216-7.3.0+-e186063` — K114s (M5 Pro / G17S), Aurora Fedora Remix 45, saved `7.3.0+` `drm/asahi`, Mesa Borealis `e186063`, suite `5c8be3c` (`--verify`, 209/209 ok)
