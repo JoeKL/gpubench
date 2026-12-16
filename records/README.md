@@ -27,6 +27,7 @@ These are macOS measurements.
   - [J413 (M2 Air / G14G), Mesa e186063](j413/linux/20261216-7.3.0+-e186063/): 195 ok, 14 skip (12 `queues`, 2 `rt-pipe`).
   - [J473 (M2 mini / G14G), Mesa e186063](j473/linux/20261216-7.3.0+-e186063/): 195 ok, 14 skip (12 `queues`, 2 `rt-pipe`).
   - [J615 (M3 Air / G15G), Mesa e186063](j615/linux/20261216-7.3.0+-e186063/): 209 ok, 0 skip, 0 fail.
+  - [J615 (M3 Air / G15G), Mesa 32a0aee overlay](j615/linux/20261216-7.3.0+-32a0aee/): 209 ok, 0 skip, 0 fail (process-local Mesa `32a0aee893` overlay on saved `7.3.0+`, +5.0% overall and +38.9% `rt.other` over `e186063`).
   - [J713 (M4 Air / G16G), Mesa e186063](j713/linux/20261216-7.3.0+-e186063/): 209 ok, 0 skip, 0 fail.
   - [J616s (M4 Pro / G16S), Mesa 07d1abe](j616s/linux/20261216-7.3.0+-07d1abe/): 208 ok, 1 fail (`rt.scene` `instances=4096` census mismatch).
   - [Neo (A18 Pro / G17P), Mesa e186063](neo/linux/20261216-7.3.0+-e186063/): 111 suite ok, 98 RT skip (`VK_KHR_acceleration_structure/ray_query` absent on `e186063`).
