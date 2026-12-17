@@ -34,6 +34,7 @@ These are macOS measurements.
   - [Neo (A18 Pro / G17P), Mesa e186063](neo/linux/20261216-7.3.0+-e186063/): 111 suite ok, 98 RT skip (`VK_KHR_acceleration_structure/ray_query` absent on `e186063`).
   - [Neo (A18 Pro / G17P), Mesa 32a0aee overlay](neo/linux/20261216-7.3.0+-32a0aee/): 209 ok, 0 skip, 0 fail (process-local Mesa `32a0aee893` overlay enabling `VK_KHR_acceleration_structure`/`VK_KHR_ray_query` on saved `7.3.0+`).
   - [K114s (M5 Pro / G17S), Mesa e186063](k114s/linux/20261216-7.3.0+-e186063/): 209 ok, 0 skip, 0 fail.
+  - [K114s (M5 Pro / G17S), Mesa 64e8a27 overlay](k114s/linux/20261216-7.3.0+-64e8a27/): 209 ok, 0 skip, 0 fail (Aurora Fedora Remix 44, process-local RTB-1 Mesa `64e8a270a7` overlay on saved `7.3.0+`; notes `rt.as_build` -31.8% / `fastbuild 1M` 3.89x regression vs `e186063`).
 
 ## Provenance
 
